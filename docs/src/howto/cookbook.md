@@ -294,7 +294,80 @@ The telemetry example above demonstrates this by conditionally including DataDog
 configuration only when `telemetry_backend=datadog`, while both cases share the same base router
 config and subgraph URL overrides.
 
+## Overriding a variable that belongs to a compound dimension
+
+**Problem**: You want to change a variable that your Test Plan defines inside a
+[compound dimension][4], but RTF rejects the override with an error like this:
+
+```text
+cannot override members of compound matrix groups ("duration" is a member of "preset"):
+override the whole group or remove it by setting it to an empty array
+```
+
+**Solution**: Before changing anything, check how the Test Plan uses each variable in the compound
+dimension (see the discussion below). Then either override the whole group or remove it.
+
+For example, given this matrix:
+
+```yaml
+matrix:
+  dimensions: {}
+  compound:
+    attack_profile:
+      - profile_name: smoke
+        warmup_duration: 1m
+        duration: 2m
+
+      - profile_name: full
+        warmup_duration: 5m
+        duration: 1h
+```
+
+To override the `attack_profile` compound dimension, copy it into a `--vars` file and change the
+values you need in each entry:
+
+```json
+{
+  "attack_profile": [
+    // increasing the duration of the "full" profile only, but we will still
+    // need to replicate the "smoke" profile as we are overriding the entire
+    // compound dimension.
+    { "profile_name": "smoke", "warmup_duration": "1m", "duration": "2m" },
+    { "profile_name": "full",  "warmup_duration": "5m", "duration": "2h" }
+    // We can also add further entries to the compound dimension if we wish
+    // by extending this array.
+  ]
+}
+```
+
+To be able to pin variables to individual values instead of setting them via the compound dimension,
+you will need to _remove_ the compound dimension by setting it to an empty array. You can then provide
+a value for each of its variables individually like so:
+
+```json
+{
+  "attack_profile": [],
+  "profile_name": "smoke",
+  "warmup_duration": "1m",
+  "duration": "10m"
+}
+```
+
+It is recommended that you then check the resulting expanded matrix before running the Test Plan:
+
+```bash
+rtf expand-matrix --vars variables.json test-plan.yaml
+```
+
+**Discussion**: Unlike scalar and matrix dimensions, compound dimensions are typically used by Test
+Plan authors to ensure that certain sets of variables relate to one another in a known way. While
+RTF allows for runtime overriding of this behaviour, it is far easier to end up with a runnable, but
+nonsensical configuration when adding and removing variables from an existing compound dimension.
+This is the primary reason why RTF doesn't support using `--var` to remove a variable from a compound
+dimension.
+
 [0]: ../tutorials/index.md
 [1]: ../reference/framework/index.md
 [2]: ../reference/framework/test-plans.md#working-with-matrices
 [3]: https://jqlang.org/
+[4]: ../reference/framework/test-plans.md#combining-related-variables
