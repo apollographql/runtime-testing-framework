@@ -9,7 +9,7 @@ use crate::{
     state::{ServerState, TestRunWithPayload, UserType},
 };
 use axum::{Json, extract::State, http::HeaderMap};
-use rtf_core::variables::{VariableOverride, merge_variable_maps};
+use rtf_core::variables::{VariableOverride, try_merge_variable_maps};
 use rtf_orchestrator_shared::{
     payload::{GitHubPayload, PreparedPayload, TriggerPayload},
     summary::TestRunSummary,
@@ -268,7 +268,10 @@ impl PayloadWithMeta<PreparedOrGitHub> {
                 .await?
                 .ok_or(Error::UnknownRegisteredVariables { name })?;
 
-            variables = Some(merge_variable_maps(base, variables.unwrap_or_default()));
+            variables = Some(try_merge_variable_maps(
+                base,
+                variables.unwrap_or_default(),
+            )?);
         }
 
         let payload = GitHubPayload {

@@ -84,7 +84,7 @@ async fn main() {
         Command::ExpandMatrix {
             test_plan_path,
             compact,
-        } => expand_test_plan_matrix(&test_plan_path, compact).await,
+        } => expand_test_plan_matrix(&test_plan_path, compact, variables.into()).await,
 
         Command::Template {
             test_plan_path,
