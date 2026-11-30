@@ -341,8 +341,8 @@ values you need in each entry:
 ```
 
 To be able to pin variables to individual values instead of setting them via the compound dimension,
-you will need to _remove_ the compound dimension by setting it to an empty array. You can then provide
-a value for each of its variables individually like so:
+you will need to _remove_ the compound dimension by setting it to an empty array. You can then
+provide a value for each of its variables individually like so:
 
 ```json
 {
@@ -363,8 +363,8 @@ rtf expand-matrix --vars variables.json test-plan.yaml
 Plan authors to ensure that certain sets of variables relate to one another in a known way. While
 RTF allows for runtime overriding of this behaviour, it is far easier to end up with a runnable, but
 nonsensical configuration when adding and removing variables from an existing compound dimension.
-This is the primary reason why RTF doesn't support using `--var` to remove a variable from a compound
-dimension.
+This is the primary reason why RTF doesn't support using `--var` to remove a variable from a
+compound dimension.
 
 [0]: ../tutorials/index.md
 [1]: ../reference/framework/index.md
