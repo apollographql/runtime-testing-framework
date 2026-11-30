@@ -64,6 +64,23 @@ fn check_completes_with_cli_variables() {
 }
 
 #[test]
+fn check_fails_when_cli_variable_overrides_compound_group_member() {
+    let mut cmd = cargo_bin_cmd!("rtf");
+    let res = cmd
+        .env_clear() // Clear the environment to ensure no keys have been provided
+        .arg("template")
+        .arg("resources/test-plans/valid/matrix-include/test-plan.yaml")
+        .arg("--check")
+        .arg("--var")
+        .arg("setup_subject=fish")
+        .assert();
+
+    res.failure().stderr(contains(
+        "cannot override members of compound matrix groups (\"setup_subject\" is a member of \"include\"): override the whole group or remove it by setting it to an empty array",
+    ));
+}
+
+#[test]
 fn check_completes_with_backwards_compatible_cli_variables_flag() {
     let mut cmd = cargo_bin_cmd!("rtf");
     let res = cmd

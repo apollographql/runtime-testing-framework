@@ -3,11 +3,24 @@ use rtf_config::{
     templating::Scalar,
 };
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, io, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    io,
+    path::PathBuf,
+};
 
 /// An error that can be encountered when parsing runtime overrides to RTF templating variables.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("conflicting variable names: {0:?}")]
+    ConflictingKeys(Vec<String>),
+
+    #[error(
+        "cannot override members of compound matrix groups ({}): override the whole group or remove it by setting it to an empty array",
+        format_member_overrides(.0)
+    )]
+    CompoundMemberConflict(Vec<CompoundMemberConflict>),
+
     #[error("could not read variables file")]
     ReadFile(#[from] io::Error),
 
@@ -92,6 +105,8 @@ impl Variables {
         // --vars variables read from a file can be individual variables, matrix dimensions, or
         // compound matrix dimension groups
         if let Some((source, from_variables)) = variable_json_data {
+            validate_keys(&from_variables)?;
+
             for (k, v) in from_variables.into_iter() {
                 match v {
                     VariableOverride::Scalar(s) => {
@@ -168,7 +183,9 @@ impl ParsedVariables {
     /// Construct a new [ParsedVariables] from an explicit map without setting any variable
     /// sources. Any relative paths specified within `flat` will be resolved relative to the
     /// location of the test plan.
-    pub fn from_flat(flat: HashMap<String, VariableOverride>) -> Self {
+    pub fn try_from_flat(flat: HashMap<String, VariableOverride>) -> Result<Self> {
+        validate_keys(&flat)?;
+
         let mut vars = Self::default();
 
         for (k, v) in flat.into_iter() {
@@ -187,7 +204,7 @@ impl ParsedVariables {
             }
         }
 
-        vars
+        Ok(vars)
     }
 
     /// Reconstruct the flat map of runtime overrides — scalars, matrix-dimension arrays, and
@@ -239,8 +256,7 @@ impl ParsedVariables {
         compound_from_test_plan: &mut HashMap<String, Vec<HashMap<String, Scalar>>>,
     ) -> Result<HashMap<String, StableSource>> {
         // Compound groups are merged first so that clearing their member keys only affects
-        // definitions from the test plan: a member key also overridden as a variable or dimension
-        // is re-inserted below and reported as a conflict during validation.
+        // definitions from the test plan.
         for (k, entries) in self.compound_dimensions.into_iter() {
             for member in entries.iter().take(1).flat_map(|e| e.keys()) {
                 variables_from_test_plan.remove(member);
@@ -251,23 +267,35 @@ impl ParsedVariables {
             compound_from_test_plan.insert(k.clone(), entries);
         }
 
+        // A scalar or array override naming a compound group replaces it (or removes it in the
+        // case of an empty array), so these groups are dropped before checking for conflicts
+        // between scalar/matrix dimensions and compound dimension members.
+        let mut removed_groups = HashSet::new();
+        for k in self.matrix_dimensions.keys().chain(self.variables.keys()) {
+            if compound_from_test_plan.remove(k).is_some() {
+                removed_groups.insert(k.clone());
+            }
+        }
+
+        CompoundMemberConflict::check_conflicts(
+            compound_from_test_plan.iter(),
+            self.matrix_dimensions.keys().chain(self.variables.keys()),
+        )?;
+
         for (k, dim) in self.matrix_dimensions.into_iter() {
-            if dim.is_empty() && compound_from_test_plan.contains_key(&k) {
+            if dim.is_empty() && removed_groups.contains(&k) {
                 // "k" here is the name of a compound dimension rather than a real variable name,
                 // so there is nothing to insert. All we are doing is removing a named compound
                 // dimension to free up those variables for use elsewhere.
-                compound_from_test_plan.remove(&k);
                 continue;
             }
 
             variables_from_test_plan.remove(&k);
-            compound_from_test_plan.remove(&k);
             dimensions_from_test_plan.insert(k.clone(), dim);
         }
 
         for (k, v) in self.variables.into_iter() {
             dimensions_from_test_plan.remove(&k);
-            compound_from_test_plan.remove(&k);
             variables_from_test_plan.insert(k.clone(), v);
         }
 
@@ -275,15 +303,103 @@ impl ParsedVariables {
     }
 }
 
+/// Reject a set of variable overrides that defines the same name more than once, either as a
+/// top level key or as a member of a compound group.
+pub fn validate_keys(vars: &HashMap<String, VariableOverride>) -> Result<()> {
+    let mut counts: HashMap<&str, usize> = HashMap::new();
+
+    for (k, v) in vars.iter() {
+        *counts.entry(k.as_str()).or_default() += 1;
+        if let VariableOverride::Compound(entries) = v {
+            for member in entries.iter().take(1).flat_map(|e| e.keys()) {
+                *counts.entry(member.as_str()).or_default() += 1;
+            }
+        }
+    }
+
+    let mut conflicts: Vec<String> = counts
+        .into_iter()
+        .filter(|(_, count)| *count > 1)
+        .map(|(k, _)| k.to_string())
+        .collect();
+
+    if conflicts.is_empty() {
+        return Ok(());
+    }
+
+    conflicts.sort_unstable();
+
+    Err(Error::ConflictingKeys(conflicts))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct CompoundMemberConflict {
+    pub variable: String,
+    pub group: String,
+}
+
+impl CompoundMemberConflict {
+    fn check_conflicts<'a, G, I>(compound_dims: G, other_dims: I) -> Result<()>
+    where
+        G: Iterator<Item = (&'a String, &'a Vec<HashMap<String, Scalar>>)> + Clone,
+        I: Iterator<Item = &'a String>,
+    {
+        let mut conflicts: Vec<Self> = other_dims
+            .flat_map(|variable| {
+                compound_dims
+                    .clone()
+                    .filter(|(_, entries)| {
+                        entries.first().is_some_and(|e| e.contains_key(variable))
+                    })
+                    .map(|(group, _)| Self {
+                        variable: variable.clone(),
+                        group: group.clone(),
+                    })
+            })
+            .collect();
+
+        if conflicts.is_empty() {
+            return Ok(());
+        }
+
+        conflicts.sort_unstable();
+        conflicts.dedup();
+
+        Err(Error::CompoundMemberConflict(conflicts))
+    }
+}
+
+fn format_member_overrides(overrides: &[CompoundMemberConflict]) -> String {
+    overrides
+        .iter()
+        .map(|o| format!("{:?} is a member of {:?}", o.variable, o.group))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// Merge `overrides` into `base` with the same precedence rules used for merging
 /// overrides into a TestPlan:
 ///   - entries in `overrides` replace entries in `base` with the same key
 ///   - a compound group in `overrides` removes scalar and array entries in
 ///     `base` for its member keys
-pub fn merge_variable_maps(
+///   - a scalar or array entry in `overrides` naming a member of a compound group in `base`
+///     is rejected
+pub fn try_merge_variable_maps(
     mut base: HashMap<String, VariableOverride>,
     overrides: HashMap<String, VariableOverride>,
-) -> HashMap<String, VariableOverride> {
+) -> Result<HashMap<String, VariableOverride>> {
+    let base_groups = base.iter().filter_map(|(k, v)| match v {
+        VariableOverride::Compound(entries) if !overrides.contains_key(k) => Some((k, entries)),
+        _ => None,
+    });
+
+    let override_keys = overrides
+        .iter()
+        .filter(|(_, v)| !matches!(v, VariableOverride::Compound(_)))
+        .map(|(k, _)| k);
+
+    CompoundMemberConflict::check_conflicts(base_groups, override_keys)?;
+
     for entries in overrides.values() {
         if let VariableOverride::Compound(entries) = entries {
             for member in entries.iter().take(1).flat_map(|e| e.keys()) {
@@ -296,7 +412,7 @@ pub fn merge_variable_maps(
 
     base.extend(overrides);
 
-    base
+    Ok(base)
 }
 
 #[cfg(test)]
@@ -411,6 +527,60 @@ mod tests {
     }
 
     #[test]
+    fn overrides_naming_compound_group_members_are_rejected() {
+        let mut variables = HashMap::default();
+        let mut dimensions = HashMap::default();
+        let mut compound: HashMap<String, Vec<HashMap<String, Scalar>>> = HashMap::from([
+            (
+                "foo".to_string(),
+                vec![variables_map!("var_1" => 1, "var_2" => 2)],
+            ),
+            (
+                "bar".to_string(),
+                vec![variables_map!("var_3" => 3, "var_4" => 4)],
+            ),
+        ]);
+
+        // --var conflicting with a variable inside of the existing "foo" compound dimension, as
+        // well as the new "baz" compound dimension coming from --vars
+        let from_cli = Variables {
+            var: vec!["var_1=42".to_string(), "var_5=5".to_string()],
+            vars: Some(PathBuf::from("my-variables.json")),
+        };
+
+        // conflicts with "foo" and "bar" (one scalar, one matrix) and a new compound dimension
+        // that conflicts with the --var variables above
+        let parsed = from_cli
+            .parse_inner(Some((
+                StableSource::VariablesFile,
+                variables_json!({
+                    "var_2": 123,
+                    "var_3": [456],
+                    "baz": [{"var_5": 789, "var_6": 6}]
+                }),
+            )))
+            .unwrap();
+
+        let res = parsed.merge_inner(&mut variables, &mut dimensions, &mut compound);
+
+        let expected = [
+            ("var_1", "foo"),
+            ("var_2", "foo"),
+            ("var_3", "bar"),
+            ("var_5", "baz"),
+        ]
+        .map(|(variable, group)| CompoundMemberConflict {
+            variable: variable.to_string(),
+            group: group.to_string(),
+        });
+
+        match res {
+            Err(Error::CompoundMemberConflict(conflicts)) => assert_eq!(conflicts, expected),
+            other => panic!("expected CompoundMemberOverride, got {other:?}"),
+        }
+    }
+
+    #[test]
     fn compound_override_adds_a_new_group() {
         let mut variables = HashMap::default();
         let mut dimensions = HashMap::default();
@@ -483,30 +653,27 @@ mod tests {
     }
 
     #[test]
-    fn compound_override_keeps_member_keys_also_overridden_as_dimensions() {
-        let mut variables = HashMap::default();
-        let mut dimensions = HashMap::default();
-        let mut compound = HashMap::default();
-
+    fn self_conflicting_variables_json_gets_rejected() {
         let from_cli = Variables {
             var: vec![],
             vars: Some(PathBuf::from("my-variables.json")),
         };
-        let parsed = from_cli
-            .parse_inner(Some((
-                StableSource::VariablesFile,
-                variables_json!({
-                    "region": ["us-east-1", "eu-west-1"],
-                    "geo": [{"region": "us-east-1"}]
-                }),
-            )))
-            .unwrap();
-        parsed
-            .merge_inner(&mut variables, &mut dimensions, &mut compound)
-            .unwrap();
 
-        assert!(dimensions.contains_key("region"));
-        assert!(compound.contains_key("geo"));
+        // "region" and "tier" are provided as top level variables as well as part of the "geo"
+        // compound dimension.
+        let res = from_cli.parse_inner(Some((
+            StableSource::VariablesFile,
+            variables_json!({
+                "region": ["us-east-1", "eu-west-1"],
+                "tier": "free",
+                "geo": [{"region": "us-east-1", "tier": "enterprise", "zone": "a"}]
+            }),
+        )));
+
+        match res {
+            Err(Error::ConflictingKeys(keys)) => assert_eq!(keys, ["region", "tier"]),
+            other => panic!("expected ConflictingKeys, got {other:?}"),
+        }
     }
 
     #[test]
@@ -597,7 +764,7 @@ mod tests {
             ),
         ]);
 
-        let parsed = ParsedVariables::from_flat(flat);
+        let parsed = ParsedVariables::try_from_flat(flat).unwrap();
 
         assert!(parsed.variable_sources.is_empty());
     }
@@ -671,6 +838,35 @@ mod tests {
             variables.get("scenario_subject"),
             Some(&Scalar::from("chips"))
         );
+    }
+
+    #[test_case(
+        variables_json!({ "region": "us-east-1", "geo": [{"region": "us-east-1"}] }),
+        &["region"];
+        "scalar and compound member"
+    )]
+    #[test_case(
+        variables_json!({ "region": ["us-east-1"], "geo": [{"region": "us-east-1"}] }),
+        &["region"];
+        "array and compound member"
+    )]
+    #[test_case(
+        variables_json!({ "a": [{"region": "us-east-1"}], "b": [{"region": "eu-west-1"}] }),
+        &["region"];
+        "member shared by two compound groups"
+    )]
+    #[test_case(
+        variables_json!({ "geo": [{"tier": "free"}], "other": [{"geo": "eu"}] }),
+        &["geo"];
+        "compound name and compound member"
+    )]
+    #[test]
+    fn validate_keys_reports_conflicts(json: HashMap<String, VariableOverride>, expected: &[&str]) {
+        match validate_keys(&json) {
+            Ok(_) => assert!(expected.is_empty(), "expected conflicts for {expected:?}"),
+            Err(Error::ConflictingKeys(keys)) => assert_eq!(keys, expected),
+            Err(e) => panic!("unexpected error: {e}"),
+        }
     }
 
     #[test_case("bar should have an equals before variable"; "no equals")]
@@ -767,7 +963,38 @@ mod tests {
         overrides: HashMap<String, VariableOverride>,
         expected: HashMap<String, VariableOverride>,
     ) {
-        assert_eq!(merge_variable_maps(base, overrides), expected);
+        assert_eq!(try_merge_variable_maps(base, overrides).unwrap(), expected);
+    }
+
+    #[test]
+    fn merge_variable_maps_rejects_overrides_of_base_compound_members() {
+        let base = variables_json!({
+            "preset": [{"preset_name": "smoke", "warmup_duration": "1m", "duration": "2m"}],
+            "geo": [{"region": "us-east-1", "tier": "free"}],
+            "subjects": [{"setup_subject": "world", "scenario_subject": "sailor"}],
+        });
+        let overrides = variables_json!({
+            "duration": "10m",
+            "warmup_duration": "30s",
+            "region": ["eu-west-1"],
+            "subjects": [],
+            "setup_subject": "fish",
+        });
+
+        let expected = [
+            ("duration", "preset"),
+            ("region", "geo"),
+            ("warmup_duration", "preset"),
+        ]
+        .map(|(variable, group)| CompoundMemberConflict {
+            variable: variable.to_string(),
+            group: group.to_string(),
+        });
+
+        match try_merge_variable_maps(base, overrides) {
+            Err(Error::CompoundMemberConflict(conflicts)) => assert_eq!(conflicts, expected),
+            other => panic!("expected CompoundMemberConflict, got {other:?}"),
+        }
     }
 
     #[test]
