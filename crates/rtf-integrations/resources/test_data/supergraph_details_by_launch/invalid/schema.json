@@ -1,0 +1,25 @@
+{
+  "expected_error": "EmptySchema",
+  "data": {
+    "service": {
+      "variant": {
+        "launch": {
+          "id": "id",
+          "build": {
+            "result": {
+              "__typename": "BuildSuccess",
+              "coreSchema": {
+                "coreDocument": ""
+              }
+            },
+            "input": {
+              "__typename": "CompositionBuildInput",
+              "subgraphs": []
+            }
+          },
+          "upstreamLaunch": null
+        }
+      }
+    }
+  }
+}

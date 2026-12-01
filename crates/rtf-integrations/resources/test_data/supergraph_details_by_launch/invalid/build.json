@@ -1,0 +1,14 @@
+{
+  "expected_error": "NoBuild",
+  "data": {
+    "service": {
+      "variant": {
+        "launch": {
+          "id": "id",
+          "build": null,
+          "upstreamLaunch": null
+        }
+      }
+    }
+  }
+}

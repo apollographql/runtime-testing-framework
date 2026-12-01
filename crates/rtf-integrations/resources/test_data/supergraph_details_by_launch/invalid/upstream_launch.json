@@ -1,0 +1,24 @@
+{
+  "expected_error": "NoUpstreamLaunch",
+  "data": {
+    "service": {
+      "variant": {
+        "launch": {
+          "id": "id",
+          "build": {
+            "result": {
+              "__typename": "BuildSuccess",
+              "coreSchema": {
+                "coreDocument": "SDL"
+              }
+            },
+            "input": {
+              "__typename": "FilterBuildInput"
+            }
+          },
+          "upstreamLaunch": null
+        }
+      }
+    }
+  }
+}
