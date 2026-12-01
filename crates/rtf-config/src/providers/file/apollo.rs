@@ -1251,6 +1251,7 @@ mod tests {
         Arc::new(SupergraphDetails {
             graph_id: "graph".to_string(),
             variant: "variant".to_string(),
+            launch_id: "launch".to_string(),
             supergraph_sdl: supergraph_sdl().to_string(),
             subgraphs: vec![
                 Subgraph {

@@ -99,6 +99,8 @@ pub struct SupergraphDetails {
     pub graph_id: String,
     /// The GraphOS variant for this supergraph
     pub variant: String,
+    /// The launch ID for this supergraph
+    pub launch_id: String,
     /// The full SDL format schema for this supergraph
     pub supergraph_sdl: String,
     /// The list of subgraphs associated with this supergraph
@@ -281,9 +283,11 @@ impl PlatformQuery for RawSupergraphDetails {
             .variant
             .ok_or(FetchErrorCause::UnknownVariant)?;
 
-        let build_result = graph_variant
+        let latest_launch = graph_variant
             .latest_approved_launch
-            .ok_or(FetchErrorCause::NoLaunch)?
+            .ok_or(FetchErrorCause::NoLaunch)?;
+
+        let build_result = latest_launch
             .build
             .and_then(|build| build.result)
             .ok_or(FetchErrorCause::NoBuild)?;
@@ -327,6 +331,7 @@ impl PlatformQuery for RawSupergraphDetails {
         Ok(SupergraphDetails {
             graph_id: graph_id.to_string(),
             variant: variant.to_string(),
+            launch_id: latest_launch.id,
             supergraph_sdl,
             subgraphs,
         })
@@ -412,6 +417,7 @@ impl PlatformQuery for RawSupergraphDetailsByLaunch {
         Ok(SupergraphDetails {
             graph_id: variables.graph_id,
             variant: variables.variant,
+            launch_id: launch.id,
             supergraph_sdl,
             subgraphs,
         })
@@ -713,6 +719,7 @@ mod tests {
         let expected = SupergraphDetails {
             graph_id: "foo".to_string(),
             variant: "bar".to_string(),
+            launch_id: "id".to_string(),
             supergraph_sdl: "SDL".to_string(),
             subgraphs: vec![
                 Subgraph {
@@ -794,6 +801,7 @@ mod tests {
         let expected = SupergraphDetails {
             graph_id: "foo".to_string(),
             variant: "bar".to_string(),
+            launch_id: "id".to_string(),
             supergraph_sdl: "SDL".to_string(),
             subgraphs: vec![
                 Subgraph {
@@ -929,6 +937,7 @@ mod tests {
         SupergraphDetails {
             graph_id: "".to_string(),
             variant: "".to_string(),
+            launch_id: "".to_string(),
             supergraph_sdl: include_str!("../../../resources/test_data/fed3-compat.graphql")
                 .to_string(),
             subgraphs: vec![],
@@ -1026,6 +1035,7 @@ mod tests {
         let mut sd = SupergraphDetails {
             graph_id: "".to_string(),
             variant: "".to_string(),
+            launch_id: "".to_string(),
             supergraph_sdl: sdl.to_string(),
             subgraphs: vec![],
         };
@@ -1045,6 +1055,7 @@ mod tests {
         let mut sd = SupergraphDetails {
             graph_id: "".to_string(),
             variant: "".to_string(),
+            launch_id: "".to_string(),
             supergraph_sdl: sdl.to_string(),
             subgraphs: vec![],
         };
@@ -1059,6 +1070,7 @@ mod tests {
         let mut sd = SupergraphDetails {
             graph_id: "".to_string(),
             variant: "".to_string(),
+            launch_id: "".to_string(),
             supergraph_sdl: "not valid graphql {{{".to_string(),
             subgraphs: vec![],
         };
@@ -1072,6 +1084,7 @@ mod tests {
         let mut sd = SupergraphDetails {
             graph_id: "".to_string(),
             variant: "".to_string(),
+            launch_id: "".to_string(),
             supergraph_sdl: sdl.to_string(),
             subgraphs: vec![],
         };
