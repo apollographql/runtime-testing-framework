@@ -1267,24 +1267,28 @@ mod tests {
         r#"
         kind: graphos_subgraph_router_url_overrides
         graph_ref: "{{ graph_ref }}"
+        launch_id: "{{ launch_id }}"
     "#
     );
     const GRAPHOS_SUBGRAPHS: &str = indoc!(
         r#"
         kind: graphos_subgraphs
         graph_ref: "{{ graph_ref }}"
+        launch_id: "{{ launch_id }}"
     "#
     );
     const GRAPHOS_SUBGRAPH_NAMES: &str = indoc!(
         r#"
         kind: graphos_subgraph_names
         graph_ref: "{{ graph_ref }}"
+        launch_id: "{{ launch_id }}"
     "#
     );
     const GRAPHOS_SUPERGRAPH: &str = indoc!(
         r#"
         kind: graphos_supergraph
         graph_ref: "{{ graph_ref }}"
+        launch_id: "{{ launch_id }}"
     "#
     );
     const FROM_COMMAND: &str = indoc!(
@@ -1401,10 +1405,10 @@ mod tests {
     #[test_case(GITHUB_DIR, &["org", "repo", "git_ref", "path"]; "github_dir")]
     #[test_case(GRAPHOS_CANNED_OPS, &["graph_ref", "top_n", "skip_mutations", "time_range"]; "graphos_canned_ops")]
     #[test_case(GRAPHOS_CANNED_OPS_BY_ID, &["graph_ref", "ops"]; "graphos_canned_ops_by_id")]
-    #[test_case(GRAPHOS_SUBGRAPH_ROUTER_URL_OVERRIDES, &["graph_ref"]; "graphos_subgraph_router_url_overrides")]
-    #[test_case(GRAPHOS_SUBGRAPHS, &["graph_ref"]; "graphos_subgraphs")]
-    #[test_case(GRAPHOS_SUBGRAPH_NAMES, &["graph_ref"]; "graphos_subgraph_names")]
-    #[test_case(GRAPHOS_SUPERGRAPH, &["graph_ref"]; "graphos_supergraph")]
+    #[test_case(GRAPHOS_SUBGRAPH_ROUTER_URL_OVERRIDES, &["graph_ref", "launch_id"]; "graphos_subgraph_router_url_overrides")]
+    #[test_case(GRAPHOS_SUBGRAPHS, &["graph_ref", "launch_id"]; "graphos_subgraphs")]
+    #[test_case(GRAPHOS_SUBGRAPH_NAMES, &["graph_ref", "launch_id"]; "graphos_subgraph_names")]
+    #[test_case(GRAPHOS_SUPERGRAPH, &["graph_ref", "launch_id"]; "graphos_supergraph")]
     #[test_case(FROM_COMMAND, &["test_script", "test_arg", "test_var", "test_path"]; "from_command")]
     #[test_case(INLINE, &[]; "inline")]
     #[test_case(INLINE_DIR, &[]; "inline_dir")]

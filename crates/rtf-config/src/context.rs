@@ -90,11 +90,12 @@ pub trait ResolutionContext: Send + Sync {
         &self,
         graph_id: impl Into<String> + Send,
         variant: impl Into<String> + Send,
+        launch_id: impl Into<Option<String>> + Send,
         f: impl FnOnce(&Arc<SupergraphDetails>) -> providers::Result<T> + Send,
     ) -> impl Future<Output = providers::Result<T>> + Send {
         async move {
             let client = self.platform_client().expect("no platform client");
-            let details = SupergraphDetails::fetch(graph_id, variant, client).await?;
+            let details = fetch_supergraph_details(graph_id, variant, launch_id, client).await?;
 
             f(&Arc::new(details))
         }
@@ -239,11 +240,33 @@ pub trait ResolutionContext: Send + Sync {
     fn custom_provider_definitions(&self) -> Arc<CustomProviderDefinitions>;
 }
 
+/// The key used to cache supergraph details
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct SupergraphDetailsKey {
+    graph_ref: String,
+    launch_id: Option<String>,
+}
+
+impl SupergraphDetailsKey {
+    fn new(
+        graph_id: impl Into<String>,
+        variant: impl Into<String>,
+        launch_id: impl Into<Option<String>>,
+    ) -> Self {
+        let graph_ref = format!("{}@{}", graph_id.into(), variant.into());
+
+        Self {
+            graph_ref,
+            launch_id: launch_id.into(),
+        }
+    }
+}
+
 /// A [ResolutionContext] that will perform real IO.
 #[derive(Default, Debug, Clone)]
 pub struct Context {
     client: ReqwestClient,
-    supergraph_details: Arc<Mutex<HashMap<String, Arc<SupergraphDetails>>>>,
+    supergraph_details: Arc<Mutex<HashMap<SupergraphDetailsKey, Arc<SupergraphDetails>>>>,
     fp_output_paths: HashMap<ProviderCacheKey, PathBuf>,
     output_path: PathBuf,
     capture_output: bool,
@@ -379,24 +402,27 @@ impl ResolutionContext for Context {
         &self,
         graph_id: impl Into<String> + Send,
         variant: impl Into<String> + Send,
+        launch_id: impl Into<Option<String>> + Send,
         f: impl FnOnce(&Arc<SupergraphDetails>) -> providers::Result<T> + Send,
     ) -> providers::Result<T> {
         let graph_id = graph_id.into();
         let variant = variant.into();
+        let launch_id = launch_id.into();
 
         let mut guard = self.supergraph_details.lock().await;
         let client = self.client.platform_client().expect("no platform client");
-        let graph_ref = format!("{graph_id}@{variant}");
+        let key = SupergraphDetailsKey::new(graph_id.clone(), variant.clone(), launch_id.clone());
 
-        if let Entry::Vacant(e) = guard.entry(graph_ref.clone()) {
-            let details = Arc::new(SupergraphDetails::fetch(graph_id, variant, client).await?);
+        if let Entry::Vacant(e) = guard.entry(key.clone()) {
+            let details =
+                Arc::new(fetch_supergraph_details(graph_id, variant, launch_id, client).await?);
             let res = f(&details);
             e.insert(details);
 
             return res;
         }
 
-        let details = guard.get(&graph_ref).expect("details should be cached");
+        let details = guard.get(&key).expect("details should be cached");
 
         f(details)
     }
@@ -511,6 +537,18 @@ impl ResolutionContext for Context {
     }
 }
 
+async fn fetch_supergraph_details(
+    graph_id: impl Into<String> + Send,
+    variant: impl Into<String> + Send,
+    launch_id: impl Into<Option<String>> + Send,
+    client: &impl platform_query::Client,
+) -> providers::Result<SupergraphDetails> {
+    match launch_id.into() {
+        Some(id) => Ok(SupergraphDetails::fetch_by_launch(graph_id, variant, id, client).await?),
+        None => Ok(SupergraphDetails::fetch(graph_id, variant, client).await?),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,6 +558,16 @@ mod tests {
         templating::Field,
     };
     use simple_test_case::test_case;
+
+    fn supergraph_details(launch_id: &str) -> Arc<SupergraphDetails> {
+        Arc::new(SupergraphDetails {
+            graph_id: "graph".to_string(),
+            variant: "variant".to_string(),
+            launch_id: launch_id.to_string(),
+            supergraph_sdl: String::new(),
+            subgraphs: vec![],
+        })
+    }
 
     #[test_case(None, None, true; "no sources")]
     #[test_case(Some(StableSource::TestPlan), Some(StableSource::TestPlan), true; "same source")]
@@ -551,5 +599,36 @@ mod tests {
         let maybe_path = ctx.known_provider_output_path(Provider::File { fp: &provider_2 });
 
         assert_eq!(maybe_path.is_some(), path_is_known);
+    }
+
+    #[test_case(None, "latest"; "latest")]
+    #[test_case(Some("pinned"), "pinned"; "pinned")]
+    #[tokio::test]
+    async fn supergraph_details_cache_distinguishes_launch_ids(
+        requested: Option<&str>,
+        expected_launch_id: &str,
+    ) {
+        let mut ctx = Context::new();
+        // Seeding the cache lets us avoid network IO, but a platform client is still required.
+        ctx.with_platform_config("key", false, false);
+        {
+            let mut cache = ctx.supergraph_details.lock().await;
+            for launch_id in [None, Some("pinned".to_string())] {
+                let seeded = supergraph_details(launch_id.as_deref().unwrap_or("latest"));
+                cache.insert(
+                    SupergraphDetailsKey::new("graph", "variant", launch_id),
+                    seeded,
+                );
+            }
+        }
+
+        let launch_id = ctx
+            .with_supergraph_details("graph", "variant", requested.map(str::to_string), |d| {
+                Ok(d.launch_id.clone())
+            })
+            .await
+            .unwrap();
+
+        assert_eq!(launch_id, expected_launch_id);
     }
 }

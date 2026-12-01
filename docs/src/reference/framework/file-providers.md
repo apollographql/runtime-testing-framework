@@ -521,6 +521,12 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 
 The graph ref (`graph_id@variant`) to fetch the subgraphs for.
 
+### `launch_id`
+
+The launch ID to fetch the subgraphs from.
+
+If unset, the subgraphs from the latest launch will be used.
+
 ### `url_format`
 
 The format to use for the overridden subgraph URLs.
@@ -602,6 +608,12 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 
 The graph ref (`graph_id@variant`) to fetch the subgraph SDL files for.
 
+### `launch_id`
+
+The launch ID to fetch the subgraph SDL files for.
+
+If unset, the latest subgraph SDL files will be fetched.
+
 </details>
 
 ## GraphOS subgraph names
@@ -626,6 +638,12 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 ### `graph_ref` (required)
 
 The graph ref (`graph_id@variant`) to fetch the subgraph names for.
+
+### `launch_id`
+
+The launch ID to fetch the subgraph names for.
+
+If unset, the latest subgraph names will be fetched.
 
 </details>
 
@@ -654,6 +672,12 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 ### `graph_ref` (required)
 
 The graph ref (`graph_id@variant`) to fetch the supergraph SDL for.
+
+### `launch_id`
+
+The launch ID to fetch the supergraph SDL for.
+
+If unset, the latest supergraph SDL will be fetched.
 
 ### `with_connector_overrides`
 

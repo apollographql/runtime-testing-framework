@@ -51,6 +51,10 @@ use tracing::warn;
 pub struct GraphosSupergraph {
     /// The graph ref (`graph_id@variant`) to fetch the supergraph SDL for.
     pub graph_ref: Field<String>,
+    /// The launch ID to fetch the supergraph SDL for.
+    ///
+    /// If unset, the latest supergraph SDL will be fetched.
+    pub launch_id: Option<Field<String>>,
     /// Replace the subgraph URLs within the supergraph using the given URL format.
     ///
     /// If unset, the subgraph URLs are left unchanged.
@@ -117,8 +121,10 @@ impl AsUtf8FileContent for GraphosSupergraph {
             .split_once('@')
             .expect("validated graph_ref");
 
+        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+
         let sg = ctx
-            .with_supergraph_details(graph_id, variant, |details| Ok(details.clone()))
+            .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
             .await?;
 
         self.content_from_details(sg)
@@ -163,6 +169,10 @@ impl ExtractRelativeFiles for GraphosSupergraph {
 pub struct GraphosSubgraphs {
     /// The graph ref (`graph_id@variant`) to fetch the subgraph SDL files for.
     pub graph_ref: Field<String>,
+    /// The launch ID to fetch the subgraph SDL files for.
+    ///
+    /// If unset, the latest subgraph SDL files will be fetched.
+    pub launch_id: Option<Field<String>>,
 }
 
 impl GraphosSubgraphs {
@@ -193,8 +203,10 @@ impl ResolveFileContent for GraphosSubgraphs {
             .split_once('@')
             .expect("validated graph_ref");
 
+        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+
         let sg = ctx
-            .with_supergraph_details(graph_id, variant, |details| Ok(details.clone()))
+            .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
             .await?;
 
         Ok(self.content_from_details(sg, target.as_ref()))
@@ -238,6 +250,10 @@ impl ExtractRelativeFiles for GraphosSubgraphs {
 pub struct GraphosSubgraphNames {
     /// The graph ref (`graph_id@variant`) to fetch the subgraph names for.
     pub graph_ref: Field<String>,
+    /// The launch ID to fetch the subgraph names for.
+    ///
+    /// If unset, the latest subgraph names will be fetched.
+    pub launch_id: Option<Field<String>>,
 }
 
 impl AsUtf8FileContent for GraphosSubgraphNames {
@@ -251,8 +267,12 @@ impl AsUtf8FileContent for GraphosSubgraphNames {
             .split_once('@')
             .expect("validated graph_ref");
 
+        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+
         let subgraphs = ctx
-            .with_supergraph_details(graph_id, variant, |details| Ok(details.subgraphs.clone()))
+            .with_supergraph_details(graph_id, variant, launch_id, |details| {
+                Ok(details.subgraphs.clone())
+            })
             .await?;
 
         let contents = subgraphs.into_iter().map(|sg| sg.name).join("\n");
@@ -305,6 +325,10 @@ impl ExtractRelativeFiles for GraphosSubgraphNames {
 pub struct GraphosSubgraphRouterUrlOverrides {
     /// The graph ref (`graph_id@variant`) to fetch the subgraphs for.
     pub graph_ref: Field<String>,
+    /// The launch ID to fetch the subgraphs from.
+    ///
+    /// If unset, the subgraphs from the latest launch will be used.
+    pub launch_id: Option<Field<String>>,
     /// The format to use for the overridden subgraph URLs.
     ///
     /// Defaults to `localhost` if unset.
@@ -539,8 +563,10 @@ impl AsUtf8FileContent for GraphosSubgraphRouterUrlOverrides {
             .split_once('@')
             .expect("validated graph_ref");
 
+        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+
         let sg = ctx
-            .with_supergraph_details(graph_id, variant, |details| Ok(details.clone()))
+            .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
             .await?;
 
         self.content_from_details(sg)
@@ -627,7 +653,7 @@ impl AsUtf8FileContent for GraphosCannedOps {
             .expect("validated graph_ref");
 
         let details: Arc<SupergraphDetails> = ctx
-            .with_supergraph_details(graph_id, variant, |details| Ok(details.clone()))
+            .with_supergraph_details(graph_id, variant, None, |details| Ok(details.clone()))
             .await?;
 
         let client = ctx.platform_client().expect("to have a platform client");
@@ -719,7 +745,7 @@ impl AsUtf8FileContent for GraphosCannedOpsById {
             .expect("validated graph_ref");
 
         let details: Arc<SupergraphDetails> = ctx
-            .with_supergraph_details(graph_id, variant, |details| Ok(details.clone()))
+            .with_supergraph_details(graph_id, variant, None, |details| Ok(details.clone()))
             .await?;
 
         let client = ctx.platform_client().expect("to have a platform client");
@@ -1061,6 +1087,7 @@ mod tests {
     fn supergraph(graph_ref: &str) -> GraphosSupergraph {
         GraphosSupergraph {
             graph_ref: Field::Resolved(graph_ref.to_string()),
+            launch_id: None,
             with_subgraph_overrides: None,
             with_connector_overrides: None,
             with_fed3_compat: false,
@@ -1074,6 +1101,7 @@ mod tests {
     fn subgraphs(graph_ref: &str) -> GraphosSubgraphs {
         GraphosSubgraphs {
             graph_ref: Field::Resolved(graph_ref.to_string()),
+            launch_id: None,
         }
     }
 
@@ -1084,6 +1112,7 @@ mod tests {
     fn subgraph_names(graph_ref: &str) -> GraphosSubgraphNames {
         GraphosSubgraphNames {
             graph_ref: Field::Resolved(graph_ref.to_string()),
+            launch_id: None,
         }
     }
 
@@ -1094,6 +1123,7 @@ mod tests {
     fn subgraphs_overrides(graph_ref: &str) -> GraphosSubgraphRouterUrlOverrides {
         GraphosSubgraphRouterUrlOverrides {
             graph_ref: Field::Resolved(graph_ref.to_string()),
+            launch_id: None,
             url_format: UrlFormat::Docker,
         }
     }
@@ -1425,6 +1455,7 @@ mod tests {
         let details = supergraph_details();
         let supergraph = GraphosSupergraph {
             graph_ref: Field::Resolved("graph@variant".to_string()),
+            launch_id: None,
             with_subgraph_overrides: Some(UrlFormat::Docker),
             with_connector_overrides: None,
             with_fed3_compat: false,
@@ -1454,6 +1485,7 @@ mod tests {
         let details = supergraph_details();
         let supergraph = GraphosSupergraph {
             graph_ref: Field::Resolved("graph@variant".to_string()),
+            launch_id: None,
             with_subgraph_overrides: Some(UrlFormat::Custom(CustomUrlFormat {
                 base_url: Field::Resolved("http://my-subgraph".to_string()),
                 base_port: Field::Resolved(8000),
@@ -1495,6 +1527,7 @@ mod tests {
         let details = supergraph_details();
         let supergraph = GraphosSupergraph {
             graph_ref: Field::Resolved("graph@variant".to_string()),
+            launch_id: None,
             with_subgraph_overrides: Some(UrlFormat::Custom(CustomUrlFormat {
                 base_url: Field::Resolved("http://my-subgraph".to_string()),
                 base_port: Field::Resolved(8000),
@@ -1535,6 +1568,7 @@ mod tests {
         let details = supergraph_details();
         let supergraph = GraphosSupergraph {
             graph_ref: Field::Resolved("graph@variant".to_string()),
+            launch_id: None,
             with_subgraph_overrides: Some(UrlFormat::Localhost),
             with_connector_overrides: None,
             with_fed3_compat: false,
