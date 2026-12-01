@@ -2,6 +2,7 @@
   "service": {
     "variant": {
       "latestApprovedLaunch": {
+        "id": "id",
         "build": {
           "result": {
             "__typename": "BuildSuccess",

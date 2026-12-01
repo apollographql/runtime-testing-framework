@@ -3,6 +3,7 @@ query RawSupergraphDetails($graph_id: ID!, $variant: String!) {
   service(id: $graph_id) {
     variant(name: $variant) {
       latestApprovedLaunch {
+        id
         build {
           result {
             __typename
