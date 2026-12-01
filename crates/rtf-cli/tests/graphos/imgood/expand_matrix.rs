@@ -7,6 +7,7 @@ use simple_test_case::test_case;
 #[test_case("graphos-subgraph-router-url-overrides"; "subgraph router url overrides")]
 #[test_case("graphos-subgraphs"; "subgraphs")]
 #[test_case("graphos-supergraph"; "supergraph")]
+#[test_case("graphos-supergraph-by-launch"; "supergraph by launch")]
 #[test]
 fn pretty(test_plan_dir: &str) {
     let mut cmd = cargo_bin_cmd!("rtf");
