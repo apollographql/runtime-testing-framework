@@ -48,6 +48,10 @@ pub enum FetchErrorCause {
     #[error("no launch found")]
     NoLaunch,
 
+    /// There was no launch id
+    #[error("no launch id found")]
+    NoLaunchId,
+
     /// No subgraphs were found
     #[error("no subgraphs found")]
     NoSubgraphs,
@@ -109,7 +113,7 @@ pub struct SupergraphDetails {
 
 impl SupergraphDetails {
     /// Attempt to fetch the data we need for writing out the supergraph and subgraph schemas
-    /// associated with a particular graph ID and variant.
+    /// associated with a particular graph ID, variant and launch ID.
     ///
     /// # Errors
     /// This method will error if the underlying graphQL request fails or if the data returned is
@@ -118,18 +122,21 @@ impl SupergraphDetails {
     pub async fn fetch(
         graph_id: impl Into<String>,
         variant: impl Into<String>,
+        launch_id: impl Into<String>,
         client: &impl platform_query::Client,
     ) -> Result<Self, FetchError> {
         let graph_id = graph_id.into();
         let variant = variant.into();
+        let launch_id = launch_id.into();
 
-        info!(%graph_id, %variant, "pulling supergraph details");
-        let graph_ref = raw_supergraph_details::Variables {
+        info!(%graph_id, %variant, %launch_id, "pulling supergraph details for launch");
+        let variables = raw_supergraph_details_by_launch::Variables {
             graph_id: graph_id.clone(),
             variant: variant.clone(),
+            launch_id,
         };
 
-        RawSupergraphDetails::fetch(graph_ref, client)
+        RawSupergraphDetailsByLaunch::fetch(variables, client)
             .await
             .map_err(|cause| FetchError {
                 graph_id,
@@ -138,34 +145,31 @@ impl SupergraphDetails {
             })
     }
 
-    /// Attempt to fetch the data we need for writing out the supergraph and subgraph schemas
-    /// associated with a particular graph ID, variant and launch ID.
+    /// Attempt to fetch the latest launch ID a particular graph ID and variant.
     ///
     /// # Errors
     /// This method will error if the underlying graphQL request fails or if the data returned is
-    /// insufficient for us to construct [SupergraphDetails]. Failure modes are enumerated and
+    /// insufficient for us to return the ID. Failure modes are enumerated and
     /// documented as part of [FetchErrorCause].
-    pub async fn fetch_by_launch(
+    pub async fn fetch_latest_launch_id(
         graph_id: impl Into<String>,
         variant: impl Into<String>,
-        launch_id: impl Into<String>,
         client: &impl platform_query::Client,
-    ) -> Result<Self, FetchError> {
+    ) -> Result<String, FetchError> {
         let graph_id = graph_id.into();
         let variant = variant.into();
 
-        info!(%graph_id, %variant, "pulling supergraph details for launch");
-        let variables = raw_supergraph_details_by_launch::Variables {
+        info!(%graph_id, %variant, "fetching latest supergraph launch id");
+        let variables = supergraph_latest_launch::Variables {
             graph_id: graph_id.clone(),
             variant: variant.clone(),
-            launch_id: launch_id.into(),
         };
 
-        RawSupergraphDetailsByLaunch::fetch(variables, client)
+        SupergraphLatestLaunch::fetch(variables, client)
             .await
             .map_err(|cause| FetchError {
-                graph_id,
-                variant,
+                graph_id: graph_id.clone(),
+                variant: variant.clone(),
                 cause,
             })
     }
@@ -261,22 +265,20 @@ type GraphQLDocument = String;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "resources/engine-prod-schema.graphql",
-    query_path = "resources/queries/supergraph-details.graphql",
+    query_path = "resources/queries/supergraph-latest-launch.graphql",
     response_derives = "Deserialize",
     variables_derives = "Clone"
 )]
-struct RawSupergraphDetails;
+struct SupergraphLatestLaunch;
 
-impl PlatformQuery for RawSupergraphDetails {
-    type Output = SupergraphDetails;
+impl PlatformQuery for SupergraphLatestLaunch {
+    type Output = String;
     type Error = FetchErrorCause;
 
     fn try_parse(
         data: Self::ResponseData,
-        raw_supergraph_details::Variables { graph_id, variant }: raw_supergraph_details::Variables,
-    ) -> Result<SupergraphDetails, FetchErrorCause> {
-        use raw_supergraph_details::RawSupergraphDetailsServiceVariantLatestApprovedLaunchBuildResult as BuildRes;
-
+        _variables: supergraph_latest_launch::Variables,
+    ) -> Result<String, FetchErrorCause> {
         let graph_variant = data
             .service
             .ok_or(FetchErrorCause::UnknownSupergraph)?
@@ -287,54 +289,11 @@ impl PlatformQuery for RawSupergraphDetails {
             .latest_approved_launch
             .ok_or(FetchErrorCause::NoLaunch)?;
 
-        let build_result = latest_launch
-            .build
-            .and_then(|build| build.result)
-            .ok_or(FetchErrorCause::NoBuild)?;
-
-        let supergraph_sdl = match build_result {
-            BuildRes::BuildFailure => return Err(FetchErrorCause::NoBuild),
-            BuildRes::BuildSuccess(res) => res.core_schema.core_document,
-        };
-
-        if supergraph_sdl.is_empty() {
-            return Err(FetchErrorCause::EmptySchema);
+        if latest_launch.id.is_empty() {
+            Err(FetchErrorCause::NoLaunchId)
+        } else {
+            Ok(latest_launch.id)
         }
-
-        let subgraphs: Vec<_> = match graph_variant.source_variant {
-            Some(v) => {
-                info!("variant is a contract; fetching subgraph schemas from source variant");
-                v.subgraphs
-                    .ok_or(FetchErrorCause::NoSubgraphs)?
-                    .into_iter()
-                    .map(|raw| Subgraph {
-                        name: raw.name,
-                        sdl: raw.active_partial_schema.sdl,
-                    })
-                    .collect()
-            }
-            None => graph_variant
-                .subgraphs
-                .ok_or(FetchErrorCause::NoSubgraphs)?
-                .into_iter()
-                .map(|raw| Subgraph {
-                    name: raw.name,
-                    sdl: raw.active_partial_schema.sdl,
-                })
-                .collect(),
-        };
-
-        if subgraphs.is_empty() {
-            return Err(FetchErrorCause::NoSubgraphs);
-        }
-
-        Ok(SupergraphDetails {
-            graph_id: graph_id.to_string(),
-            variant: variant.to_string(),
-            launch_id: latest_launch.id,
-            supergraph_sdl,
-            subgraphs,
-        })
     }
 }
 
@@ -701,37 +660,22 @@ mod tests {
     use serde::Deserialize;
     use simple_test_case::dir_cases;
 
-    #[dir_cases("crates/rtf-integrations/resources/test_data/supergraph_details/valid")]
+    #[dir_cases("crates/rtf-integrations/resources/test_data/supergraph_latest_launch/valid")]
     #[test]
-    fn parse_ok(path: &str, contents: &str) -> anyhow::Result<()> {
-        let raw: <RawSupergraphDetails as GraphQLQuery>::ResponseData =
+    fn parse_latest_launch_ok(path: &str, contents: &str) -> anyhow::Result<()> {
+        let raw: <SupergraphLatestLaunch as GraphQLQuery>::ResponseData =
             serde_json::from_str(contents)
                 .context(format!("{path} contains malformed test data"))?;
 
-        let details = RawSupergraphDetails::try_parse(
+        let details = SupergraphLatestLaunch::try_parse(
             raw,
-            raw_supergraph_details::Variables {
+            supergraph_latest_launch::Variables {
                 graph_id: "foo".to_string(),
                 variant: "bar".to_string(),
             },
         )?;
 
-        let expected = SupergraphDetails {
-            graph_id: "foo".to_string(),
-            variant: "bar".to_string(),
-            launch_id: "id".to_string(),
-            supergraph_sdl: "SDL".to_string(),
-            subgraphs: vec![
-                Subgraph {
-                    name: "sg1".to_string(),
-                    sdl: "sg1-SDL".to_string(),
-                },
-                Subgraph {
-                    name: "sg2".to_string(),
-                    sdl: "sg2-SDL".to_string(),
-                },
-            ],
-        };
+        let expected = "id".to_string();
 
         assert_eq!(details, expected);
 
@@ -744,21 +688,21 @@ mod tests {
         data: serde_json::Value,
     }
 
-    #[dir_cases("crates/rtf-integrations/resources/test_data/supergraph_details/invalid")]
+    #[dir_cases("crates/rtf-integrations/resources/test_data/supergraph_latest_launch/invalid")]
     #[test]
-    fn parse_err(path: &str, contents: &str) -> anyhow::Result<()> {
+    fn parse_latest_launch_err(path: &str, contents: &str) -> anyhow::Result<()> {
         let ErrDetailsCase {
             expected_error,
             data,
         } = serde_json::from_str(contents)
             .context(format!("{path} contains malformed test data"))?;
 
-        let raw: <RawSupergraphDetails as GraphQLQuery>::ResponseData =
+        let raw: <SupergraphLatestLaunch as GraphQLQuery>::ResponseData =
             serde_json::from_value(data).context(format!("{path} contains malformed test data"))?;
 
-        let res = RawSupergraphDetails::try_parse(
+        let res = SupergraphLatestLaunch::try_parse(
             raw,
-            raw_supergraph_details::Variables {
+            supergraph_latest_launch::Variables {
                 graph_id: "foo".to_string(),
                 variant: "bar".to_string(),
             },
@@ -770,10 +714,8 @@ mod tests {
         };
 
         match (expected_error.as_str(), cause) {
-            ("EmptySchema", FetchErrorCause::EmptySchema) => (),
-            ("NoBuild", FetchErrorCause::NoBuild) => (),
             ("NoLaunch", FetchErrorCause::NoLaunch) => (),
-            ("NoSubgraphs", FetchErrorCause::NoSubgraphs) => (),
+            ("NoLaunchId", FetchErrorCause::NoLaunchId) => (),
             ("UnknownSupergraph", FetchErrorCause::UnknownSupergraph) => (),
             ("UnknownVariant", FetchErrorCause::UnknownVariant) => (),
             (err, cause) => panic!("expected {err}, got {cause:?}"),
@@ -784,7 +726,7 @@ mod tests {
 
     #[dir_cases("crates/rtf-integrations/resources/test_data/supergraph_details_by_launch/valid")]
     #[test]
-    fn parse_by_launch_ok(path: &str, contents: &str) -> anyhow::Result<()> {
+    fn parse_details_by_launch_ok(path: &str, contents: &str) -> anyhow::Result<()> {
         let raw: <RawSupergraphDetailsByLaunch as GraphQLQuery>::ResponseData =
             serde_json::from_str(contents)
                 .context(format!("{path} contains malformed test data"))?;
@@ -822,7 +764,7 @@ mod tests {
 
     #[dir_cases("crates/rtf-integrations/resources/test_data/supergraph_details_by_launch/invalid")]
     #[test]
-    fn parse_by_launch_err(path: &str, contents: &str) -> anyhow::Result<()> {
+    fn parse_details_by_launch_err(path: &str, contents: &str) -> anyhow::Result<()> {
         let ErrDetailsCase {
             expected_error,
             data,
