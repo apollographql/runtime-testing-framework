@@ -54,6 +54,9 @@ const RAND_MAX_INT: usize = 100;
 const MAX_NULL_DEPTH: usize = 3;
 /// Hard cut off at which we panic to avoid becoming too deeply nested
 const MAX_DEPTH: usize = 10;
+/// We need to ensure`@inaccessible` elements are omitted from the variables sent in
+/// the canned ops.
+const INACCESSIBLE: &str = "inaccessible";
 
 /// For a given supergraph, pull the requested operations by ID and generate canned operation data
 /// to be able to use them in requests to a running Router.
@@ -617,6 +620,7 @@ impl TypeSpec {
             ExtendedType::Enum(t) => TypeSpec::Enum(
                 t.values
                     .values()
+                    .filter(|e| !e.directives.has(INACCESSIBLE))
                     .map(|e| e.value.as_str().to_string())
                     .collect(),
             ),
@@ -624,6 +628,9 @@ impl TypeSpec {
             ExtendedType::InputObject(obj) => {
                 let mut fields = HashMap::with_capacity(obj.fields.len());
                 for (name, ivd) in obj.fields.iter() {
+                    if ivd.directives.has(INACCESSIBLE) {
+                        continue;
+                    }
                     let field = try_field(named_ty, &ivd.ty, depth, schema);
                     fields.insert(name.as_str().to_string(), field);
                 }
@@ -1399,6 +1406,56 @@ mod tests {
 
         let res = doc.validate(&schema);
         assert!(res.is_ok(), "{res:?}");
+    }
+
+    const INACCESSIBLE_SDL: &str = r#"
+        directive @inaccessible on ENUM_VALUE | INPUT_FIELD_DEFINITION
+
+        enum Color {
+          RED
+          GREEN
+          SECRET @inaccessible
+        }
+
+        input Filter {
+          name: String
+          internal: String @inaccessible
+        }
+
+        type Query {
+          paint(color: Color, filter: Filter): String
+        }
+    "#;
+
+    #[test]
+    fn enum_type_spec_excludes_inaccessible_values() {
+        let schema = Schema::parse_and_validate(INACCESSIBLE_SDL, "supergraph.graphql").unwrap();
+
+        let spec = TypeSpec::from_named_type(&Name::new_unchecked("Color"), &schema, 0);
+
+        let TypeSpec::Enum(variants) = spec else {
+            panic!("expected an enum spec, got {spec:?}");
+        };
+        assert!(
+            !variants.contains(&"SECRET".to_string()),
+            "inaccessible enum value generated: {variants:?}"
+        );
+    }
+
+    #[test]
+    fn input_object_type_spec_excludes_inaccessible_fields() {
+        let schema = Schema::parse_and_validate(INACCESSIBLE_SDL, "supergraph.graphql").unwrap();
+
+        let spec = TypeSpec::from_named_type(&Name::new_unchecked("Filter"), &schema, 0);
+
+        let TypeSpec::Object(fields) = spec else {
+            panic!("expected an object spec, got {spec:?}");
+        };
+        assert!(
+            !fields.contains_key("internal"),
+            "inaccessible input field generated: {:?}",
+            fields.keys()
+        );
     }
 
     #[dir_cases("crates/rtf-integrations/resources/test_data/queries")]
