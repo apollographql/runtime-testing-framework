@@ -1,0 +1,38 @@
+{
+  "service": {
+    "variant": {
+      "launch": {
+        "id": "id",
+        "build": {
+          "result": {
+            "__typename": "BuildSuccess",
+            "coreSchema": {
+              "coreDocument": "SDL"
+            }
+          },
+          "input": {
+            "__typename": "FilterBuildInput"
+          }
+        },
+        "upstreamLaunch": {
+          "id": "upstream-id",
+          "build": {
+            "input": {
+              "__typename": "CompositionBuildInput",
+              "subgraphs": [
+                {
+                  "name": "sg1",
+                  "sdl": "sg1-SDL"
+                },
+                {
+                  "name": "sg2",
+                  "sdl": "sg2-SDL"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

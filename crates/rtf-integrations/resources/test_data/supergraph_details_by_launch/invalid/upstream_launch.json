@@ -1,20 +1,22 @@
 {
-  "expected_error": "NoSubgraphs",
+  "expected_error": "NoUpstreamLaunch",
   "data": {
     "service": {
       "variant": {
-        "latestApprovedLaunch": {
+        "launch": {
+          "id": "id",
           "build": {
             "result": {
               "__typename": "BuildSuccess",
               "coreSchema": {
                 "coreDocument": "SDL"
               }
+            },
+            "input": {
+              "__typename": "FilterBuildInput"
             }
-          }
-        },
-        "sourceVariant": {
-          "subgraphs": null
+          },
+          "upstreamLaunch": null
         }
       }
     }

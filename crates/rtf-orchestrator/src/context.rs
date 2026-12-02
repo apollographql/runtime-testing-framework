@@ -187,10 +187,11 @@ impl ResolutionContext for OrchestratorContext {
         &self,
         graph_id: impl Into<String> + Send,
         variant: impl Into<String> + Send,
+        launch_id: impl Into<Option<String>> + Send,
         f: impl FnOnce(&Arc<SupergraphDetails>) -> providers::Result<T> + Send,
     ) -> providers::Result<T> {
         self.inner
-            .with_supergraph_details(graph_id, variant, f)
+            .with_supergraph_details(graph_id, variant, launch_id, f)
             .await
     }
 

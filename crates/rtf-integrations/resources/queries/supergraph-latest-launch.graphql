@@ -1,0 +1,10 @@
+# Used to pull the latest launch ID for a supergraph
+query SupergraphLatestLaunch($graph_id: ID!, $variant: String!) {
+  service(id: $graph_id) {
+    variant(name: $variant) {
+      latestApprovedLaunch {
+        id
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+# Used to pull the SDL for a given supergraph variant's launch and its subgraphs
+query RawSupergraphDetailsByLaunch(
+  $graph_id: ID!
+  $variant: String!
+  $launch_id: ID!
+) {
+  service(id: $graph_id) {
+    variant(name: $variant) {
+      launch(id: $launch_id) {
+        id
+        build {
+          result {
+            __typename
+            ... on BuildSuccess {
+              coreSchema {
+                coreDocument
+              }
+            }
+          }
+          input {
+            __typename
+            ... on CompositionBuildInput {
+              subgraphs {
+                name
+                sdl(graphId: $graph_id)
+              }
+            }
+          }
+        }
+        # if this graph is a "contract variant" then this field will be set and contain the
+        # details of the subgraph schemas that it has been derived from.
+        upstreamLaunch {
+          id
+          build {
+            input {
+              __typename
+              ... on CompositionBuildInput {
+                subgraphs {
+                  name
+                  sdl(graphId: $graph_id)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

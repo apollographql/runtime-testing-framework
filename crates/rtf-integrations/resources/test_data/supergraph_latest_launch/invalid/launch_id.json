@@ -1,12 +1,10 @@
 {
-  "expected_error": "NoBuild",
+  "expected_error": "NoLaunchId",
   "data": {
     "service": {
       "variant": {
         "latestApprovedLaunch": {
-          "build": {
-            "result": null
-          }
+          "id": ""
         }
       }
     }

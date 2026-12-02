@@ -483,7 +483,10 @@ mod tests {
     }
 
     fn graphos_subgraphs(graph_ref: Field<String>) -> FileProvider {
-        FileProvider::GraphosSubgraphs(GraphosSubgraphs { graph_ref })
+        FileProvider::GraphosSubgraphs(GraphosSubgraphs {
+            graph_ref,
+            launch_id: None,
+        })
     }
 
     fn cache_key(fp: &FileProvider) -> ProviderCacheKey {

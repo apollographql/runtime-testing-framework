@@ -500,6 +500,11 @@ fetched from the GraphOS API. The environment variable will be set to the path o
 containing an `override_subgraph_url` section that you can merge into your Router config file (for
 example, using a `merge_yaml` file provider).
 
+The subgraph urls' version may pinned by using the launch ID. The launch ID for a specific
+supergraph can be found by viewing the
+[launch in Studio](https://www.apollographql.com/docs/graphos/platform/schema-management/delivery/launch).
+It will be the last item in the launch page's URL.
+
 Use this file provider when you want subgraph requests to be sent to mock servers rather than the
 real subgraphs defined in the supergraph, which is typically what you want when testing against real
 graphs.
@@ -520,6 +525,12 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 ### `graph_ref` (required)
 
 The graph ref (`graph_id@variant`) to fetch the subgraphs for.
+
+### `launch_id`
+
+The launch ID to fetch the subgraphs from.
+
+If unset, the subgraphs from the latest launch will be used.
 
 ### `url_format`
 
@@ -586,6 +597,11 @@ A directory containing the SDL of each subgraph in a graph ref, fetched from the
 environment variable will be set to the path of the directory itself, which will contain one
 `{subgraph_name}.graphql` file for each subgraph.
 
+The subgraph SDL files' version may pinned by using the launch ID. The launch ID for a specific
+supergraph can be found by viewing the
+[launch in Studio](https://www.apollographql.com/docs/graphos/platform/schema-management/delivery/launch).
+It will be the last item in the launch page's URL.
+
 Using this file provider requires the `APOLLO_KEY` environment variable to be set.
 
 ```yaml
@@ -602,6 +618,12 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 
 The graph ref (`graph_id@variant`) to fetch the subgraph SDL files for.
 
+### `launch_id`
+
+The launch ID to fetch the subgraph SDL files for.
+
+If unset, the latest subgraph SDL files will be fetched.
+
 </details>
 
 ## GraphOS subgraph names
@@ -610,6 +632,11 @@ The graph ref (`graph_id@variant`) to fetch the subgraph SDL files for.
 
 The names of each subgraph in a graph ref, fetched from the GraphOS API. The environment variable
 will be set to the path of a file containing one subgraph name per line.
+
+The subgraph names' version may pinned by using the launch ID. The launch ID for a specific
+supergraph can be found by viewing the
+[launch in Studio](https://www.apollographql.com/docs/graphos/platform/schema-management/delivery/launch).
+It will be the last item in the launch page's URL.
 
 Using this file provider requires the `APOLLO_KEY` environment variable to be set.
 
@@ -627,6 +654,12 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 
 The graph ref (`graph_id@variant`) to fetch the subgraph names for.
 
+### `launch_id`
+
+The launch ID to fetch the subgraph names for.
+
+If unset, the latest subgraph names will be fetched.
+
 </details>
 
 ## GraphOS supergraph SDL
@@ -634,6 +667,11 @@ The graph ref (`graph_id@variant`) to fetch the subgraph names for.
 `kind: graphos_supergraph`
 
 The supergraph SDL for a graph ref, fetched from the GraphOS API.
+
+The supergraph SDL version may pinned by using the launch ID. The launch ID for a specific
+supergraph schema version can be found by viewing the
+[launch in Studio](https://www.apollographql.com/docs/graphos/platform/schema-management/delivery/launch).
+It will be the last item in the launch page's URL.
 
 The subgraph and connector URLs within the supergraph can optionally be rewritten so that requests
 are routed to mock servers running as part of your test.
@@ -654,6 +692,12 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 ### `graph_ref` (required)
 
 The graph ref (`graph_id@variant`) to fetch the supergraph SDL for.
+
+### `launch_id`
+
+The launch ID to fetch the supergraph SDL for.
+
+If unset, the latest supergraph SDL will be fetched.
 
 ### `with_connector_overrides`
 

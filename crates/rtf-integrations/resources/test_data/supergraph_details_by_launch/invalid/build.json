@@ -3,8 +3,10 @@
   "data": {
     "service": {
       "variant": {
-        "latestApprovedLaunch": {
-          "build": null
+        "launch": {
+          "id": "id",
+          "build": null,
+          "upstreamLaunch": null
         }
       }
     }

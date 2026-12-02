@@ -3,15 +3,21 @@
   "data": {
     "service": {
       "variant": {
-        "latestApprovedLaunch": {
+        "launch": {
+          "id": "id",
           "build": {
             "result": {
               "__typename": "BuildSuccess",
               "coreSchema": {
                 "coreDocument": ""
               }
+            },
+            "input": {
+              "__typename": "CompositionBuildInput",
+              "subgraphs": []
             }
-          }
+          },
+          "upstreamLaunch": null
         }
       }
     }

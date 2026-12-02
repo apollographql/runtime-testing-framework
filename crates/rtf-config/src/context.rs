@@ -90,11 +90,28 @@ pub trait ResolutionContext: Send + Sync {
         &self,
         graph_id: impl Into<String> + Send,
         variant: impl Into<String> + Send,
+        launch_id: impl Into<Option<String>> + Send,
         f: impl FnOnce(&Arc<SupergraphDetails>) -> providers::Result<T> + Send,
     ) -> impl Future<Output = providers::Result<T>> + Send {
         async move {
+            let graph_id = graph_id.into();
+            let variant = variant.into();
+
             let client = self.platform_client().expect("no platform client");
-            let details = SupergraphDetails::fetch(graph_id, variant, client).await?;
+
+            let launch_id = match launch_id.into() {
+                Some(id) => id,
+                None => {
+                    SupergraphDetails::fetch_latest_launch_id(
+                        graph_id.clone(),
+                        variant.clone(),
+                        client,
+                    )
+                    .await?
+                }
+            };
+
+            let details = SupergraphDetails::fetch(graph_id, variant, launch_id, client).await?;
 
             f(&Arc::new(details))
         }
@@ -239,11 +256,33 @@ pub trait ResolutionContext: Send + Sync {
     fn custom_provider_definitions(&self) -> Arc<CustomProviderDefinitions>;
 }
 
+/// The key used to cache supergraph details
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct SupergraphDetailsKey {
+    graph_ref: String,
+    launch_id: String,
+}
+
+impl SupergraphDetailsKey {
+    fn new(
+        graph_id: impl Into<String>,
+        variant: impl Into<String>,
+        launch_id: impl Into<String>,
+    ) -> Self {
+        let graph_ref = format!("{}@{}", graph_id.into(), variant.into());
+
+        Self {
+            graph_ref,
+            launch_id: launch_id.into(),
+        }
+    }
+}
+
 /// A [ResolutionContext] that will perform real IO.
 #[derive(Default, Debug, Clone)]
 pub struct Context {
     client: ReqwestClient,
-    supergraph_details: Arc<Mutex<HashMap<String, Arc<SupergraphDetails>>>>,
+    supergraph_details: Arc<Mutex<HashMap<SupergraphDetailsKey, Arc<SupergraphDetails>>>>,
     fp_output_paths: HashMap<ProviderCacheKey, PathBuf>,
     output_path: PathBuf,
     capture_output: bool,
@@ -379,24 +418,35 @@ impl ResolutionContext for Context {
         &self,
         graph_id: impl Into<String> + Send,
         variant: impl Into<String> + Send,
+        launch_id: impl Into<Option<String>> + Send,
         f: impl FnOnce(&Arc<SupergraphDetails>) -> providers::Result<T> + Send,
     ) -> providers::Result<T> {
         let graph_id = graph_id.into();
         let variant = variant.into();
 
-        let mut guard = self.supergraph_details.lock().await;
         let client = self.client.platform_client().expect("no platform client");
-        let graph_ref = format!("{graph_id}@{variant}");
 
-        if let Entry::Vacant(e) = guard.entry(graph_ref.clone()) {
-            let details = Arc::new(SupergraphDetails::fetch(graph_id, variant, client).await?);
+        let launch_id = match launch_id.into() {
+            Some(id) => id,
+            None => {
+                SupergraphDetails::fetch_latest_launch_id(graph_id.clone(), variant.clone(), client)
+                    .await?
+            }
+        };
+
+        let mut guard = self.supergraph_details.lock().await;
+        let key = SupergraphDetailsKey::new(graph_id.clone(), variant.clone(), launch_id.clone());
+
+        if let Entry::Vacant(e) = guard.entry(key.clone()) {
+            let details =
+                Arc::new(SupergraphDetails::fetch(graph_id, variant, launch_id, client).await?);
             let res = f(&details);
             e.insert(details);
 
             return res;
         }
 
-        let details = guard.get(&graph_ref).expect("details should be cached");
+        let details = guard.get(&key).expect("details should be cached");
 
         f(details)
     }

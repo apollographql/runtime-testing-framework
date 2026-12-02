@@ -1,0 +1,9 @@
+{
+  "service": {
+    "variant": {
+      "latestApprovedLaunch": {
+        "id": "id"
+      }
+    }
+  }
+}
