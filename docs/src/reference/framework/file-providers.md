@@ -402,6 +402,10 @@ A set of canned GraphQL requests built from the most frequently used operations 
 reported by the GraphOS API. The environment variable will be set to the path of a file containing
 one JSON request body (with `query` and `variables` keys) per line.
 
+The operations this provider selects can change between runs, because they are the top N operations
+reported by Studio. For fully reproducible output, use the `graphos_canned_ops_by_id` provider with
+a fixed `seed`.
+
 Using this file provider requires the `APOLLO_KEY` environment variable to be set.
 
 ```yaml
@@ -412,6 +416,7 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
   top_n: 10
   skip_mutations: true
   time_range: 7d
+  seed: 42
 ```
 
 <details>
@@ -420,6 +425,19 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 ### `graph_ref` (required)
 
 The graph ref (`graph_id@variant`) to fetch operations for.
+
+### `seed`
+
+The seed for the random number generator used to generate data for each operation.
+
+This covers both the variable values and any input object fields filled in within the operation
+itself. The same seed, operations and supergraph schema always produce the same output.
+
+If unset, a random seed is chosen and logged at info level. Copy it into this field to reproduce a
+run.
+
+The operations this provider selects can change between runs, because they are the top N operations
+reported by Studio. For fully reproducible output, use the `graphos_canned_ops_by_id` provider.
 
 ### `skip_mutations`
 
@@ -488,6 +506,16 @@ fetch, one per line.
 - [Templated file](#templated-file)
 
 </details>
+
+### `seed`
+
+The seed for the random number generator used to generate data for each operation.
+
+This covers both the variable values and any input object fields filled in within the operation
+itself. The same seed, operations and supergraph schema always produce the same output.
+
+If unset, a random seed is chosen and logged at info level. Copy it into this field to reproduce a
+run.
 
 </details>
 

@@ -1252,6 +1252,7 @@ mod tests {
         top_n: "{{ top_n }}"
         skip_mutations: "{{ skip_mutations }}"
         time_range: "{{ time_range }}"
+        seed: "{{ seed }}"
     "#
     );
     const GRAPHOS_CANNED_OPS_BY_ID: &str = indoc!(
@@ -1261,6 +1262,7 @@ mod tests {
         operations:
           kind: relative_path
           path: "{{ ops }}"
+        seed: "{{ seed }}"
     "#
     );
     const GRAPHOS_SUBGRAPH_ROUTER_URL_OVERRIDES: &str = indoc!(
@@ -1403,8 +1405,8 @@ mod tests {
     #[test_case(CUSTOM_PROVIDER_YAML, &["value1"]; "custom_provider")]
     #[test_case(GITHUB_FILE, &["org", "repo", "path", "git_ref"]; "github_file")]
     #[test_case(GITHUB_DIR, &["org", "repo", "git_ref", "path"]; "github_dir")]
-    #[test_case(GRAPHOS_CANNED_OPS, &["graph_ref", "top_n", "skip_mutations", "time_range"]; "graphos_canned_ops")]
-    #[test_case(GRAPHOS_CANNED_OPS_BY_ID, &["graph_ref", "ops"]; "graphos_canned_ops_by_id")]
+    #[test_case(GRAPHOS_CANNED_OPS, &["graph_ref", "top_n", "skip_mutations", "time_range", "seed"]; "graphos_canned_ops")]
+    #[test_case(GRAPHOS_CANNED_OPS_BY_ID, &["graph_ref", "ops", "seed"]; "graphos_canned_ops_by_id")]
     #[test_case(GRAPHOS_SUBGRAPH_ROUTER_URL_OVERRIDES, &["graph_ref", "launch_id"]; "graphos_subgraph_router_url_overrides")]
     #[test_case(GRAPHOS_SUBGRAPHS, &["graph_ref", "launch_id"]; "graphos_subgraphs")]
     #[test_case(GRAPHOS_SUBGRAPH_NAMES, &["graph_ref", "launch_id"]; "graphos_subgraph_names")]
@@ -2201,6 +2203,7 @@ mod tests {
                 "ops.txt",
                 StableSource::TestPlan,
             )),
+            seed: Some(Field::Resolved(42)),
         });
         let mut files = HashMap::new();
 
@@ -2220,6 +2223,7 @@ mod tests {
         let provider = FileProvider::GraphosCannedOpsById(apollo::GraphosCannedOpsById {
             graph_ref: Field::Resolved("graph@variant".to_string()),
             operations: utility::TextFileProvider::Inline(InlineFile::new("OPERATION_ID_1")),
+            seed: Some(Field::Resolved(42)),
         });
         let mut files = HashMap::new();
 

@@ -63,6 +63,7 @@ const INACCESSIBLE: &str = "inaccessible";
 pub async fn canned_ops_for_ids(
     details: &SupergraphDetails,
     op_ids: Vec<String>,
+    seed: Option<u64>,
     client: &impl platform_query::Client,
 ) -> graphos::Result<Vec<CannedOperation>> {
     let schema = schema_with_defer_and_stream(&details.supergraph_sdl);
@@ -77,7 +78,7 @@ pub async fn canned_ops_for_ids(
         })?;
 
     info!("generating canned operations");
-    let mut rng = generate_rng();
+    let mut rng = generate_rng(seed);
 
     Ok(signatures
         .into_iter()
@@ -100,6 +101,7 @@ pub async fn top_studio_canned_ops(
     n: usize,
     skip_mutations: bool,
     from_seconds: i64,
+    seed: Option<u64>,
     client: &impl platform_query::Client,
 ) -> graphos::Result<Vec<CannedOperation>> {
     let fetch_error = |cause| {
@@ -127,7 +129,7 @@ pub async fn top_studio_canned_ops(
         .map_err(fetch_error)?;
 
     info!("generating canned operations");
-    let mut rng = generate_rng();
+    let mut rng = generate_rng(seed);
 
     Ok(signatures
         .into_iter()
@@ -1106,8 +1108,11 @@ fn fill_missing_input_fields(
     }
 }
 
-fn generate_rng() -> ChaCha8Rng {
-    let seed: u64 = rand::random();
+fn generate_rng(seed: Option<u64>) -> ChaCha8Rng {
+    let seed: u64 = match seed {
+        Some(seed) => seed,
+        None => rand::random(),
+    };
     info!("canned ops seed: {seed}");
 
     ChaCha8Rng::seed_from_u64(seed)
