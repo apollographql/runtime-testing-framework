@@ -31,7 +31,7 @@ use rand::{
 };
 use serde_json::{Value, json};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fs,
     path::Path,
 };
@@ -587,7 +587,7 @@ enum TypeSpec {
     Bool,
     Id,
     Enum(Vec<String>),
-    Object(HashMap<String, FieldSpec>),
+    Object(BTreeMap<String, FieldSpec>),
 }
 
 impl TypeSpec {
@@ -625,18 +625,18 @@ impl TypeSpec {
                     .collect(),
             ),
 
-            ExtendedType::InputObject(obj) => {
-                let mut fields = HashMap::with_capacity(obj.fields.len());
-                for (name, ivd) in obj.fields.iter() {
-                    if ivd.directives.has(INACCESSIBLE) {
-                        continue;
-                    }
-                    let field = try_field(named_ty, &ivd.ty, depth, schema);
-                    fields.insert(name.as_str().to_string(), field);
-                }
-
-                Self::Object(fields)
-            }
+            ExtendedType::InputObject(obj) => Self::Object(
+                obj.fields
+                    .iter()
+                    .filter(|(_, ivd)| !ivd.directives.has(INACCESSIBLE))
+                    .map(|(name, ivd)| {
+                        (
+                            name.as_str().to_string(),
+                            try_field(named_ty, &ivd.ty, depth, schema),
+                        )
+                    })
+                    .collect(),
+            ),
 
             t => panic!("unhandled ty: {t}"),
         }
@@ -651,14 +651,11 @@ impl TypeSpec {
             Self::Bool => json!(rng.random_bool(0.5)),
             Self::Id => json!(Alphanumeric.sample_string(rng, RAND_ID_LEN)),
             Self::Enum(variants) => json!(variants.choose(rng).expect("non-empty enum variants")),
-            Self::Object(map) => {
-                let obj: HashMap<String, Value> = map
-                    .iter()
+            Self::Object(map) => Value::Object(
+                map.iter()
                     .map(|(k, t)| (k.to_string(), t.as_json(rng)))
-                    .collect();
-
-                json!(obj)
-            }
+                    .collect(),
+            ),
         }
     }
 
@@ -1478,5 +1475,48 @@ mod tests {
         let res = sig.parse_and_fix(&schema, &mut rng);
 
         assert!(res.is_ok(), "{res:?}");
+    }
+
+    const OBJ_SDL: &str = r#"
+        type Query {
+            f(input: Big): Int
+            g(big: Big, inner: Inner, a: Int, b: String, c: Boolean, d: Float): Int
+        }
+        input Inner { a: Int b: String c: Boolean d: Float }
+        input Big {
+            f01: Int f02: Int f03: Int f04: Int f05: Int f06: Int
+            f07: String f08: String f09: Boolean f10: Float
+            nested: Inner
+        }
+    "#;
+
+    // Covers both generated variables and input objects filled in within the query text.
+    const OBJ_SIG: &str = r#"
+        query Q($big: Big, $inner: Inner, $a: Int, $b: String, $c: Boolean, $d: Float) {
+            f(input: {})
+            g(big: $big, inner: $inner, a: $a, b: $b, c: $c, d: $d)
+        }
+    "#;
+
+    fn canned_op(seed: u64) -> CannedOperation {
+        let schema = Schema::parse_and_validate(OBJ_SDL, "obj.graphql").unwrap();
+        let sig = Signature {
+            id: "op".to_string(),
+            sig: OBJ_SIG.to_string(),
+        };
+
+        CannedOperation::try_new(sig, &schema, &mut ChaCha8Rng::seed_from_u64(seed)).unwrap()
+    }
+
+    #[test]
+    fn canned_operation_try_new_same_seed_is_deterministic() {
+        // Prove this holds across multiple iterations
+        for _ in 0..20 {
+            let a = canned_op(1);
+            let b = canned_op(1);
+
+            assert_eq!(a.to_json_string().unwrap(), b.to_json_string().unwrap());
+            assert_eq!(a.pretty_query, b.pretty_query);
+        }
     }
 }
