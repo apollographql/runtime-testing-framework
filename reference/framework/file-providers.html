@@ -35,7 +35,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-6a1ccc48.js";
+            window.path_to_searchindex_js = "../../searchindex-8e6e3066.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-4d4c8e60.js"></script>
@@ -515,6 +515,10 @@ fetch, one per line.</p>
 fetched from the GraphOS API. The environment variable will be set to the path of a YAML file
 containing an <code>override_subgraph_url</code> section that you can merge into your Router config file (for
 example, using a <code>merge_yaml</code> file provider).</p>
+<p>The subgraph urls’ version may pinned by using the launch ID. The launch ID for a specific
+supergraph can be found by viewing the
+<a href="https://www.apollographql.com/docs/graphos/platform/schema-management/delivery/launch">launch in Studio</a>.
+It will be the last item in the launch page’s URL.</p>
 <p>Use this file provider when you want subgraph requests to be sent to mock servers rather than the
 real subgraphs defined in the supergraph, which is typically what you want when testing against real
 graphs.</p>
@@ -529,6 +533,9 @@ graphs.</p>
 <summary>Fields</summary>
 <h3 id="graph_ref-required-2"><a class="header" href="#graph_ref-required-2"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraphs for.</p>
+<h3 id="launch_id"><a class="header" href="#launch_id"><code>launch_id</code></a></h3>
+<p>The launch ID to fetch the subgraphs from.</p>
+<p>If unset, the subgraphs from the latest launch will be used.</p>
 <h3 id="url_format"><a class="header" href="#url_format"><code>url_format</code></a></h3>
 <p>The format to use for the overridden subgraph URLs.</p>
 <p>Defaults to <code>localhost</code> if unset.</p>
@@ -568,6 +575,10 @@ format described by the other fields.</p>
 <p>A directory containing the SDL of each subgraph in a graph ref, fetched from the GraphOS API. The
 environment variable will be set to the path of the directory itself, which will contain one
 <code>{subgraph_name}.graphql</code> file for each subgraph.</p>
+<p>The subgraph SDL files’ version may pinned by using the launch ID. The launch ID for a specific
+supergraph can be found by viewing the
+<a href="https://www.apollographql.com/docs/graphos/platform/schema-management/delivery/launch">launch in Studio</a>.
+It will be the last item in the launch page’s URL.</p>
 <p>Using this file provider requires the <code>APOLLO_KEY</code> environment variable to be set.</p>
 <pre><code class="language-yaml">- name: "subgraphs"
   env_var: SUBGRAPHS
@@ -578,11 +589,18 @@ environment variable will be set to the path of the directory itself, which will
 <summary>Fields</summary>
 <h3 id="graph_ref-required-3"><a class="header" href="#graph_ref-required-3"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraph SDL files for.</p>
+<h3 id="launch_id-1"><a class="header" href="#launch_id-1"><code>launch_id</code></a></h3>
+<p>The launch ID to fetch the subgraph SDL files for.</p>
+<p>If unset, the latest subgraph SDL files will be fetched.</p>
 </details>
 <h2 id="graphos-subgraph-names"><a class="header" href="#graphos-subgraph-names">GraphOS subgraph names</a></h2>
 <p><code>kind: graphos_subgraph_names</code></p>
 <p>The names of each subgraph in a graph ref, fetched from the GraphOS API. The environment variable
 will be set to the path of a file containing one subgraph name per line.</p>
+<p>The subgraph names’ version may pinned by using the launch ID. The launch ID for a specific
+supergraph can be found by viewing the
+<a href="https://www.apollographql.com/docs/graphos/platform/schema-management/delivery/launch">launch in Studio</a>.
+It will be the last item in the launch page’s URL.</p>
 <p>Using this file provider requires the <code>APOLLO_KEY</code> environment variable to be set.</p>
 <pre><code class="language-yaml">- name: "subgraph_names"
   env_var: SUBGRAPH_NAMES
@@ -593,10 +611,17 @@ will be set to the path of a file containing one subgraph name per line.</p>
 <summary>Fields</summary>
 <h3 id="graph_ref-required-4"><a class="header" href="#graph_ref-required-4"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraph names for.</p>
+<h3 id="launch_id-2"><a class="header" href="#launch_id-2"><code>launch_id</code></a></h3>
+<p>The launch ID to fetch the subgraph names for.</p>
+<p>If unset, the latest subgraph names will be fetched.</p>
 </details>
 <h2 id="graphos-supergraph-sdl"><a class="header" href="#graphos-supergraph-sdl">GraphOS supergraph SDL</a></h2>
 <p><code>kind: graphos_supergraph</code></p>
 <p>The supergraph SDL for a graph ref, fetched from the GraphOS API.</p>
+<p>The supergraph SDL version may pinned by using the launch ID. The launch ID for a specific
+supergraph schema version can be found by viewing the
+<a href="https://www.apollographql.com/docs/graphos/platform/schema-management/delivery/launch">launch in Studio</a>.
+It will be the last item in the launch page’s URL.</p>
 <p>The subgraph and connector URLs within the supergraph can optionally be rewritten so that requests
 are routed to mock servers running as part of your test.</p>
 <p>Using this file provider requires the <code>APOLLO_KEY</code> environment variable to be set.</p>
@@ -610,6 +635,9 @@ are routed to mock servers running as part of your test.</p>
 <summary>Fields</summary>
 <h3 id="graph_ref-required-5"><a class="header" href="#graph_ref-required-5"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the supergraph SDL for.</p>
+<h3 id="launch_id-3"><a class="header" href="#launch_id-3"><code>launch_id</code></a></h3>
+<p>The launch ID to fetch the supergraph SDL for.</p>
+<p>If unset, the latest supergraph SDL will be fetched.</p>
 <h3 id="with_connector_overrides"><a class="header" href="#with_connector_overrides"><code>with_connector_overrides</code></a></h3>
 <p>Replace the connector URLs within the supergraph using the given URL format.</p>
 <p>If unset, the connector URLs are left unchanged.</p>
