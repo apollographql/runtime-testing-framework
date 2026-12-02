@@ -24,9 +24,9 @@ use apollo_compiler::{
 use futures::future::try_join_all;
 use graphql_client::GraphQLQuery;
 use rand::{
-    RngExt,
+    RngExt, SeedableRng,
     distr::{Alphanumeric, SampleString},
-    rngs::ThreadRng,
+    rngs::ChaCha8Rng,
     seq::IndexedRandom,
 };
 use serde_json::{Value, json};
@@ -77,7 +77,7 @@ pub async fn canned_ops_for_ids(
         })?;
 
     info!("generating canned operations");
-    let mut rng = rand::rng();
+    let mut rng = generate_rng();
 
     Ok(signatures
         .into_iter()
@@ -127,7 +127,7 @@ pub async fn top_studio_canned_ops(
         .map_err(fetch_error)?;
 
     info!("generating canned operations");
-    let mut rng = rand::rng();
+    let mut rng = generate_rng();
 
     Ok(signatures
         .into_iter()
@@ -465,7 +465,7 @@ impl CannedOperation {
     fn try_new(
         sig: Signature,
         schema: &Valid<Schema>,
-        rng: &mut ThreadRng,
+        rng: &mut ChaCha8Rng,
     ) -> graphos::Result<Self> {
         debug!("  parsing {}...", sig.id);
         let doc = sig.parse_and_fix(schema, rng)?;
@@ -548,7 +548,7 @@ impl FieldSpec {
     }
 
     /// Serialize this spec as a serde-json [Value].
-    fn as_json(&self, rng: &mut ThreadRng) -> Value {
+    fn as_json(&self, rng: &mut ChaCha8Rng) -> Value {
         match self {
             Self::Scalar(t) => t.as_json(rng),
             Self::List(t) => json!(
@@ -562,7 +562,7 @@ impl FieldSpec {
     }
 
     /// Serialize this spec as a apollo_compiler [ast::Value].
-    fn as_ast_val(&self, rng: &mut ThreadRng) -> ast::Value {
+    fn as_ast_val(&self, rng: &mut ChaCha8Rng) -> ast::Value {
         match self {
             Self::Scalar(t) => t.as_ast_val(rng),
             Self::List(t) => ast::Value::List(
@@ -643,7 +643,7 @@ impl TypeSpec {
     }
 
     /// Serialize this spec as a serde-json [Value].
-    fn as_json(&self, rng: &mut ThreadRng) -> Value {
+    fn as_json(&self, rng: &mut ChaCha8Rng) -> Value {
         match self {
             Self::String => json!(Alphanumeric.sample_string(rng, RAND_STR_LEN)),
             Self::Int => json!(rng.random_range(0..RAND_MAX_INT)),
@@ -663,7 +663,7 @@ impl TypeSpec {
     }
 
     /// Serialize this spec as a apollo_compiler [ast::Value].
-    fn as_ast_val(&self, rng: &mut ThreadRng) -> ast::Value {
+    fn as_ast_val(&self, rng: &mut ChaCha8Rng) -> ast::Value {
         match self {
             Self::String => ast::Value::from(Alphanumeric.sample_string(rng, RAND_STR_LEN)),
             Self::Int => ast::Value::from(rng.random_range(0..RAND_MAX_INT) as i32),
@@ -759,7 +759,7 @@ impl Signature {
     pub fn parse_and_fix(
         &self,
         schema: &Valid<Schema>,
-        rng: &mut ThreadRng,
+        rng: &mut ChaCha8Rng,
     ) -> graphos::Result<Valid<ExecutableDocument>> {
         let mut doc = match ExecutableDocument::parse(schema, &self.sig, &self.id) {
             Ok(doc) => doc,
@@ -890,7 +890,7 @@ fn relabel_defer_directives(directives: &mut DirectiveList, suffix: &mut usize) 
 fn fix_missing_input_fields(
     doc: &mut ExecutableDocument,
     schema: &Valid<Schema>,
-    rng: &mut ThreadRng,
+    rng: &mut ChaCha8Rng,
 ) {
     for fragment in doc.fragments.values_mut() {
         let frag = fragment.make_mut();
@@ -1077,7 +1077,7 @@ fn add_missing_aliases(
 fn fill_missing_input_fields(
     selset: &mut SelectionSet,
     schema: &Valid<Schema>,
-    rng: &mut ThreadRng,
+    rng: &mut ChaCha8Rng,
 ) {
     for sel in selset.selections.iter_mut() {
         match sel {
@@ -1107,6 +1107,13 @@ fn fill_missing_input_fields(
             }
         }
     }
+}
+
+fn generate_rng() -> ChaCha8Rng {
+    let seed: u64 = rand::random();
+    info!("canned ops seed: {seed}");
+
+    ChaCha8Rng::seed_from_u64(seed)
 }
 
 #[cfg(test)]
@@ -1153,7 +1160,7 @@ mod tests {
             "selset argument object should start empty"
         );
 
-        fill_missing_input_fields(&mut selset, &schema, &mut ThreadRng::default());
+        fill_missing_input_fields(&mut selset, &schema, &mut ChaCha8Rng::seed_from_u64(1));
 
         assert!(
             !&selset.selections[0]
@@ -1401,7 +1408,7 @@ mod tests {
         let res = doc.clone().validate(&schema);
         assert!(res.is_err(), "doc should have been invalid");
 
-        let mut rng = rand::rng();
+        let mut rng = ChaCha8Rng::seed_from_u64(1);
         fix_missing_input_fields(&mut doc, &schema, &mut rng);
 
         let res = doc.validate(&schema);
@@ -1467,7 +1474,7 @@ mod tests {
             sig: contents.to_string(),
         };
 
-        let mut rng = rand::rng();
+        let mut rng = ChaCha8Rng::seed_from_u64(1);
         let res = sig.parse_and_fix(&schema, &mut rng);
 
         assert!(res.is_ok(), "{res:?}");
