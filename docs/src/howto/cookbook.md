@@ -223,76 +223,139 @@ is written. Specifying additional matrix dimensions via the `--vars` flag on `rt
 the number of variants which in turn may result in a previously valid `variant_names` template
 becoming invalid if it now produces non-unique names.
 
-## Conditional YAML merging
+## Layering YAML config
 
-**Problem**: You want to use a variable to conditionally decide which YAML snippets get merged into
-your YAML files.
+**Problem**: You want to optionally alter the contents of a YAML configuration file (e.g. for the
+Router) while making use of a shared base configuration.
 
-**Solution**: Use a conditional file provider to apply the correct YAML snippets based on the
-variable's value. Here, we use the example of optionally merging DataDog telemetry configuration
-into router configuration if the `telemetry_backend` variable is set to `"datadog"`:
+**Solution**: While one option is to simply write a full configuration file for each setup, this can
+quite easily drift as changes to what should be the shared base configuration are made over time.
+
+Instead, we can make use of the `merge_yaml` provider and an empty base file to allow for optionally
+merging additional config on top of a base configuration.
+
+First, create a base YAML file that contains an empty object like so:
 
 ```yaml
+# empty.yaml
+{}
+```
+
+Then in your Test Plan, use that empty object file as a placeholder inside of your `merge_yaml`
+provider when no overrides are needed:
+
+```yaml
+matrix:
+  compound:
+    router_config:
+      - config_name: "base only"
+        layer_1: empty.yaml
+        layer_2: empty.yaml
+
+      - config_name: "with layer 1 overrides"
+        layer_1: layer_1.yaml
+        layer_2: empty.yaml
+
+      - config_name: "with multiple overrides"
+        layer_1: layer_1.yaml
+        layer_2: layer_2.yaml
+
+
 file_providers:
   - name: router-config.yaml
     env_var: ROUTER_CONFIG
-    kind: conditional
-    cases:
-      # DataDog: include telemetry exporter config
-      - where: { var: telemetry_backend, eq: datadog }
-        kind: merge_yaml
-        base:
-          kind: relative_path
-          path: data/router-config.yaml
-        overrides:
-          - kind: relative_path
-            path: data/datadog-telemetry-overlay.yaml
-          - kind: graphos_subgraph_router_url_overrides
-            graph_ref: "{{ graph_ref }}"
-            url_format: "docker"
+    kind: merge_yaml
+    base:
+      kind: relative_path
+      path: base.yaml
+    overrides:
+      - kind: relative_path
+        path: "{{ layer_1 }}"
 
-      # Local: no exporter config needed
-      - where: { var: telemetry_backend, eq: local }
-        kind: merge_yaml
-        base:
-          kind: relative_path
-          path: data/router-config.yaml
-        overrides:
-          kind: graphos_subgraph_router_url_overrides
-          graph_ref: "{{ graph_ref }}"
-          url_format: "docker"
+      # we can still make use of other file providers in the merge_yaml as well
+      - kind: graphos_subgraph_router_url_overrides
+        graph_ref: "{{ graph_ref }}"
+        url_format: "docker"
+
+      - kind: relative_path
+        path: "{{ layer_2 }}"
 ```
 
-This allows you to run the same test plan with different telemetry backends:
+**Discussion**: This approach allows you to conditionally apply overrides by using a placeholder to
+no-op the override file when none is required. If you need to conditionally support inline config in
+addition to merging overrides, see the recipe below.
+
+## Conditional inline YAML config
+
+**Problem**: You want to support providing the contents of a YAML config file as variable as well as
+reading from a relative file.
+
+**Solution**: First, if your workflow supports simply committing a new config file to the repo
+containing the Test Plan in question, you should consider doing that as an easy alternative to this
+more complicated setup. If that is _not_ a viable option, we can build on the recipe above for
+layering YAML config to also support config specified as a string variable.
+
+First, create a base YAML file that contains an empty object like before:
+
+```yaml
+# empty.yaml
+{}
+```
+
+Then, add the following variables to your Test Plan and use them inside of a `merge_yaml` to switch
+between the two sources for the config file:
+
+```yaml
+variables:
+  file_base_config: "empty.yaml"
+  inline_base_config: "{}"
+
+file_providers:
+  - name: config.yaml
+    env_var: CONFIG
+    kind: merge_yaml
+    base:
+      kind: inline
+      path: "{}"
+    overrides:
+      - kind: relative_path
+        path: "{{ file_base_config }}"
+
+      - kind: templated
+        content: "${inline_base_config}"
+
+      # Overrides can then be added here using the approach shown above in the
+      # "Layering YAML config" recipe.
+```
+
+As before, everything defaults to empty YAML objects so we don't contribute any keys for sources we
+aren't using. Then we use `inline` as the base to give us an empty starting point, before merging in
+the base config sources (one of which should remain empty), followed by any overrides we want to
+layer in.
+
+Note that this time we are using `variables` rather than a `compound` dimension in order to allow us
+to switch between inline config or reading from a file via trigger variables.
+
+The resulting test plan can then be run with config sourced from a file or provided inline as
+needed:
 
 ```bash
-# Run with local telemetry
-rtf run test-plan.yaml -v "telemetry_backend=local"
+# with a relative file
+rtf run test-plan.yaml -v "file_base_config=my-config.yaml"
 
-# Run with DataDog telemetry
-rtf run test-plan.yaml -v "telemetry_backend=datadog"
+# with an explicit string
+rtf remote run test-plan.yaml -v "inline_base_config=$(cat ../../my-out-of-repo-config.yaml)"
 ```
 
-**Discussion**: This pattern combines `kind: conditional` with `kind: merge_yaml` to dynamically
-compose configuration files based on variable values. Each case applies different overlays while
-sharing the same base configuration.
+**Discussion**: We need to make use of a `templated` file provider for the case where config is
+specified via a variable, as the `inline` file provider only accepts literal strings for its content
+(so variable templating doesn't work).
 
-Key considerations:
-
-- The first matching `where` clause is used; order cases from most to least specific
-- All cases must produce valid output—RTF validates during static analysis
-- Base configuration should omit sections that overlays will provide to avoid merge conflicts
-- Multiple overlays can be chained as an array, merging in sequence
-
-This pattern is useful when:
-
-- Different deployment targets require different configuration snippets
-- Feature flags should toggle configuration sections
-- Environment-specific settings need conditional inclusion
-
-The telemetry example above demonstrates this by conditionally including DataDog exporter
-configuration only when `telemetry_backend=datadog`, while both cases share the same base router
-config and subgraph URL overrides.
+There is nothing preventing you specifying both of the base variables with this setup, so you will
+need to make sure you only provide _one_ of the "base" variables in order to avoid unintentionally
+merging two configurations together. If that is a concern, you should consider simply committing the
+required config file into your git repo and just using a single variable for the config file path
+instead.
 
 ## Overriding a variable that belongs to a compound dimension
 
