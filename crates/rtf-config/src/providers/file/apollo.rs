@@ -617,7 +617,7 @@ impl ExtractRelativeFiles for GraphosSubgraphRouterUrlOverrides {
 ///
 /// The operations this provider selects can change between runs, because they are the top N
 /// operations reported by Studio. For fully reproducible output, use the
-/// `graphos_canned_ops_by_id` provider with a fixed `seed`.
+/// `graphos_canned_ops_by_id` provider with a fixed `seed` and `launch_id`.
 ///
 /// Using this file provider requires the `APOLLO_KEY` environment variable to be set.
 ///
@@ -635,6 +635,14 @@ impl ExtractRelativeFiles for GraphosSubgraphRouterUrlOverrides {
 pub struct GraphosCannedOps {
     /// The graph ref (`graph_id@variant`) to fetch operations for.
     pub graph_ref: Field<String>,
+    /// The launch ID to fetch the supergraph SDL for.
+    ///
+    /// If unset, the latest supergraph SDL will be fetched and its launch ID logged at info
+    /// level.
+    ///
+    /// Operation data is generated and validated against this schema. Set this so that a fixed
+    /// `seed` produces the same output across runs.
+    pub launch_id: Option<Field<String>>,
     /// The maximum number of operations to fetch.
     ///
     /// Defaults to 20 if unset.
@@ -655,15 +663,11 @@ pub struct GraphosCannedOps {
     /// The seed for the random number generator used to generate data for each operation.
     ///
     /// This covers both the variable values and any input object fields filled in within the
-    /// operation itself. The same seed, operations and supergraph schema always produce the
-    /// same output.
+    /// operation itself. The same seed, operations and supergraph schema (set `launch_id` to fix
+    /// the schema) always produce the same output.
     ///
     /// If unset, a random seed is chosen and logged at info level. Copy it into this field to
     /// reproduce a run.
-    ///
-    /// The operations this provider selects can change between runs, because they are the top
-    /// N operations reported by Studio. For fully reproducible output, use the
-    /// `graphos_canned_ops_by_id` provider.
     #[serde(default)]
     pub seed: Option<Field<u64>>,
 }
@@ -686,9 +690,10 @@ impl AsUtf8FileContent for GraphosCannedOps {
             .as_resolved()
             .split_once('@')
             .expect("validated graph_ref");
+        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
 
         let details: Arc<SupergraphDetails> = ctx
-            .with_supergraph_details(graph_id, variant, None, |details| Ok(details.clone()))
+            .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
             .await?;
 
         let client = ctx.platform_client().expect("to have a platform client");
@@ -747,6 +752,8 @@ impl ExtractRelativeFiles for GraphosCannedOps {
 /// the GraphOS API by operation ID. The environment variable will be set to the path of a file
 /// containing one JSON request body (with `query` and `variables` keys) per line.
 ///
+/// For fully reproducible output across runs, set both `seed` and `launch_id`.
+///
 /// Using this file provider requires the `APOLLO_KEY` environment variable to be set.
 ///
 /// ```yaml
@@ -760,19 +767,28 @@ impl ExtractRelativeFiles for GraphosCannedOps {
 ///       5b1f8a2a1bd4be697559013a23fcbcb9186afe77
 ///       3f56aa92aad650bbfc7ba481cbe029aba2f6c5f4
 ///       50b77d7351052abd84dcd2c2ccb63eff2fa2f94c
+///   seed: 42
 /// ```
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema, Template)]
 pub struct GraphosCannedOpsById {
     /// The graph ref (`graph_id@variant`) to fetch operations for.
     pub graph_ref: Field<String>,
+    /// The launch ID to fetch the supergraph SDL for.
+    ///
+    /// If unset, the latest supergraph SDL will be fetched and its launch ID logged at info
+    /// level.
+    ///
+    /// Operation data is generated and validated against this schema. Set this so that a fixed
+    /// `seed` produces the same output across runs.
+    pub launch_id: Option<Field<String>>,
     /// A text file provider for a file containing the GraphOS operation IDs of the operations
     /// you want to fetch, one per line.
     pub operations: TextFileProvider,
     /// The seed for the random number generator used to generate data for each operation.
     ///
     /// This covers both the variable values and any input object fields filled in within the
-    /// operation itself. The same seed, operations and supergraph schema always produce the
-    /// same output.
+    /// operation itself. The same seed, operations and supergraph schema (set `launch_id` to fix
+    /// the schema) always produce the same output.
     ///
     /// If unset, a random seed is chosen and logged at info level. Copy it into this field to
     /// reproduce a run.
@@ -790,9 +806,10 @@ impl AsUtf8FileContent for GraphosCannedOpsById {
             .as_resolved()
             .split_once('@')
             .expect("validated graph_ref");
+        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
 
         let details: Arc<SupergraphDetails> = ctx
-            .with_supergraph_details(graph_id, variant, None, |details| Ok(details.clone()))
+            .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
             .await?;
 
         let client = ctx.platform_client().expect("to have a platform client");
@@ -1180,6 +1197,7 @@ mod tests {
     fn canned_ops(graph_ref: &str) -> FileProvider {
         FileProvider::GraphosCannedOps(GraphosCannedOps {
             graph_ref: Field::Resolved(graph_ref.to_string()),
+            launch_id: None,
             top_n: Field::Resolved(20),
             skip_mutations: Field::Resolved(true),
             time_range: Field::Resolved("30d".to_string()),
@@ -1191,6 +1209,7 @@ mod tests {
     fn canned_ops_with_time_range(time_range: &str) -> GraphosCannedOps {
         GraphosCannedOps {
             graph_ref: Field::Resolved("graph@variant".to_string()),
+            launch_id: None,
             top_n: Field::Resolved(20),
             skip_mutations: Field::Resolved(true),
             time_range: Field::Resolved(time_range.to_string()),
@@ -1202,6 +1221,7 @@ mod tests {
     fn canned_ops_by_id(graph_ref: &str) -> FileProvider {
         FileProvider::GraphosCannedOpsById(GraphosCannedOpsById {
             graph_ref: Field::Resolved(graph_ref.to_string()),
+            launch_id: None,
             operations: TextFileProvider::Inline(InlineFile::new("")),
             seed: Some(Field::Resolved(42)),
         })
