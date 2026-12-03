@@ -536,11 +536,11 @@ mod tests {
         let fp_key = |s: &str| cache_key(&graphos_subgraphs(Field::Resolved(s.to_string())));
         let expected = HashMap::from([
             (
-                "matrix_variant_1".to_string(),
+                "execution_1".to_string(),
                 HashSet::from([fp_key("shared@current"), fp_key("a@current")]),
             ),
             (
-                "matrix_variant_2".to_string(),
+                "execution_2".to_string(),
                 HashSet::from([fp_key("shared@current"), fp_key("b@current")]),
             ),
         ]);
@@ -575,14 +575,8 @@ mod tests {
         let unique_a = ProviderCacheKey::new_from_u64(2);
         let unique_b = ProviderCacheKey::new_from_u64(3);
         let cache_keys_by_name = HashMap::from([
-            (
-                "matrix_variant_1".to_string(),
-                HashSet::from([shared, unique_a]),
-            ),
-            (
-                "matrix_variant_2".to_string(),
-                HashSet::from([shared, unique_b]),
-            ),
+            ("execution_1".to_string(), HashSet::from([shared, unique_a])),
+            ("execution_2".to_string(), HashSet::from([shared, unique_b])),
         ]);
 
         let res = try_provision_executions(

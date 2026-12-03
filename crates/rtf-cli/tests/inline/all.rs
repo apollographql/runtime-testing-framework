@@ -30,10 +30,10 @@ fn matrix_succeeds() {
     cmd.list_files();
 
     let inlined_output_paths = [
-        "output/matrix_variant_1-inlined-test-plan.yaml",
-        "output/matrix_variant_2-inlined-test-plan.yaml",
-        "output/matrix_variant_3-inlined-test-plan.yaml",
-        "output/matrix_variant_4-inlined-test-plan.yaml",
+        "output/execution_1-inlined-test-plan.yaml",
+        "output/execution_2-inlined-test-plan.yaml",
+        "output/execution_3-inlined-test-plan.yaml",
+        "output/execution_4-inlined-test-plan.yaml",
     ];
 
     for path in inlined_output_paths {
@@ -70,10 +70,10 @@ fn matrix_include_succeeds() {
     cmd.list_files();
 
     let inlined_output_paths = [
-        "output/matrix_variant_1-inlined-test-plan.yaml",
-        "output/matrix_variant_2-inlined-test-plan.yaml",
-        "output/matrix_variant_3-inlined-test-plan.yaml",
-        "output/matrix_variant_4-inlined-test-plan.yaml",
+        "output/execution_1-inlined-test-plan.yaml",
+        "output/execution_2-inlined-test-plan.yaml",
+        "output/execution_3-inlined-test-plan.yaml",
+        "output/execution_4-inlined-test-plan.yaml",
     ];
 
     for path in inlined_output_paths {

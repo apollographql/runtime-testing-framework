@@ -343,7 +343,7 @@ fn load_and_resolve_from_github_missing_token_fails() {
 }
 
 #[test]
-fn check_fails_for_matrix_variant_that_is_not_the_first() {
+fn check_fails_for_execution_that_is_not_the_first() {
     let mut cmd = cargo_bin_cmd!("rtf");
     let res = cmd
         .env_clear()
@@ -355,7 +355,7 @@ fn check_fails_for_matrix_variant_that_is_not_the_first() {
 
     res.failure()
         .stderr(contains(
-            "(matrix_variant_2.scenario.SUPERGRAPH) The provided string was not a valid graph ref",
+            "(execution_2.scenario.SUPERGRAPH) The provided string was not a valid graph ref",
         ))
-        .stderr(contains("matrix_variant_1.").not());
+        .stderr(contains("execution_1.").not());
 }

@@ -356,10 +356,9 @@ scenario :: hello, is it me you're looking for?
 ---
 ```
 
-By default, matrix output directories will be named `matrix_variant_$n` with `n` ranging from 1 to
-the number of variants present in the matrix. To override this with a custom, more meaningful, name
-you can set the `matrix.variant_names` key to generate variant names using a simple templating
-syntax:
+By default, matrix output directories will be named `execution_$n` with `n` ranging from 1 to the
+number of variants present in the matrix. To override this with a custom, more meaningful, name you
+can set the `matrix.variant_names` key to generate variant names using a simple templating syntax:
 
 ```yaml
 # The following template will generate variants named "one_3", "one_4", "two_3" and "two_4"

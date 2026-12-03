@@ -189,17 +189,17 @@ matrix:
 Expands to six test plans (known as "variants") covering each of the possible combinations of values
 for `a` and `b`.
 
-Each variant is run individually and writes its output to its own subdirectory, named
-`matrix_variant_$n` by default. The order in which variants are run is deterministic: dimensions are
-ordered alphanumerically and the cartesian product is formed from the user provided ordering of
-values for each dimension (as shown below).
+Each variant is run individually and writes its output to its own subdirectory, named `execution_$n`
+by default. The order in which variants are run is deterministic: dimensions are ordered
+alphanumerically and the cartesian product is formed from the user provided ordering of values for
+each dimension (as shown below).
 
-- `a=foo b=1` (`matrix_variant_1`)
-- `a=foo b=2` (`matrix_variant_2`)
-- `a=foo b=3` (`matrix_variant_3`)
-- `a=bar b=1` (`matrix_variant_4`)
-- `a=bar b=2` (`matrix_variant_5`)
-- `a=bar b=3` (`matrix_variant_6`)
+- `a=foo b=1` (`execution_1`)
+- `a=foo b=2` (`execution_2`)
+- `a=foo b=3` (`execution_3`)
+- `a=bar b=1` (`execution_4`)
+- `a=bar b=2` (`execution_5`)
+- `a=bar b=3` (`execution_6`)
 
 ### Naming variants
 
