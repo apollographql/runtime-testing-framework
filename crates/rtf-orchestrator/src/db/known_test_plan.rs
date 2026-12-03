@@ -443,6 +443,35 @@ impl KnownTestPlan {
         Ok(rows.into_iter().collect())
     }
 
+    async fn associated_users_by_plan(
+        plan_ids: &[i32],
+        conn: &mut PgConnection,
+    ) -> Result<HashMap<i32, BTreeMap<String, Role>>> {
+        let rows: Vec<(i32, String, Role)> = sqlx::query_as(
+            r#"
+                SELECT
+                  ktpu.known_test_plan_id, u.email, ktpu.role
+                FROM
+                  test_plan_user AS u
+                JOIN known_test_plan_user AS ktpu
+                  ON ktpu.user_id = u.id
+                WHERE
+                  ktpu.known_test_plan_id = ANY($1);
+                "#,
+        )
+        .bind(plan_ids)
+        .fetch_all(conn)
+        .await?;
+
+        let mut users: HashMap<i32, BTreeMap<String, Role>> = HashMap::new();
+
+        for (plan_id, email, role) in rows.into_iter() {
+            users.entry(plan_id).or_default().insert(email, role);
+        }
+
+        Ok(users)
+    }
+
     pub async fn add_variables(
         &self,
         name: &str,
@@ -538,19 +567,39 @@ impl KnownTestPlan {
     }
 
     pub async fn try_into_summary(self, conn: &mut PgConnection) -> Result<KnownTestPlanSummary> {
+        let associated_users = self.associated_users(conn).await?;
+
+        Ok(self.into_summary(associated_users))
+    }
+
+    pub async fn try_into_summaries(
+        plans: Vec<Self>,
+        conn: &mut PgConnection,
+    ) -> Result<Vec<KnownTestPlanSummary>> {
+        let ids: Vec<i32> = plans.iter().map(|p| p.id).collect();
+        let mut users = Self::associated_users_by_plan(&ids, conn).await?;
+
+        Ok(plans
+            .into_iter()
+            .map(|p| {
+                let associated_users = users.remove(&p.id).unwrap_or_default();
+                p.into_summary(associated_users)
+            })
+            .collect())
+    }
+
+    fn into_summary(self, associated_users: BTreeMap<String, Role>) -> KnownTestPlanSummary {
         let workload_config_patch = self.workload_config_patch().unwrap_or_else(|e| {
             warn!(plan = %self.uuid, "{e}");
             WorkloadConfigPatch::default()
         });
 
-        let associated_users = self
-            .associated_users(conn)
-            .await?
+        let associated_users = associated_users
             .into_iter()
             .map(|(email, role)| (email, role.into()))
             .collect();
 
-        Ok(KnownTestPlanSummary {
+        KnownTestPlanSummary {
             uuid: self.uuid,
             name: self.name,
             description: self.description,
@@ -563,7 +612,7 @@ impl KnownTestPlan {
             associated_users,
             restrict_triggers: self.restrict_triggers,
             restrict_automated_triggers: self.restrict_automated_triggers,
-        })
+        }
     }
 }
 
@@ -1209,6 +1258,35 @@ mod tests {
                 (trigger, SharedRole::CanTrigger)
             ])
         );
+
+        Ok(())
+    }
+
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn try_into_summaries_matches_try_into_summary() -> Result<()> {
+        let c = conn!();
+        let without_users = register_plan(c).await?;
+        let with_users = register_plan(c)
+            .await?
+            .update(
+                update_users_req(&[
+                    (&unique("owner"), Some(SharedRole::Owner)),
+                    (&unique("trigger"), Some(SharedRole::CanTrigger)),
+                ]),
+                c,
+            )
+            .await?;
+
+        let plans = vec![without_users, with_users];
+        let batched = KnownTestPlan::try_into_summaries(plans.clone(), c).await?;
+
+        let mut individual = Vec::new();
+        for plan in plans.into_iter() {
+            individual.push(plan.try_into_summary(c).await?);
+        }
+
+        assert_eq!(batched, individual);
 
         Ok(())
     }

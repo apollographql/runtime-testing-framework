@@ -2,7 +2,7 @@ use crate::db::{Error, Queryable, Result};
 use chrono::{DateTime, Utc};
 use rtf_orchestrator_shared::status::{Status as SharedStatus, StatusUpdate as SharedStatusUpdate};
 use sqlx::{AssertSqlSafe, Executor, FromRow, PgConnection};
-use std::{cmp::Ordering, fmt};
+use std::{cmp::Ordering, collections::HashMap, fmt};
 
 /// Helper trait for tracking a time series of [StatusUpdate] items for a parent table.
 ///
@@ -126,6 +126,58 @@ pub trait StatusTracked: Queryable {
             .await?)
         }
     }
+
+    fn current_statuses(
+        ids: &[i32],
+        conn: &mut PgConnection,
+    ) -> impl Future<Output = Result<HashMap<i32, StatusUpdate>>> + Send {
+        async move {
+            let rows: Vec<ParentStatusUpdate> = sqlx::query_as(AssertSqlSafe(format!(
+                "SELECT DISTINCT ON (parent_id) parent_id, status, message, updated_at
+                 FROM {}
+                 WHERE parent_id = ANY($1)
+                 ORDER BY parent_id, updated_at DESC;",
+                Self::STATUS_TABLE
+            )))
+            .bind(ids)
+            .fetch_all(conn)
+            .await?;
+
+            Ok(rows.into_iter().map(|r| (r.parent_id, r.update)).collect())
+        }
+    }
+
+    fn status_histories(
+        ids: &[i32],
+        conn: &mut PgConnection,
+    ) -> impl Future<Output = Result<HashMap<i32, Vec<StatusUpdate>>>> + Send {
+        async move {
+            let rows: Vec<ParentStatusUpdate> = sqlx::query_as(AssertSqlSafe(format!(
+                "SELECT parent_id, status, message, updated_at
+                 FROM {}
+                 WHERE parent_id = ANY($1)
+                 ORDER BY parent_id, updated_at DESC;",
+                Self::STATUS_TABLE
+            )))
+            .bind(ids)
+            .fetch_all(conn)
+            .await?;
+
+            let mut histories: HashMap<i32, Vec<StatusUpdate>> = HashMap::new();
+            for r in rows.into_iter() {
+                histories.entry(r.parent_id).or_default().push(r.update);
+            }
+
+            Ok(histories)
+        }
+    }
+}
+
+#[derive(FromRow)]
+struct ParentStatusUpdate {
+    parent_id: i32,
+    #[sqlx(flatten)]
+    update: StatusUpdate,
 }
 
 /// Status updates for test runs and executions are tracked as a time series, with the status of
