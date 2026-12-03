@@ -4,6 +4,7 @@ use crate::{
     db::TestRun,
     event_loop::EventQueueState,
     gcs::GCSClient,
+    graphql::{Schema, build_schema},
     iap_identity::{extract_authenticated_user_email, try_extract_trigger_repo},
 };
 use axum::{
@@ -11,17 +12,28 @@ use axum::{
     http::{HeaderMap, request::Parts},
 };
 use rtf_orchestrator_shared::{payload::PreparedPayload, workload_config::WorkloadConfig};
-use std::{io::ErrorKind, sync::Arc};
+use std::{fmt, io::ErrorKind, sync::Arc};
 use tokio::fs;
 use tracing::error;
 
 const AUTOMATION_PREFIX: &str = "automation:";
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct ServerState {
     pub eq_state: EventQueueState,
     pub gcs_client: Arc<GCSClient>,
     pub user_classifier: UserClassifier,
+    pub graphql_schema: Schema,
+}
+
+impl fmt::Debug for ServerState {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ServerState")
+            .field("eq_state", &self.eq_state)
+            .field("gcs_client", &self.gcs_client)
+            .field("user_classifier", &self.user_classifier)
+            .finish_non_exhaustive()
+    }
 }
 
 impl ServerState {
@@ -34,6 +46,7 @@ impl ServerState {
             eq_state,
             gcs_client: Arc::new(gcs_client),
             user_classifier,
+            graphql_schema: build_schema(),
         }
     }
 }

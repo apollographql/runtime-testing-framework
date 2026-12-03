@@ -3,6 +3,7 @@ use crate::{
     rate_limit::RateLimitError,
     resolver::ResolverError,
 };
+use async_graphql::ParseRequestError;
 use axum::{
     http::StatusCode,
     response::{IntoResponse, Json, Response},
@@ -45,6 +46,9 @@ pub enum Error {
     #[error(transparent)]
     RtfConfig(#[from] formats::Error),
 
+    #[error("unable to parse GraphQL request: {0}")]
+    ParseGraphQLRequest(#[from] ParseRequestError),
+
     #[error(transparent)]
     Prepare(#[from] PrepareError),
 
@@ -76,6 +80,9 @@ pub enum Error {
 
     #[error("manual file provider volume mounts are not supported. Invalid services: {services:?}")]
     InvalidFileProviderUsage { services: Vec<String> },
+
+    #[error("invalid GraphQL operation: {reason}")]
+    InvalidOperation { reason: String },
 
     #[error("node labels can only be set for a test plan that requires a dedicated cluster")]
     NodeLabelsRequireDedicatedCluster,
@@ -123,6 +130,8 @@ impl IntoResponse for Error {
             | Self::ExecutionNotInFlight { .. }
             | Self::RunNotInFlight { .. }
             | Self::InvalidFileProviderUsage { .. }
+            | Self::InvalidOperation { .. }
+            | Self::ParseGraphQLRequest(_)
             | Self::UnknownWorkloadPool { .. }
             | Self::DedicatedClusterNotSupported { .. }
             | Self::InvalidVariables(_)

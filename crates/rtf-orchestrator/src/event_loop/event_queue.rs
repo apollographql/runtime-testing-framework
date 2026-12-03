@@ -325,7 +325,7 @@ impl EventQueue {
             );
 
             let initiated_by_user = user_classifier
-                .user_type_from_identity(tr.initiated_by())
+                .user_type_from_identity(tr.initiated_by.as_deref())
                 .await?;
 
             h.cache_for_test_run(

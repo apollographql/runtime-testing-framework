@@ -1,7 +1,7 @@
 use rtf_orchestrator_shared::{payload::PreparedPayload, workload_config::WorkloadConfig};
 use serde::Serialize;
 use sqlx::{AssertSqlSafe, Database, FromRow, PgConnection, Postgres};
-use std::{borrow::Cow, fmt};
+use std::{borrow::Cow, collections::HashMap, fmt};
 use thiserror::Error;
 use tracing::error;
 use uuid::Uuid;
@@ -150,6 +150,23 @@ pub trait Queryable:
             .bind(id)
             .fetch_one(conn)
             .await?)
+        }
+    }
+
+    fn get_by_ids(
+        ids: &[i32],
+        conn: &mut PgConnection,
+    ) -> impl Future<Output = Result<HashMap<i32, Self>>> + Send {
+        async move {
+            let rows: Vec<Self> = sqlx::query_as(AssertSqlSafe(format!(
+                "SELECT * FROM {} WHERE id = ANY($1);",
+                Self::TABLE_NAME
+            )))
+            .bind(ids)
+            .fetch_all(conn)
+            .await?;
+
+            Ok(rows.into_iter().map(|r| (r.id(), r)).collect())
         }
     }
 }
