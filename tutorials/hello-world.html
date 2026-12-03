@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-308b077a.js";
+            window.path_to_searchindex_js = "../searchindex-65c5b5b1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-4d4c8e60.js"></script>
@@ -460,10 +460,9 @@ env-setup :: hello, sailor!
 scenario :: hello, is it me you're looking for?
 ---
 </code></pre>
-<p>By default, matrix output directories will be named <code>matrix_variant_$n</code> with <code>n</code> ranging from 1 to
-the number of variants present in the matrix. To override this with a custom, more meaningful, name
-you can set the <code>matrix.variant_names</code> key to generate variant names using a simple templating
-syntax:</p>
+<p>By default, matrix output directories will be named <code>execution_$n</code> with <code>n</code> ranging from 1 to the
+number of variants present in the matrix. To override this with a custom, more meaningful, name you
+can set the <code>matrix.variant_names</code> key to generate variant names using a simple templating syntax:</p>
 <pre><code class="language-yaml"># The following template will generate variants named "one_3", "one_4", "two_3" and "two_4"
 matrix:
   variant_names: "${a}_${b}"

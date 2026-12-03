@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-308b077a.js";
+            window.path_to_searchindex_js = "searchindex-65c5b5b1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4d4c8e60.js"></script>
@@ -818,10 +818,9 @@ env-setup :: hello, sailor!
 scenario :: hello, is it me you're looking for?
 ---
 </code></pre>
-<p>By default, matrix output directories will be named <code>matrix_variant_$n</code> with <code>n</code> ranging from 1 to
-the number of variants present in the matrix. To override this with a custom, more meaningful, name
-you can set the <code>matrix.variant_names</code> key to generate variant names using a simple templating
-syntax:</p>
+<p>By default, matrix output directories will be named <code>execution_$n</code> with <code>n</code> ranging from 1 to the
+number of variants present in the matrix. To override this with a custom, more meaningful, name you
+can set the <code>matrix.variant_names</code> key to generate variant names using a simple templating syntax:</p>
 <pre><code class="language-yaml"># The following template will generate variants named "one_3", "one_4", "two_3" and "two_4"
 matrix:
   variant_names: "${a}_${b}"
@@ -4777,17 +4776,17 @@ dimensions.</p>
 </code></pre>
 <p>Expands to six test plans (known as “variants”) covering each of the possible combinations of values
 for <code>a</code> and <code>b</code>.</p>
-<p>Each variant is run individually and writes its output to its own subdirectory, named
-<code>matrix_variant_$n</code> by default. The order in which variants are run is deterministic: dimensions are
-ordered alphanumerically and the cartesian product is formed from the user provided ordering of
-values for each dimension (as shown below).</p>
+<p>Each variant is run individually and writes its output to its own subdirectory, named <code>execution_$n</code>
+by default. The order in which variants are run is deterministic: dimensions are ordered
+alphanumerically and the cartesian product is formed from the user provided ordering of values for
+each dimension (as shown below).</p>
 <ul>
-<li><code>a=foo b=1</code> (<code>matrix_variant_1</code>)</li>
-<li><code>a=foo b=2</code> (<code>matrix_variant_2</code>)</li>
-<li><code>a=foo b=3</code> (<code>matrix_variant_3</code>)</li>
-<li><code>a=bar b=1</code> (<code>matrix_variant_4</code>)</li>
-<li><code>a=bar b=2</code> (<code>matrix_variant_5</code>)</li>
-<li><code>a=bar b=3</code> (<code>matrix_variant_6</code>)</li>
+<li><code>a=foo b=1</code> (<code>execution_1</code>)</li>
+<li><code>a=foo b=2</code> (<code>execution_2</code>)</li>
+<li><code>a=foo b=3</code> (<code>execution_3</code>)</li>
+<li><code>a=bar b=1</code> (<code>execution_4</code>)</li>
+<li><code>a=bar b=2</code> (<code>execution_5</code>)</li>
+<li><code>a=bar b=3</code> (<code>execution_6</code>)</li>
 </ul>
 <h3 id="naming-variants"><a class="header" href="#naming-variants">Naming variants</a></h3>
 <p>To customize output subdirectory names, specify the <code>matrix.variant_names</code> key in your test plan
