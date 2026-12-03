@@ -1,6 +1,6 @@
 use crate::db::{
     ClusterId, Queryable, Result,
-    status::{Status, StatusTracked},
+    status::{Status, StatusTracked, StatusUpdate},
     test_run::TestRun,
 };
 use chrono::{DateTime, Utc};
@@ -213,9 +213,28 @@ impl TestExecution {
     }
 
     pub async fn try_into_summary(self, conn: &mut PgConnection) -> Result<TestExecutionSummary> {
-        let current: SharedStatusUpdate = self.current_status(conn).await?.into();
+        let current = self.current_status(conn).await?;
 
-        Ok(TestExecutionSummary {
+        Ok(self.into_summary(current))
+    }
+
+    pub async fn try_into_summaries(
+        executions: Vec<Self>,
+        conn: &mut PgConnection,
+    ) -> Result<Vec<TestExecutionSummary>> {
+        let ids: Vec<i32> = executions.iter().map(|ex| ex.id).collect();
+        let mut current = Self::current_statuses(&ids, conn).await?;
+
+        Ok(executions
+            .into_iter()
+            .filter_map(|ex| current.remove(&ex.id).map(|c| ex.into_summary(c)))
+            .collect())
+    }
+
+    fn into_summary(self, current: StatusUpdate) -> TestExecutionSummary {
+        let current: SharedStatusUpdate = current.into();
+
+        TestExecutionSummary {
             id: self.uuid,
             test_run_id: None,
             test_plan_id: None,
@@ -227,7 +246,7 @@ impl TestExecution {
             updated_at: current.updated_at,
             completed_at: self.completed_at,
             status_history: Vec::new(),
-        })
+        }
     }
 
     pub async fn try_into_summary_with_status_history(
@@ -257,6 +276,27 @@ mod tests {
         db::status::{Status, StatusTracked},
     };
     use simple_test_case::test_case;
+
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn try_into_summaries_matches_try_into_summary() -> Result<()> {
+        let c = conn!();
+        let tr = TestRun::init_unknown_initiator("test", None, &DEFAULT_POOL, c).await?;
+        let ex1 = tr.init_execution("first", 0, c).await?;
+        let ex2 = tr.init_execution("second", 1, c).await?;
+        ex2.set_status(Status::Resolving, Some("resolving".into()), c)
+            .await?;
+
+        let batched = TestExecution::try_into_summaries(vec![ex1.clone(), ex2.clone()], c).await?;
+        let individual = vec![
+            ex1.try_into_summary(c).await?,
+            ex2.try_into_summary(c).await?,
+        ];
+
+        assert_eq!(batched, individual);
+
+        Ok(())
+    }
 
     #[cfg_attr(not(feature = "db_tests"), ignore)]
     #[tokio::test]

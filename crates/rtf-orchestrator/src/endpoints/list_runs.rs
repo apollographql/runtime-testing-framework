@@ -1,6 +1,11 @@
 //! List historic test runs matching a set of optional query filters, either across all known test
 //! plans or scoped to a single one.
-use crate::{Result, api::db_limit_and_offset, conn, db::TestRunFilter};
+use crate::{
+    Result,
+    api::db_limit_and_offset,
+    conn,
+    db::{TestRun, TestRunFilter},
+};
 use axum::{
     Json,
     extract::{Path, Query},
@@ -70,14 +75,8 @@ async fn list_runs(
     let runs = filters.runs_matching(limit, offset, conn).await?;
     let total = filters.n_matching(conn).await?;
 
-    let mut summaries = Vec::with_capacity(runs.len());
-
-    for run in runs.into_iter() {
-        summaries.push(run.try_into_summary(conn).await?);
-    }
-
     Ok(Json(TestRunListResponse {
-        runs: summaries,
+        runs: TestRun::try_into_summaries(runs, conn).await?,
         total,
     }))
 }

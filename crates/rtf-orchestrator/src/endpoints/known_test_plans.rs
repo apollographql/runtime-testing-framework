@@ -25,13 +25,8 @@ pub async fn list_handler(
     let test_plans = filter.matching(limit, offset, conn).await?;
     let total = filter.n_matching(conn).await?;
 
-    let mut summaries = Vec::with_capacity(test_plans.len());
-    for tp in test_plans.into_iter() {
-        summaries.push(tp.try_into_summary(conn).await?);
-    }
-
     Ok(Json(KnownTestPlanListResponse {
-        test_plans: summaries,
+        test_plans: KnownTestPlan::try_into_summaries(test_plans, conn).await?,
         total,
     }))
 }

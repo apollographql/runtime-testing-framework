@@ -22,7 +22,7 @@ pub use status::{Status, StatusTracked, StatusUpdate};
 pub use test_execution::TestExecution;
 pub use test_run::TestRun;
 pub use test_run_filter::TestRunFilter;
-pub use variables::upsert_variables;
+pub use variables::{upsert_variables, variables_by_id};
 pub use workload_config::{get_workload_config, upsert_workload_config};
 
 #[macro_export]

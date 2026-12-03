@@ -256,6 +256,38 @@ impl TestRun {
         let trigger_variables = self.variables(conn).await?;
         let test_plan_id = self.test_plan_uuid(conn).await?;
         let status_history = self.status_history(conn).await?;
+
+        self.into_summary(trigger_variables, test_plan_id, status_history)
+    }
+
+    pub async fn try_into_summaries(
+        runs: Vec<Self>,
+        conn: &mut PgConnection,
+    ) -> Result<Vec<TestRunSummary>> {
+        let ids: Vec<i32> = runs.iter().map(|tr| tr.id).collect();
+        let variables_ids: Vec<i32> = runs.iter().filter_map(|tr| tr.variables_id).collect();
+
+        let variables = db::variables_by_id(&variables_ids, conn).await?;
+        let mut test_plan_ids = Self::test_plan_uuids(&ids, conn).await?;
+        let mut status_histories = Self::status_histories(&ids, conn).await?;
+
+        runs.into_iter()
+            .map(|tr| {
+                let trigger_variables = tr.variables_id.and_then(|id| variables.get(&id).cloned());
+                let test_plan_id = test_plan_ids.remove(&tr.id);
+                let status_history = status_histories.remove(&tr.id).unwrap_or_default();
+
+                tr.into_summary(trigger_variables, test_plan_id, status_history)
+            })
+            .collect()
+    }
+
+    fn into_summary(
+        self,
+        trigger_variables: Option<Value>,
+        test_plan_id: Option<Uuid>,
+        status_history: Vec<StatusUpdate>,
+    ) -> Result<TestRunSummary> {
         let current = status_history
             .first()
             .cloned()
@@ -285,22 +317,7 @@ impl TestRun {
     ) -> Result<TestRunSummary> {
         let raw_executions = self.executions(conn).await?;
         let mut summary = self.try_into_summary(conn).await?;
-
-        summary.executions = Vec::with_capacity(raw_executions.len());
-        for ex in raw_executions.into_iter() {
-            // It is possible for us to encounter TestExecutions that are part way through
-            // initialising when calling this method (as in, the row for the execution exists
-            // in the DB but we don't yet have the first status row). Building a summary requires
-            // at least one status, so we skip executions missing that information.
-            //
-            // The user facing effect of this is the same as if the main execution row had
-            // not yet been created, namely that the execution is not yet present in the list
-            match ex.try_into_summary(conn).await {
-                Ok(ex_summary) => summary.executions.push(ex_summary),
-                Err(db::Error::Sqlx(sqlx::Error::RowNotFound)) => continue,
-                Err(e) => return Err(e),
-            }
-        }
+        summary.executions = TestExecution::try_into_summaries(raw_executions, conn).await?;
 
         Ok(summary)
     }
@@ -398,6 +415,29 @@ impl TestRun {
         .bind(self.id)
         .fetch_optional(conn)
         .await?)
+    }
+
+    async fn test_plan_uuids(
+        run_ids: &[i32],
+        conn: &mut PgConnection,
+    ) -> Result<HashMap<i32, Uuid>> {
+        let rows: Vec<(i32, Uuid)> = sqlx::query_as(
+            r#"SELECT
+               ktpr.test_run_id, ktp.uuid
+             FROM
+               known_test_plan ktp
+             JOIN
+               known_test_plan_run ktpr
+             ON
+               ktpr.known_test_plan_id = ktp.id
+             WHERE
+               ktpr.test_run_id = ANY($1);"#,
+        )
+        .bind(run_ids)
+        .fetch_all(conn)
+        .await?;
+
+        Ok(rows.into_iter().collect())
     }
 
     /// Whether this run is for a known test plan that requires a dedicated cluster.
@@ -793,6 +833,40 @@ mod tests {
     }
 
     #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn status_histories_returns_entries_newest_first_per_id() -> Result<()> {
+        let c = conn!();
+        let tr1 = TestRun::init_unknown_initiator("first", None, &DEFAULT_POOL, c).await?;
+        let tr2 = TestRun::init_unknown_initiator("second", None, &DEFAULT_POOL, c).await?;
+        tr1.set_status(Status::Running, None, c).await?;
+
+        let histories = TestRun::status_histories(&[tr1.id, tr2.id, -1], c).await?;
+
+        assert_eq!(histories.len(), 2, "{histories:?}");
+        assert_eq!(histories[&tr1.id], tr1.status_history(c).await?);
+        assert_eq!(histories[&tr2.id], tr2.status_history(c).await?);
+
+        Ok(())
+    }
+
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn current_statuses_returns_the_latest_status_per_id() -> Result<()> {
+        let c = conn!();
+        let tr1 = TestRun::init_unknown_initiator("first", None, &DEFAULT_POOL, c).await?;
+        let tr2 = TestRun::init_unknown_initiator("second", None, &DEFAULT_POOL, c).await?;
+        tr1.set_status(Status::Running, None, c).await?;
+
+        let current = TestRun::current_statuses(&[tr1.id, tr2.id, -1], c).await?;
+
+        assert_eq!(current.len(), 2, "{current:?}");
+        assert_eq!(current[&tr1.id], tr1.current_status(c).await?);
+        assert_eq!(current[&tr2.id], tr2.current_status(c).await?);
+
+        Ok(())
+    }
+
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
     #[test_case(Status::Successful; "successful")]
     #[test_case(Status::Failed; "failed")]
     #[test_case(Status::Unrunnable; "unrunnable")]
@@ -1080,6 +1154,35 @@ mod tests {
         KnownTestPlanRun::link(known.id(), tr.id(), None, c).await?;
 
         assert_eq!(tr.test_plan_uuid(c).await?, Some(known.uuid()));
+
+        Ok(())
+    }
+
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn try_into_summaries_matches_try_into_summary() -> Result<()> {
+        let c = conn!();
+        let known =
+            KnownTestPlan::register(&unique("run"), None, "org", "repo", &unique("path"), c)
+                .await?;
+        let vars = json!({ "summaries": unique("vars") });
+        let plain = TestRun::init_unknown_initiator("plain", None, &DEFAULT_POOL, c).await?;
+        let with_vars =
+            TestRun::init_unknown_initiator("vars", Some(vars.clone()), &DEFAULT_POOL, c).await?;
+        let shared_vars =
+            TestRun::init_unknown_initiator("shared", Some(vars), &DEFAULT_POOL, c).await?;
+        let linked = TestRun::init_unknown_initiator("linked", None, &DEFAULT_POOL, c).await?;
+        KnownTestPlanRun::link(known.id(), linked.id(), None, c).await?;
+        plain.set_status(Status::Running, None, c).await?;
+
+        let runs = vec![plain, with_vars, shared_vars, linked];
+        let batched = TestRun::try_into_summaries(runs.clone(), c).await?;
+        let mut individual = Vec::new();
+        for tr in runs {
+            individual.push(tr.try_into_summary(c).await?);
+        }
+
+        assert_eq!(batched, individual);
 
         Ok(())
     }

@@ -1,6 +1,7 @@
 use crate::db::Result;
 use serde_json::Value;
 use sqlx::PgConnection;
+use std::collections::HashMap;
 
 /// Insert a captured variables blob, returning the id of the row that holds it.
 ///
@@ -21,6 +22,16 @@ pub async fn upsert_variables(data: &Value, conn: &mut PgConnection) -> Result<i
     .await?;
 
     Ok(id)
+}
+
+pub async fn variables_by_id(ids: &[i32], conn: &mut PgConnection) -> Result<HashMap<i32, Value>> {
+    let rows: Vec<(i32, Value)> =
+        sqlx::query_as("SELECT id, data FROM variables WHERE id = ANY($1);")
+            .bind(ids)
+            .fetch_all(conn)
+            .await?;
+
+    Ok(rows.into_iter().collect())
 }
 
 #[cfg(test)]
