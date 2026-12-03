@@ -443,8 +443,7 @@ This covers both the variable values and any input object fields filled in withi
 itself. The same seed, operations and supergraph schema (set `launch_id` to fix the schema) always
 produce the same output.
 
-If unset, a random seed is chosen and logged at info level. Copy it into this field to reproduce a
-run.
+If unset, a random seed is chosen.
 
 ### `skip_mutations`
 
@@ -534,8 +533,7 @@ This covers both the variable values and any input object fields filled in withi
 itself. The same seed, operations and supergraph schema (set `launch_id` to fix the schema) always
 produce the same output.
 
-If unset, a random seed is chosen and logged at info level. Copy it into this field to reproduce a
-run.
+If unset, a random seed is chosen.
 
 </details>
 

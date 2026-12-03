@@ -1113,7 +1113,6 @@ fn generate_rng(seed: Option<u64>) -> ChaCha8Rng {
         Some(seed) => seed,
         None => rand::random(),
     };
-    info!("canned ops seed: {seed}");
 
     ChaCha8Rng::seed_from_u64(seed)
 }

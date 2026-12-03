@@ -666,8 +666,7 @@ pub struct GraphosCannedOps {
     /// operation itself. The same seed, operations and supergraph schema (set `launch_id` to fix
     /// the schema) always produce the same output.
     ///
-    /// If unset, a random seed is chosen and logged at info level. Copy it into this field to
-    /// reproduce a run.
+    /// If unset, a random seed is chosen.
     #[serde(default)]
     pub seed: Option<Field<u64>>,
 }
@@ -790,8 +789,7 @@ pub struct GraphosCannedOpsById {
     /// operation itself. The same seed, operations and supergraph schema (set `launch_id` to fix
     /// the schema) always produce the same output.
     ///
-    /// If unset, a random seed is chosen and logged at info level. Copy it into this field to
-    /// reproduce a run.
+    /// If unset, a random seed is chosen.
     #[serde(default)]
     pub seed: Option<Field<u64>>,
 }
