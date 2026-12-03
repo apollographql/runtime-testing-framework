@@ -3,12 +3,10 @@
 //! Every field in the request body is optional: a field left out of the payload is left
 //! unchanged. `description` and `pinned_workload_pool` additionally accept an explicit JSON
 //! `null` to clear the stored value, unpinning the pool in the latter case.
-//!
-//! - Admins may update any field
-//! - Owners may update a subset of fields (see [KnownTestPlan::validate_and_update])
 use crate::{
-    Error, Result, conn,
-    db::KnownTestPlan,
+    Result,
+    api::test_plan::update_test_plan,
+    conn,
     state::{KnownUser, ServerState},
 };
 use axum::{
@@ -25,21 +23,7 @@ pub async fn handler(
     Json(req): Json<UpdateKnownTestPlanRequest>,
 ) -> Result<Json<KnownTestPlanSummary>> {
     let conn = conn!();
-    let known = KnownTestPlan::get_by_uuid(&uuid, conn)
-        .await?
-        .ok_or_else(|| Error::UnknownTestPlan {
-            identifier: uuid.to_string(),
-        })?;
-
-    let updated = known
-        .validate_and_update(
-            &user,
-            req,
-            &eq_state.available_pools(),
-            &eq_state.dedicated_pools(),
-            conn,
-        )
-        .await?;
+    let updated = update_test_plan(&user, uuid, req, &eq_state, conn).await?;
 
     Ok(Json(updated.try_into_summary(conn).await?))
 }
@@ -49,6 +33,7 @@ mod tests {
     use super::*;
     use crate::{
         config::{Config, DEFAULT_POOL, DEFAULT_POOL_NAME, NamedPoolConfig, PoolConfig},
+        db::KnownTestPlan,
         iap_identity::IAP_USER_EMAIL_HEADER,
         test_helpers::TestServerState,
     };

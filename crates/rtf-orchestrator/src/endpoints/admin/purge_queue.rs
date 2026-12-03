@@ -1,10 +1,8 @@
-//! Queue management for cancelling in-flight runs and executions, purging any queued state.
-//!
-//! Admins can cancel anything, other users can only cancel runs (and their executions) that they
-//! initiated or that belong to a known test plan they own. See [TestRun::check_cancel_permitted].
+//! Queue management for cancelling in-flight runs and executions.
 use crate::{
-    Error, Result, conn,
-    db::{TestExecution, TestRun},
+    Result,
+    api::test_run::{cancel_execution, cancel_run},
+    conn,
     state::{KnownUser, ServerState},
 };
 use axum::{Json, extract::State};
@@ -12,27 +10,14 @@ use rtf_orchestrator_shared::{
     PurgeRequest,
     summary::{TestExecutionSummary, TestRunSummary},
 };
-use tracing::warn;
 
 pub async fn ex_handler(
     user: KnownUser,
     State(ServerState { eq_state, .. }): State<ServerState>,
-    Json(PurgeRequest { id: ex_id }): Json<PurgeRequest>,
+    Json(PurgeRequest { id }): Json<PurgeRequest>,
 ) -> Result<Json<TestExecutionSummary>> {
     let conn = conn!();
-    let ex = TestExecution::get_by_uuid(&ex_id, conn)
-        .await?
-        .ok_or(Error::UnknownTestExecution { id: ex_id })?;
-
-    ex.test_run(conn)
-        .await?
-        .check_cancel_permitted(&user, conn)
-        .await?;
-
-    warn!(%ex_id, email = user.email(), "marking execution as cancelled and purging queue state");
-    eq_state
-        .purge_execution(ex.clone(), user.email(), conn)
-        .await?;
+    let ex = cancel_execution(&user, id, &eq_state, conn).await?;
 
     Ok(Json(ex.try_into_summary_with_status_history(conn).await?))
 }
@@ -40,17 +25,10 @@ pub async fn ex_handler(
 pub async fn run_handler(
     user: KnownUser,
     State(ServerState { eq_state, .. }): State<ServerState>,
-    Json(PurgeRequest { id: run_id }): Json<PurgeRequest>,
+    Json(PurgeRequest { id }): Json<PurgeRequest>,
 ) -> Result<Json<TestRunSummary>> {
     let conn = conn!();
-    let tr = TestRun::get_by_uuid(&run_id, conn)
-        .await?
-        .ok_or(Error::UnknownTestRun { id: run_id })?;
-
-    tr.check_cancel_permitted(&user, conn).await?;
-
-    warn!(%run_id, email = user.email(), "marking run as cancelled and purging queue state");
-    eq_state.purge_run(tr.clone(), user.email(), conn).await?;
+    let tr = cancel_run(&user, id, &eq_state, conn).await?;
 
     Ok(Json(tr.try_into_summary_with_executions(conn).await?))
 }
@@ -61,7 +39,10 @@ mod tests {
     use crate::{
         config::{Config, DEFAULT_POOL, DEFAULT_POOL_NAME},
         context::OrchestratorContext,
-        db::{KnownTestPlan, KnownTestPlanRun, Queryable, Status as DbStatus, StatusTracked},
+        db::{
+            KnownTestPlan, KnownTestPlanRun, Queryable, Status as DbStatus, StatusTracked,
+            TestExecution, TestRun,
+        },
         event_loop::tests::stub_test_plan,
         iap_identity::IAP_USER_EMAIL_HEADER,
         state::UserType,

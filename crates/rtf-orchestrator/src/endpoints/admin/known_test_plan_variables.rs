@@ -1,10 +1,11 @@
-//! Manage the named variables registered against a known test plan.
-//!
-//! Only admins and owners of the test plan are permitted to modify its registered variables.
-use crate::{Error, Result, conn, db::KnownTestPlan, state::KnownUser};
+use crate::{
+    Result,
+    api::test_plan::{delete_registered_variables, put_registered_variables},
+    conn,
+    state::KnownUser,
+};
 use axum::{Json, extract::Path, http::StatusCode};
-use rtf_core::variables::{VariableOverride, validate_keys};
-use sqlx::PgConnection;
+use rtf_core::variables::VariableOverride;
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -13,10 +14,7 @@ pub async fn put_handler(
     Path((uuid, name)): Path<(Uuid, String)>,
     Json(variables): Json<HashMap<String, VariableOverride>>,
 ) -> Result<StatusCode> {
-    let conn = conn!();
-    let ktp = test_plan_if_allowed(&user, uuid, conn).await?;
-    validate_keys(&variables)?;
-    ktp.add_variables(&name, &variables, conn).await?;
+    put_registered_variables(&user, uuid, &name, &variables, conn!()).await?;
 
     Ok(StatusCode::NO_CONTENT)
 }
@@ -25,41 +23,16 @@ pub async fn delete_handler(
     user: KnownUser,
     Path((uuid, name)): Path<(Uuid, String)>,
 ) -> Result<StatusCode> {
-    let conn = conn!();
-    let ktp = test_plan_if_allowed(&user, uuid, conn).await?;
-    ktp.remove_variables(&name, conn).await?;
+    delete_registered_variables(&user, uuid, &name, conn!()).await?;
 
     Ok(StatusCode::NO_CONTENT)
-}
-
-async fn test_plan_if_allowed(
-    user: &KnownUser,
-    uuid: Uuid,
-    conn: &mut PgConnection,
-) -> Result<KnownTestPlan> {
-    let ktp = KnownTestPlan::get_by_uuid(&uuid, conn)
-        .await?
-        .ok_or_else(|| Error::UnknownTestPlan {
-            identifier: uuid.to_string(),
-        })?;
-
-    match user {
-        KnownUser::Admin(_) => Ok(ktp),
-        KnownUser::User(email) => {
-            if ktp.is_owner(email, conn).await? {
-                Ok(ktp)
-            } else {
-                Err(Error::Unauthorized)
-            }
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{
-        config::DEFAULT_POOL_NAME, iap_identity::IAP_USER_EMAIL_HEADER,
+        config::DEFAULT_POOL_NAME, db::KnownTestPlan, iap_identity::IAP_USER_EMAIL_HEADER,
         test_helpers::TestServerState,
     };
     use reqwest::Method;

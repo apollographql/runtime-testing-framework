@@ -113,9 +113,9 @@ pub struct KnownTestPlanListParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub limit: Option<i64>,
+    pub limit: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub offset: Option<i64>,
+    pub offset: Option<u16>,
 }
 
 /// Query parameters accepted by `GET /test-plan/{uuid}/runs`. Shared between the orchestrator's
@@ -132,7 +132,7 @@ pub struct KnownTestPlanRunsParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub started_before: Option<DateTime<Utc>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub limit: Option<i64>,
+    pub limit: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub offset: Option<i64>,
+    pub offset: Option<u16>,
 }

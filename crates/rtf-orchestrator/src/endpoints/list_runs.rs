@@ -1,7 +1,6 @@
 //! List historic test runs matching a set of optional query filters, either across all known test
-//! plans or scoped to a single one identified by path (a convenience over filtering by
-//! `known_test_plan_uuid` directly).
-use crate::{Result, conn, db::TestRunFilter};
+//! plans or scoped to a single one.
+use crate::{Result, api::db_limit_and_offset, conn, db::TestRunFilter};
 use axum::{
     Json,
     extract::{Path, Query},
@@ -13,9 +12,6 @@ use rtf_orchestrator_shared::{
 use serde::Deserialize;
 use uuid::Uuid;
 
-const DEFAULT_LIMIT: i64 = 20;
-const MAX_LIMIT: i64 = 100;
-
 #[derive(Debug, Deserialize)]
 pub struct Params {
     name: Option<String>,
@@ -24,8 +20,8 @@ pub struct Params {
     started_before: Option<DateTime<Utc>>,
     known_test_plan_uuid: Option<Uuid>,
     known_test_plan_name: Option<String>,
-    limit: Option<i64>,
-    offset: Option<i64>,
+    limit: Option<u16>,
+    offset: Option<u16>,
 }
 
 pub async fn handler(Query(params): Query<Params>) -> Result<Json<TestRunListResponse>> {
@@ -65,14 +61,12 @@ pub async fn known_test_plan_handler(
 
 async fn list_runs(
     filters: TestRunFilter,
-    limit: Option<i64>,
-    offset: Option<i64>,
+    limit: Option<u16>,
+    offset: Option<u16>,
 ) -> Result<Json<TestRunListResponse>> {
     let conn = conn!();
 
-    let limit = limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
-    let offset = offset.unwrap_or(0).max(0);
-
+    let (limit, offset) = db_limit_and_offset(limit, offset);
     let runs = filters.runs_matching(limit, offset, conn).await?;
     let total = filters.n_matching(conn).await?;
 

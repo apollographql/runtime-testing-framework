@@ -1,7 +1,9 @@
 //! List Test Plans registered with the orchestrator, matching an optional name filter, or fetch a
 //! single one by UUID.
 use crate::{
-    Error, Result, conn,
+    Error, Result,
+    api::db_limit_and_offset,
+    conn,
     db::{KnownTestPlan, KnownTestPlanFilter},
 };
 use axum::{
@@ -13,18 +15,13 @@ use rtf_orchestrator_shared::known_test_plan::{
 };
 use uuid::Uuid;
 
-const DEFAULT_LIMIT: i64 = 20;
-const MAX_LIMIT: i64 = 100;
-
 pub async fn list_handler(
     Query(params): Query<KnownTestPlanListParams>,
 ) -> Result<Json<KnownTestPlanListResponse>> {
     let conn = conn!();
     let filter = KnownTestPlanFilter { name: params.name };
 
-    let limit = params.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
-    let offset = params.offset.unwrap_or(0).max(0);
-
+    let (limit, offset) = db_limit_and_offset(params.limit, params.offset);
     let test_plans = filter.matching(limit, offset, conn).await?;
     let total = filter.n_matching(conn).await?;
 
