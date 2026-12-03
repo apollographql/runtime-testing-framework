@@ -6,6 +6,7 @@ use crate::{
     },
     state::KnownUser,
 };
+use async_graphql::SimpleObject;
 use chrono::{DateTime, Utc};
 use rtf_orchestrator_shared::{
     payload::PreparedPayload, summary::TestRunSummary, workload_config::WorkloadConfig,
@@ -27,18 +28,25 @@ pub(crate) const UNKNOWN_INITIATOR: &str = "unknown";
 /// This is a logical construct that we use to make it easier to trigger and query the results of
 /// workloads submitted to the orchestrator. Each [TestRun] contains one or more [TestExecution]s
 /// which denote the actual tests being run.
-#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
+#[derive(Debug, Clone, PartialEq, Eq, FromRow, SimpleObject)]
+#[graphql(complex)]
 pub struct TestRun {
-    id: i32,
-    uuid: Uuid,
-    name: String,
-    initiated_by: Option<String>,
-    started_at: DateTime<Utc>,
-    completed_at: Option<DateTime<Utc>>,
-    variables_id: Option<i32>,
-    workload_pool: String,
-    allow_k8s_write: bool,
-    workload_config_id: Option<i32>,
+    #[graphql(skip)]
+    pub(crate) id: i32,
+    #[graphql(skip)]
+    pub(crate) uuid: Uuid,
+    pub(crate) name: String,
+    pub(crate) initiated_by: Option<String>,
+    pub(crate) started_at: DateTime<Utc>,
+    pub(crate) completed_at: Option<DateTime<Utc>>,
+    #[graphql(skip)]
+    pub(crate) variables_id: Option<i32>,
+    #[graphql(skip)]
+    pub(crate) workload_pool: String,
+    #[graphql(skip)]
+    pub(crate) allow_k8s_write: bool,
+    #[graphql(skip)]
+    pub(crate) workload_config_id: Option<i32>,
 }
 
 impl Queryable for TestRun {
@@ -59,16 +67,8 @@ impl StatusTracked for TestRun {
 }
 
 impl TestRun {
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
     pub fn uuid(&self) -> Uuid {
         self.uuid
-    }
-
-    pub fn initiated_by(&self) -> Option<&str> {
-        self.initiated_by.as_deref()
     }
 
     pub fn workload_pool(&self) -> PoolId {
@@ -206,6 +206,24 @@ impl TestRun {
                 .fetch_all(conn)
                 .await?,
         )
+    }
+
+    pub async fn executions_by_run_id(
+        run_ids: &[i32],
+        conn: &mut PgConnection,
+    ) -> Result<HashMap<i32, Vec<TestExecution>>> {
+        let rows: Vec<TestExecution> =
+            sqlx::query_as("SELECT * FROM test_execution WHERE test_run_id = ANY($1) ORDER BY id;")
+                .bind(run_ids)
+                .fetch_all(conn)
+                .await?;
+
+        let mut executions: HashMap<i32, Vec<TestExecution>> = HashMap::new();
+        for ex in rows.into_iter() {
+            executions.entry(ex.test_run_id()).or_default().push(ex);
+        }
+
+        Ok(executions)
     }
 
     async fn execution_statuses(&self, conn: &mut PgConnection) -> Result<Vec<Status>> {
@@ -472,7 +490,7 @@ impl TestRun {
             KnownUser::User(email) => email,
         };
 
-        if self.initiated_by() == Some(email.as_str()) {
+        if self.initiated_by.as_deref() == Some(email.as_str()) {
             return Ok(());
         }
 
@@ -790,6 +808,46 @@ mod tests {
         assert_eq!(executions.len(), 2, "wrong number of executions");
         assert_eq!(executions[0], ex1, "execution 1");
         assert_eq!(executions[1], ex2, "execution 2");
+
+        Ok(())
+    }
+
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn get_by_ids_returns_matching_runs_by_id() -> Result<()> {
+        let c = conn!();
+        let tr1 = TestRun::init_unknown_initiator("a", None, &DEFAULT_POOL, c).await?;
+        let tr2 = TestRun::init_unknown_initiator("b", None, &DEFAULT_POOL, c).await?;
+        TestRun::init_unknown_initiator("not requested", None, &DEFAULT_POOL, c).await?;
+
+        let runs = TestRun::get_by_ids(&[tr1.id, tr2.id], c).await?;
+
+        assert_eq!(
+            runs,
+            HashMap::from([(tr1.id, tr1.clone()), (tr2.id, tr2.clone())])
+        );
+
+        Ok(())
+    }
+
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn executions_by_run_id_groups_executions_per_run_in_id_order() -> Result<()> {
+        let c = conn!();
+        let tr1 = TestRun::init_unknown_initiator("a", None, &DEFAULT_POOL, c).await?;
+        let tr2 = TestRun::init_unknown_initiator("b", None, &DEFAULT_POOL, c).await?;
+        let no_executions = TestRun::init_unknown_initiator("c", None, &DEFAULT_POOL, c).await?;
+        let ex1 = tr1.init_execution("a", 0, c).await?;
+        let ex2 = tr2.init_execution("b", 0, c).await?;
+        let ex3 = tr1.init_execution("c", 1, c).await?;
+
+        let executions =
+            TestRun::executions_by_run_id(&[tr1.id, tr2.id, no_executions.id], c).await?;
+
+        assert_eq!(
+            executions,
+            HashMap::from([(tr1.id, vec![ex1, ex3]), (tr2.id, vec![ex2])])
+        );
 
         Ok(())
     }

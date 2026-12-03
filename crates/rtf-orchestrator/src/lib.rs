@@ -2,6 +2,7 @@
 use axum::{
     Extension, Router,
     extract::DefaultBodyLimit,
+    middleware::from_fn,
     routing::{get, post, put},
     serve,
 };
@@ -17,6 +18,7 @@ pub mod endpoints;
 pub mod error;
 pub mod event_loop;
 pub mod gcs;
+pub mod graphql;
 pub mod iap_identity;
 pub mod k8s;
 pub mod rate_limit;
@@ -69,9 +71,9 @@ fn build_routes(
     reload_handle: Option<Handle<EnvFilter, Registry>>,
 ) -> Router {
     use endpoints::{
-        admin, cluster_summary, event_queue_snapshot, execution_artifacts, execution_config,
-        execution_status, generate_upload_urls, health, known_test_plans, list_runs, run_status,
-        test_plan_details, trigger, whoami,
+        admin, cluster_summary, cors, event_queue_snapshot, execution_artifacts, execution_config,
+        execution_status, generate_upload_urls, graphql, health, known_test_plans, list_runs,
+        run_status, test_plan_details, trigger, whoami,
     };
 
     let mut router = Router::new()
@@ -95,6 +97,12 @@ fn build_routes(
         )
         .route("/cluster-summary", get(cluster_summary::handler))
         .route("/event-queue-snapshot", get(event_queue_snapshot::handler))
+        .route(
+            "/graphql",
+            post(graphql::handler)
+                .get(graphql::graphiql)
+                .layer(from_fn(cors)),
+        )
         .route("/health", get(health::handler))
         .route(
             "/test-execution/{id}/generate-upload-urls",

@@ -3,7 +3,13 @@ use crate::{
     Error,
     state::{ServerState, UserType},
 };
-use axum::{extract::FromRequestParts, http::request::Parts};
+use axum::{
+    body::Body,
+    extract::FromRequestParts,
+    http::{HeaderValue, Method, Request, request::Parts},
+    middleware::Next,
+    response::Response,
+};
 use axum_extra::{
     TypedHeader,
     headers::{Authorization, authorization::Bearer},
@@ -18,6 +24,7 @@ pub mod execution_artifacts;
 pub mod execution_config;
 pub mod execution_status;
 pub mod generate_upload_urls;
+pub mod graphql;
 pub mod health;
 pub mod known_test_plans;
 pub mod list_runs;
@@ -83,4 +90,25 @@ where
 
         Ok(Self(bearer.token().to_owned()))
     }
+}
+
+pub(crate) async fn cors(req: Request<Body>, next: Next) -> Response {
+    let set_allowed_methods = req.method() == Method::OPTIONS;
+
+    let mut resp = next.run(req).await;
+    resp.headers_mut()
+        .insert("Access-Control-Allow-Origin", HeaderValue::from_static("*"));
+    resp.headers_mut().insert(
+        "Access-Control-Allow-Headers",
+        HeaderValue::from_static("Content-Type"),
+    );
+
+    if set_allowed_methods {
+        resp.headers_mut().insert(
+            "Access-Control-Allow-Methods",
+            HeaderValue::from_static("POST, OPTIONS"),
+        );
+    }
+
+    resp
 }

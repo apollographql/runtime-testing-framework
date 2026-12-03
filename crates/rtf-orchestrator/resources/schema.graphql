@@ -1,0 +1,264 @@
+"""
+The GitHub repository an automation user is triggering runs from.
+"""
+type AutomationSource {
+  org: String!
+  repo: String!
+}
+
+"""
+Implement the DateTime<Utc> scalar
+
+The input/output is a string in RFC3339 format.
+"""
+scalar DateTime
+
+"""
+A scalar that can represent any JSON value.
+"""
+scalar JSON
+
+"""
+Information about pagination in a connection
+"""
+type PageInfo {
+  """
+  When paginating forwards, the cursor to continue.
+  """
+  endCursor: String
+  """
+  When paginating forwards, are there more items?
+  """
+  hasNextPage: Boolean!
+  """
+  When paginating backwards, are there more items?
+  """
+  hasPreviousPage: Boolean!
+  """
+  When paginating backwards, the cursor to continue.
+  """
+  startCursor: String
+}
+
+type QueryRoot {
+  testExecution(id: ID!): TestExecution
+  testRun(id: ID!): TestRun
+  testRuns(after: String, filter: TestRunFilter, first: Int): TestRunConnection!
+  """
+  The user making this request.
+  """
+  user: User!
+}
+
+"""
+An individual lifecycle status for a test run or execution.
+
+We enforce that status updates only over move forward through the ordering shown in the enum
+definition here. Other than with with the three terminal statuses, it is possible for a
+[StatusUpdate] to be created with a status that matches the current value. This is to allow for
+fine grain messages to be recorded without needing to add a variant per operation.
+
+
+# Test Run statuses vs Test Execution status
+The majority of status updates made are against Test Executions rather than Test Runs. Other
+than their original `Initialising` status, Test Runs receive their status updates via a "high
+watermark" mechanism through status updates submitted against their Test Executions. See the
+`status_after_execution` method for details of the semantics of how this mechanism works.
+"""
+enum Status {
+  """
+  Cancelled denotes the run being prematurely cancelled before it ran to completion.
+  """
+  CANCELLED
+  """
+  EnvironmentReady denotes that the Argo workflow responsible for creating the
+  per-execution namespace has completed successfully and that we are ready to trigger the
+  scenario job.
+  """
+  ENVIRONMENT_READY
+  """
+  Failed denotes receiving a non-0 exit code from the user provided RTF scenario command and
+  is one of the three terminal states for a status tracked entity.
+  """
+  FAILED
+  """
+  Initialising denotes that this entity has been acknowledged by the server but that no
+  further action has been taken yet other than creating the initial database entry.
+  """
+  INITIALISING
+  """
+  Provisioning denotes that we are in the process of creating the per-execution namespace and
+  associated resources that are needed to process a given execution. We are deliberately
+  verbose with the number of Provisioning updates we make to allow users to follow the
+  progress of their workloads as they run.
+  """
+  PROVISIONING
+  """
+  Resolving denotes that the central resolver task has picked up this entity and is in the
+  process of resolving the associated RTF test plan and carrying out validation checks.
+  """
+  RESOLVING
+  """
+  Running denotes that the RTF scenario has pulled all of the resources it needs and is now
+  being run. This is set immediately prior to invoking the user provided scenario command.
+  """
+  RUNNING
+  """
+  Successful denotes receiving a 0 exit code from the user provided RTF scenario command and
+  is one of the three terminal states for a status tracked entity.
+  """
+  SUCCESSFUL
+  """
+  Unrunnable denotes encountering a non-recoverable error during the process of running a
+  given test execution. This covers all internal errors within the orchestrator and sidecar
+  container as well as any errors that arise from being unable to successfully provision the
+  RTF environment or scenario (such as docker images not being available or containers not
+  reaching a ready status in the cluster).
+  """
+  UNRUNNABLE
+}
+
+"""
+Status updates for test runs and executions are tracked as a time series, with the status of
+the test run being driven by the statuses of the executions inside of it.
+"""
+type StatusUpdate {
+  message: String
+  status: Status!
+  updatedAt: DateTime!
+}
+
+"""
+An individual `TestExecution` has the same semantics as a single RTF matrix variant and is our
+unit of execution under the orchestrator.
+
+Each execution represents the running of a user provided RTF scenario inside of an ephemeral
+namespace within the workload cluster and is associated with a single parent [TestRun].
+"""
+type TestExecution {
+  """
+  Only set once the execution has been assigned to a cluster.
+  """
+  cluster: String
+  completedAt: DateTime
+  currentStatus: StatusUpdate!
+  exitCode: Int
+  id: ID!
+  """
+  Path of the uploaded log file on this server, once the execution has completed with an
+  upload.
+  """
+  logUrl: String
+  name: String!
+  """
+  Path of the uploaded output zip on this server, once the execution has completed with an
+  upload.
+  """
+  outputZipUrl: String
+  startedAt: DateTime!
+  """
+  Newest first.
+  """
+  statusHistory: [StatusUpdate!]!
+  testRun: TestRun!
+}
+
+"""
+A `TestRun` denotes a single user-triggered set of tests that should be considered passing or
+failing based on their combined status.
+
+This is a logical construct that we use to make it easier to trigger and query the results of
+workloads submitted to the orchestrator. Each [TestRun] contains one or more [TestExecution]s
+which denote the actual tests being run.
+"""
+type TestRun {
+  completedAt: DateTime
+  currentStatus: StatusUpdate!
+  executions: [TestExecution!]!
+  id: ID!
+  initiatedBy: String
+  name: String!
+  pool: String!
+  startedAt: DateTime!
+  """
+  Newest first.
+  """
+  statusHistory: [StatusUpdate!]!
+  triggerVariables: JSON
+}
+
+type TestRunConnection {
+  """
+  A list of edges.
+  """
+  edges: [TestRunEdge!]!
+  """
+  A list of nodes.
+  """
+  nodes: [TestRun!]!
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  The number of runs matching the filter, ignoring pagination.
+  """
+  totalCount: Int!
+}
+
+"""
+An edge in a connection.
+"""
+type TestRunEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+  """
+  The item at the end of the edge
+  """
+  node: TestRun!
+}
+
+input TestRunFilter {
+  """
+  Case-insensitive substring match.
+  """
+  initiatedBy: String
+  name: String
+  startedAfter: DateTime
+  startedBefore: DateTime
+  testPlanId: ID
+}
+
+"""
+A user of the orchestrator, as identified from request headers.
+"""
+type User {
+  automation: AutomationSource
+  email: String
+  kind: UserKind!
+}
+
+enum UserKind {
+  ADMIN
+  AUTOMATION
+  UNKNOWN
+  USER
+}
+
+"""
+Directs the executor to include this field or fragment only when the `if` argument is true.
+"""
+directive @include(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Directs the executor to skip this field or fragment when the `if` argument is true.
+"""
+directive @skip(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Provides a scalar specification URL for specifying the behavior of custom scalar types.
+"""
+directive @specifiedBy(url: String!) on SCALAR
+schema {
+  query: QueryRoot
+}

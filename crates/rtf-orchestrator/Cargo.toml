@@ -31,6 +31,7 @@ rtf-core = { path = "../rtf-core" }
 rtf-integrations = { path = "../rtf-integrations" }
 rtf-orchestrator-shared = { path = "../rtf-orchestrator-shared" }
 
+async-graphql = { version = "7.2.1", features = ["chrono", "dataloader", "uuid"] }
 axum.workspace = true
 axum-extra = { version = "0.12", features = ["typed-header"] }
 cached.workspace = true
