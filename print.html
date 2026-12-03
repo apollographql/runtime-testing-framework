@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-8e6e3066.js";
+            window.path_to_searchindex_js = "searchindex-308b077a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4d4c8e60.js"></script>
@@ -5875,6 +5875,9 @@ no <code>git_ref</code> is provided, the files are pulled from the default branc
 <p>A set of canned GraphQL requests built from the most frequently used operations for a graph ref, as
 reported by the GraphOS API. The environment variable will be set to the path of a file containing
 one JSON request body (with <code>query</code> and <code>variables</code> keys) per line.</p>
+<p>The operations this provider selects can change between runs, because they are the top N operations
+reported by Studio. For fully reproducible output, use the <code>graphos_canned_ops_by_id</code> provider with
+a fixed <code>seed</code> and <code>launch_id</code>.</p>
 <p>Using this file provider requires the <code>APOLLO_KEY</code> environment variable to be set.</p>
 <pre><code class="language-yaml">- name: canned_ops.json
   env_var: CANNED_OPS_FILE
@@ -5883,11 +5886,23 @@ one JSON request body (with <code>query</code> and <code>variables</code> keys) 
   top_n: 10
   skip_mutations: true
   time_range: 7d
+  seed: 42
 </code></pre>
 <details>
 <summary>Fields</summary>
 <h3 id="graph_ref-required"><a class="header" href="#graph_ref-required"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch operations for.</p>
+<h3 id="launch_id"><a class="header" href="#launch_id"><code>launch_id</code></a></h3>
+<p>The launch ID to fetch the supergraph SDL for.</p>
+<p>If unset, the latest supergraph SDL will be fetched and its launch ID logged at info level.</p>
+<p>Operation data is generated and validated against this schema. Set this so that a fixed <code>seed</code>
+produces the same output across runs.</p>
+<h3 id="seed"><a class="header" href="#seed"><code>seed</code></a></h3>
+<p>The seed for the random number generator used to generate data for each operation.</p>
+<p>This covers both the variable values and any input object fields filled in within the operation
+itself. The same seed, operations and supergraph schema (set <code>launch_id</code> to fix the schema) always
+produce the same output.</p>
+<p>If unset, a random seed is chosen.</p>
 <h3 id="skip_mutations"><a class="header" href="#skip_mutations"><code>skip_mutations</code></a></h3>
 <p>Whether to exclude mutations from the fetched operations.</p>
 <p>Defaults to false if unset.</p>
@@ -5904,6 +5919,7 @@ one JSON request body (with <code>query</code> and <code>variables</code> keys) 
 <p>A set of canned GraphQL requests built from specific operations for a graph ref, fetched from the
 GraphOS API by operation ID. The environment variable will be set to the path of a file containing
 one JSON request body (with <code>query</code> and <code>variables</code> keys) per line.</p>
+<p>For fully reproducible output across runs, set both <code>seed</code> and <code>launch_id</code>.</p>
 <p>Using this file provider requires the <code>APOLLO_KEY</code> environment variable to be set.</p>
 <pre><code class="language-yaml">- name: canned_ops.json
   env_var: CANNED_OPS_FILE
@@ -5915,6 +5931,7 @@ one JSON request body (with <code>query</code> and <code>variables</code> keys) 
       5b1f8a2a1bd4be697559013a23fcbcb9186afe77
       3f56aa92aad650bbfc7ba481cbe029aba2f6c5f4
       50b77d7351052abd84dcd2c2ccb63eff2fa2f94c
+  seed: 42
 </code></pre>
 <details>
 <summary>Fields</summary>
@@ -5933,6 +5950,17 @@ fetch, one per line.</p>
 <li><a href="#templated-file">Templated file</a></li>
 </ul>
 </details>
+<h3 id="launch_id-1"><a class="header" href="#launch_id-1"><code>launch_id</code></a></h3>
+<p>The launch ID to fetch the supergraph SDL for.</p>
+<p>If unset, the latest supergraph SDL will be fetched and its launch ID logged at info level.</p>
+<p>Operation data is generated and validated against this schema. Set this so that a fixed <code>seed</code>
+produces the same output across runs.</p>
+<h3 id="seed-1"><a class="header" href="#seed-1"><code>seed</code></a></h3>
+<p>The seed for the random number generator used to generate data for each operation.</p>
+<p>This covers both the variable values and any input object fields filled in within the operation
+itself. The same seed, operations and supergraph schema (set <code>launch_id</code> to fix the schema) always
+produce the same output.</p>
+<p>If unset, a random seed is chosen.</p>
 </details>
 <h2 id="graphos-supergraph-router-url-overrides"><a class="header" href="#graphos-supergraph-router-url-overrides">GraphOS supergraph Router URL overrides</a></h2>
 <p><code>kind: graphos_subgraph_router_url_overrides</code></p>
@@ -5958,7 +5986,7 @@ graphs.</p>
 <summary>Fields</summary>
 <h3 id="graph_ref-required-2"><a class="header" href="#graph_ref-required-2"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraphs for.</p>
-<h3 id="launch_id"><a class="header" href="#launch_id"><code>launch_id</code></a></h3>
+<h3 id="launch_id-2"><a class="header" href="#launch_id-2"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the subgraphs from.</p>
 <p>If unset, the subgraphs from the latest launch will be used.</p>
 <h3 id="url_format"><a class="header" href="#url_format"><code>url_format</code></a></h3>
@@ -6014,7 +6042,7 @@ It will be the last item in the launch page’s URL.</p>
 <summary>Fields</summary>
 <h3 id="graph_ref-required-3"><a class="header" href="#graph_ref-required-3"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraph SDL files for.</p>
-<h3 id="launch_id-1"><a class="header" href="#launch_id-1"><code>launch_id</code></a></h3>
+<h3 id="launch_id-3"><a class="header" href="#launch_id-3"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the subgraph SDL files for.</p>
 <p>If unset, the latest subgraph SDL files will be fetched.</p>
 </details>
@@ -6036,7 +6064,7 @@ It will be the last item in the launch page’s URL.</p>
 <summary>Fields</summary>
 <h3 id="graph_ref-required-4"><a class="header" href="#graph_ref-required-4"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraph names for.</p>
-<h3 id="launch_id-2"><a class="header" href="#launch_id-2"><code>launch_id</code></a></h3>
+<h3 id="launch_id-4"><a class="header" href="#launch_id-4"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the subgraph names for.</p>
 <p>If unset, the latest subgraph names will be fetched.</p>
 </details>
@@ -6060,7 +6088,7 @@ are routed to mock servers running as part of your test.</p>
 <summary>Fields</summary>
 <h3 id="graph_ref-required-5"><a class="header" href="#graph_ref-required-5"><code>graph_ref</code> (required)</a></h3>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the supergraph SDL for.</p>
-<h3 id="launch_id-3"><a class="header" href="#launch_id-3"><code>launch_id</code></a></h3>
+<h3 id="launch_id-5"><a class="header" href="#launch_id-5"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the supergraph SDL for.</p>
 <p>If unset, the latest supergraph SDL will be fetched.</p>
 <h3 id="with_connector_overrides"><a class="header" href="#with_connector_overrides"><code>with_connector_overrides</code></a></h3>
