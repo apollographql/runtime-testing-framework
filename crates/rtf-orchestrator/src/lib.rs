@@ -9,6 +9,7 @@ use tokio::net::TcpListener;
 use tracing::info;
 use tracing_subscriber::{EnvFilter, Registry, reload::Handle};
 
+pub mod api;
 pub mod config;
 pub mod context;
 pub mod db;

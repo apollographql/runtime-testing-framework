@@ -16,18 +16,18 @@ const DEFAULT_LIMIT: i64 = 20;
 
 #[derive(Debug, serde::Deserialize)]
 pub struct TestPlansParams {
-    offset: Option<i64>,
+    offset: Option<u16>,
 }
 
 pub async fn handler<C: Client>(
     OrchestratorClient(client): OrchestratorClient<C>,
     Query(params): Query<TestPlansParams>,
 ) -> Response {
-    let offset = params.offset.unwrap_or(0).max(0);
+    let offset = params.offset.unwrap_or(0);
 
     let list_params = KnownTestPlanListParams {
         name: None,
-        limit: Some(DEFAULT_LIMIT),
+        limit: Some(DEFAULT_LIMIT as u16),
         offset: Some(offset),
     };
     let (list, whoami) = tokio::join!(client.list_known_test_plans(&list_params), client.whoami());
@@ -39,7 +39,7 @@ pub async fn handler<C: Client>(
 
     to_response(render_body(
         StatusCode::OK,
-        test_plans_template(list, &whoami, DEFAULT_LIMIT, offset),
+        test_plans_template(list, &whoami, DEFAULT_LIMIT, offset.into()),
     ))
 }
 

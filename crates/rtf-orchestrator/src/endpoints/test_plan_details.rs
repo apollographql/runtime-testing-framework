@@ -1,11 +1,12 @@
 //! Summary details for a registered test plan: the variables a run can be triggered with, the
 //! services each execution deploys, and how previous runs have gone.
 //!
-//! See the comment on `build_details_without_history` for more information around caching
-//! behaviour.
+//! Data pulled from GitHub is cached (see [test_plan_details_from_github]) while DB data is
+//! pulled every time as it changes more frequently and the queries against our own DB are cheap.
 use crate::{
     Error, Result,
-    config::{Config, DEFAULT_POOL},
+    api::test_plan::{effective_test_plan_pool, test_plan_details_from_github},
+    config::Config,
     conn,
     db::KnownTestPlan,
 };
@@ -13,17 +14,9 @@ use axum::{
     Json,
     extract::{Path, Query},
 };
-use cached::cached;
 use chrono::Utc;
 use rtf_config::context::ResolutionContext;
-use rtf_integrations::github::Client as _;
-use rtf_orchestrator_shared::{
-    test_plan::OrchestratorTestPlan,
-    test_plan_details::{
-        EnvironmentSummary, MatrixSummary, TestPlanDetails, TestPlanDetailsParams, TestPlanSource,
-        TestPlanVariable,
-    },
-};
+use rtf_orchestrator_shared::test_plan_details::{TestPlanDetails, TestPlanDetailsParams};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -49,81 +42,15 @@ async fn build_details(
     ctx: impl ResolutionContext,
     conn: &mut PgConnection,
 ) -> Result<TestPlanDetails> {
-    // Resolving the ref up front pins every file we go on to read to a single commit, rather than
-    // racing a branch that could move mid-request.
-    let git_ref = params.git_ref.clone();
-    let sha = ctx
-        .github_client()
-        .expect("to have a github client")
-        .commit_sha(known.org(), known.repo(), git_ref.as_deref())
-        .await?;
+    let mut details = test_plan_details_from_github(known, params.git_ref.clone(), ctx).await?;
 
-    let mut details = build_details_without_history(known, git_ref, sha, ctx).await?;
-
-    details.pool = known
-        .pinned_workload_pool()
-        .unwrap_or_else(|| DEFAULT_POOL.clone())
-        .to_string();
+    details.pool = effective_test_plan_pool(known).to_string();
     details.history = known
         .test_plan_history(params.history_window(Utc::now()), conn)
         .await?;
     details.registered_variables = known.all_variables(conn).await?;
 
     Ok(details)
-}
-
-// We cache the details data pulled from GitHub based on the SHA the test plan was pulled from and
-// the Test Plan UUID. DB data is pulled every time as it changes more frequently and the queries
-// against our own DB are cheap. The max size here is effectively arbitrary but in place to avoid
-// unbounded growth of the cache if we end up registering a large number of test plans.
-#[cached(
-    max_size = 50,
-    key = "String",
-    convert = r#"{ format!("{}-{sha}", known.uuid()) }"#
-)]
-async fn build_details_without_history(
-    known: &KnownTestPlan,
-    git_ref: Option<String>,
-    sha: String,
-    mut ctx: impl ResolutionContext,
-) -> Result<TestPlanDetails> {
-    let (org, repo, path) = (known.org(), known.repo(), known.path());
-    let (test_plan, sources) = OrchestratorTestPlan::try_load_and_resolve_from_github(
-        org,
-        repo,
-        path,
-        Some(sha.clone()),
-        &ctx,
-    )
-    .await?;
-
-    ctx.set_sources(sources);
-
-    let config_file_url = format!(
-        "https://github.com/{org}/{repo}/blob/{}/{path}",
-        git_ref.as_deref().unwrap_or("HEAD")
-    );
-
-    Ok(TestPlanDetails {
-        uuid: known.uuid(),
-        name: known.name().to_string(),
-        description: known.description(),
-        source: TestPlanSource {
-            org: org.to_string(),
-            repo: repo.to_string(),
-            path: path.to_string(),
-            git_ref,
-            sha,
-        },
-        variables: TestPlanVariable::from_test_plan(&test_plan),
-        matrix: MatrixSummary::new(&test_plan.matrix),
-        environment: EnvironmentSummary::try_from_test_plan(&test_plan, &config_file_url, &ctx)
-            .await?,
-        // set from DB state in build_details
-        pool: Default::default(),
-        history: Default::default(),
-        registered_variables: Default::default(),
-    })
 }
 
 #[cfg(test)]

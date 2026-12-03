@@ -28,7 +28,7 @@ const DEFAULT_LIMIT: i64 = 20;
 /// is also the ref that details are resolved for, and must be carried through to the trigger form.
 #[derive(Debug, Default, Deserialize)]
 pub struct TestPlanDetailParams {
-    offset: Option<i64>,
+    offset: Option<u16>,
     #[serde(default, rename = "trigger_ref")]
     trigger_git_ref: Option<String>,
     #[serde(default)]
@@ -84,9 +84,9 @@ pub async fn handler<C: Client>(
     Path(uuid): Path<Uuid>,
     Query(params): Query<TestPlanDetailParams>,
 ) -> Response {
-    let offset = params.offset.unwrap_or(0).max(0);
+    let offset = params.offset.unwrap_or(0);
     let runs_params = KnownTestPlanRunsParams {
-        limit: Some(DEFAULT_LIMIT),
+        limit: Some(DEFAULT_LIMIT as u16),
         offset: Some(offset),
         ..Default::default()
     };
@@ -122,7 +122,7 @@ pub async fn handler<C: Client>(
             },
             TestPlanDetailPage {
                 limit: DEFAULT_LIMIT,
-                offset,
+                offset: offset.into(),
                 trigger_git_ref: params.trigger_git_ref.unwrap_or_default(),
                 trigger_variables: params.trigger_variables.unwrap_or_default(),
                 trigger_error: params.trigger_error,
