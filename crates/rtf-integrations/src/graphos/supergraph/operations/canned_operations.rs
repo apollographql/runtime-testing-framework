@@ -24,14 +24,14 @@ use apollo_compiler::{
 use futures::future::try_join_all;
 use graphql_client::GraphQLQuery;
 use rand::{
-    RngExt,
+    RngExt, SeedableRng,
     distr::{Alphanumeric, SampleString},
-    rngs::ThreadRng,
+    rngs::ChaCha8Rng,
     seq::IndexedRandom,
 };
 use serde_json::{Value, json};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fs,
     path::Path,
 };
@@ -63,6 +63,7 @@ const INACCESSIBLE: &str = "inaccessible";
 pub async fn canned_ops_for_ids(
     details: &SupergraphDetails,
     op_ids: Vec<String>,
+    seed: Option<u64>,
     client: &impl platform_query::Client,
 ) -> graphos::Result<Vec<CannedOperation>> {
     let schema = schema_with_defer_and_stream(&details.supergraph_sdl);
@@ -77,7 +78,7 @@ pub async fn canned_ops_for_ids(
         })?;
 
     info!("generating canned operations");
-    let mut rng = rand::rng();
+    let mut rng = generate_rng(seed);
 
     Ok(signatures
         .into_iter()
@@ -100,6 +101,7 @@ pub async fn top_studio_canned_ops(
     n: usize,
     skip_mutations: bool,
     from_seconds: i64,
+    seed: Option<u64>,
     client: &impl platform_query::Client,
 ) -> graphos::Result<Vec<CannedOperation>> {
     let fetch_error = |cause| {
@@ -127,7 +129,7 @@ pub async fn top_studio_canned_ops(
         .map_err(fetch_error)?;
 
     info!("generating canned operations");
-    let mut rng = rand::rng();
+    let mut rng = generate_rng(seed);
 
     Ok(signatures
         .into_iter()
@@ -465,7 +467,7 @@ impl CannedOperation {
     fn try_new(
         sig: Signature,
         schema: &Valid<Schema>,
-        rng: &mut ThreadRng,
+        rng: &mut ChaCha8Rng,
     ) -> graphos::Result<Self> {
         debug!("  parsing {}...", sig.id);
         let doc = sig.parse_and_fix(schema, rng)?;
@@ -548,7 +550,7 @@ impl FieldSpec {
     }
 
     /// Serialize this spec as a serde-json [Value].
-    fn as_json(&self, rng: &mut ThreadRng) -> Value {
+    fn as_json(&self, rng: &mut ChaCha8Rng) -> Value {
         match self {
             Self::Scalar(t) => t.as_json(rng),
             Self::List(t) => json!(
@@ -562,7 +564,7 @@ impl FieldSpec {
     }
 
     /// Serialize this spec as a apollo_compiler [ast::Value].
-    fn as_ast_val(&self, rng: &mut ThreadRng) -> ast::Value {
+    fn as_ast_val(&self, rng: &mut ChaCha8Rng) -> ast::Value {
         match self {
             Self::Scalar(t) => t.as_ast_val(rng),
             Self::List(t) => ast::Value::List(
@@ -587,7 +589,7 @@ enum TypeSpec {
     Bool,
     Id,
     Enum(Vec<String>),
-    Object(HashMap<String, FieldSpec>),
+    Object(BTreeMap<String, FieldSpec>),
 }
 
 impl TypeSpec {
@@ -625,25 +627,25 @@ impl TypeSpec {
                     .collect(),
             ),
 
-            ExtendedType::InputObject(obj) => {
-                let mut fields = HashMap::with_capacity(obj.fields.len());
-                for (name, ivd) in obj.fields.iter() {
-                    if ivd.directives.has(INACCESSIBLE) {
-                        continue;
-                    }
-                    let field = try_field(named_ty, &ivd.ty, depth, schema);
-                    fields.insert(name.as_str().to_string(), field);
-                }
-
-                Self::Object(fields)
-            }
+            ExtendedType::InputObject(obj) => Self::Object(
+                obj.fields
+                    .iter()
+                    .filter(|(_, ivd)| !ivd.directives.has(INACCESSIBLE))
+                    .map(|(name, ivd)| {
+                        (
+                            name.as_str().to_string(),
+                            try_field(named_ty, &ivd.ty, depth, schema),
+                        )
+                    })
+                    .collect(),
+            ),
 
             t => panic!("unhandled ty: {t}"),
         }
     }
 
     /// Serialize this spec as a serde-json [Value].
-    fn as_json(&self, rng: &mut ThreadRng) -> Value {
+    fn as_json(&self, rng: &mut ChaCha8Rng) -> Value {
         match self {
             Self::String => json!(Alphanumeric.sample_string(rng, RAND_STR_LEN)),
             Self::Int => json!(rng.random_range(0..RAND_MAX_INT)),
@@ -651,19 +653,16 @@ impl TypeSpec {
             Self::Bool => json!(rng.random_bool(0.5)),
             Self::Id => json!(Alphanumeric.sample_string(rng, RAND_ID_LEN)),
             Self::Enum(variants) => json!(variants.choose(rng).expect("non-empty enum variants")),
-            Self::Object(map) => {
-                let obj: HashMap<String, Value> = map
-                    .iter()
+            Self::Object(map) => Value::Object(
+                map.iter()
                     .map(|(k, t)| (k.to_string(), t.as_json(rng)))
-                    .collect();
-
-                json!(obj)
-            }
+                    .collect(),
+            ),
         }
     }
 
     /// Serialize this spec as a apollo_compiler [ast::Value].
-    fn as_ast_val(&self, rng: &mut ThreadRng) -> ast::Value {
+    fn as_ast_val(&self, rng: &mut ChaCha8Rng) -> ast::Value {
         match self {
             Self::String => ast::Value::from(Alphanumeric.sample_string(rng, RAND_STR_LEN)),
             Self::Int => ast::Value::from(rng.random_range(0..RAND_MAX_INT) as i32),
@@ -759,7 +758,7 @@ impl Signature {
     pub fn parse_and_fix(
         &self,
         schema: &Valid<Schema>,
-        rng: &mut ThreadRng,
+        rng: &mut ChaCha8Rng,
     ) -> graphos::Result<Valid<ExecutableDocument>> {
         let mut doc = match ExecutableDocument::parse(schema, &self.sig, &self.id) {
             Ok(doc) => doc,
@@ -890,7 +889,7 @@ fn relabel_defer_directives(directives: &mut DirectiveList, suffix: &mut usize) 
 fn fix_missing_input_fields(
     doc: &mut ExecutableDocument,
     schema: &Valid<Schema>,
-    rng: &mut ThreadRng,
+    rng: &mut ChaCha8Rng,
 ) {
     for fragment in doc.fragments.values_mut() {
         let frag = fragment.make_mut();
@@ -1077,7 +1076,7 @@ fn add_missing_aliases(
 fn fill_missing_input_fields(
     selset: &mut SelectionSet,
     schema: &Valid<Schema>,
-    rng: &mut ThreadRng,
+    rng: &mut ChaCha8Rng,
 ) {
     for sel in selset.selections.iter_mut() {
         match sel {
@@ -1107,6 +1106,15 @@ fn fill_missing_input_fields(
             }
         }
     }
+}
+
+fn generate_rng(seed: Option<u64>) -> ChaCha8Rng {
+    let seed: u64 = match seed {
+        Some(seed) => seed,
+        None => rand::random(),
+    };
+
+    ChaCha8Rng::seed_from_u64(seed)
 }
 
 #[cfg(test)]
@@ -1153,7 +1161,7 @@ mod tests {
             "selset argument object should start empty"
         );
 
-        fill_missing_input_fields(&mut selset, &schema, &mut ThreadRng::default());
+        fill_missing_input_fields(&mut selset, &schema, &mut ChaCha8Rng::seed_from_u64(1));
 
         assert!(
             !&selset.selections[0]
@@ -1401,7 +1409,7 @@ mod tests {
         let res = doc.clone().validate(&schema);
         assert!(res.is_err(), "doc should have been invalid");
 
-        let mut rng = rand::rng();
+        let mut rng = ChaCha8Rng::seed_from_u64(1);
         fix_missing_input_fields(&mut doc, &schema, &mut rng);
 
         let res = doc.validate(&schema);
@@ -1467,9 +1475,52 @@ mod tests {
             sig: contents.to_string(),
         };
 
-        let mut rng = rand::rng();
+        let mut rng = ChaCha8Rng::seed_from_u64(1);
         let res = sig.parse_and_fix(&schema, &mut rng);
 
         assert!(res.is_ok(), "{res:?}");
+    }
+
+    const OBJ_SDL: &str = r#"
+        type Query {
+            f(input: Big): Int
+            g(big: Big, inner: Inner, a: Int, b: String, c: Boolean, d: Float): Int
+        }
+        input Inner { a: Int b: String c: Boolean d: Float }
+        input Big {
+            f01: Int f02: Int f03: Int f04: Int f05: Int f06: Int
+            f07: String f08: String f09: Boolean f10: Float
+            nested: Inner
+        }
+    "#;
+
+    // Covers both generated variables and input objects filled in within the query text.
+    const OBJ_SIG: &str = r#"
+        query Q($big: Big, $inner: Inner, $a: Int, $b: String, $c: Boolean, $d: Float) {
+            f(input: {})
+            g(big: $big, inner: $inner, a: $a, b: $b, c: $c, d: $d)
+        }
+    "#;
+
+    fn canned_op(seed: u64) -> CannedOperation {
+        let schema = Schema::parse_and_validate(OBJ_SDL, "obj.graphql").unwrap();
+        let sig = Signature {
+            id: "op".to_string(),
+            sig: OBJ_SIG.to_string(),
+        };
+
+        CannedOperation::try_new(sig, &schema, &mut ChaCha8Rng::seed_from_u64(seed)).unwrap()
+    }
+
+    #[test]
+    fn canned_operation_try_new_same_seed_is_deterministic() {
+        // Prove this holds across multiple iterations
+        for _ in 0..20 {
+            let a = canned_op(1);
+            let b = canned_op(1);
+
+            assert_eq!(a.to_json_string().unwrap(), b.to_json_string().unwrap());
+            assert_eq!(a.pretty_query, b.pretty_query);
+        }
     }
 }

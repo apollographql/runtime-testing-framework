@@ -402,6 +402,10 @@ A set of canned GraphQL requests built from the most frequently used operations 
 reported by the GraphOS API. The environment variable will be set to the path of a file containing
 one JSON request body (with `query` and `variables` keys) per line.
 
+The operations this provider selects can change between runs, because they are the top N operations
+reported by Studio. For fully reproducible output, use the `graphos_canned_ops_by_id` provider with
+a fixed `seed` and `launch_id`.
+
 Using this file provider requires the `APOLLO_KEY` environment variable to be set.
 
 ```yaml
@@ -412,6 +416,7 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
   top_n: 10
   skip_mutations: true
   time_range: 7d
+  seed: 42
 ```
 
 <details>
@@ -420,6 +425,25 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
 ### `graph_ref` (required)
 
 The graph ref (`graph_id@variant`) to fetch operations for.
+
+### `launch_id`
+
+The launch ID to fetch the supergraph SDL for.
+
+If unset, the latest supergraph SDL will be fetched and its launch ID logged at info level.
+
+Operation data is generated and validated against this schema. Set this so that a fixed `seed`
+produces the same output across runs.
+
+### `seed`
+
+The seed for the random number generator used to generate data for each operation.
+
+This covers both the variable values and any input object fields filled in within the operation
+itself. The same seed, operations and supergraph schema (set `launch_id` to fix the schema) always
+produce the same output.
+
+If unset, a random seed is chosen.
 
 ### `skip_mutations`
 
@@ -451,6 +475,8 @@ A set of canned GraphQL requests built from specific operations for a graph ref,
 GraphOS API by operation ID. The environment variable will be set to the path of a file containing
 one JSON request body (with `query` and `variables` keys) per line.
 
+For fully reproducible output across runs, set both `seed` and `launch_id`.
+
 Using this file provider requires the `APOLLO_KEY` environment variable to be set.
 
 ```yaml
@@ -464,6 +490,7 @@ Using this file provider requires the `APOLLO_KEY` environment variable to be se
       5b1f8a2a1bd4be697559013a23fcbcb9186afe77
       3f56aa92aad650bbfc7ba481cbe029aba2f6c5f4
       50b77d7351052abd84dcd2c2ccb63eff2fa2f94c
+  seed: 42
 ```
 
 <details>
@@ -488,6 +515,25 @@ fetch, one per line.
 - [Templated file](#templated-file)
 
 </details>
+
+### `launch_id`
+
+The launch ID to fetch the supergraph SDL for.
+
+If unset, the latest supergraph SDL will be fetched and its launch ID logged at info level.
+
+Operation data is generated and validated against this schema. Set this so that a fixed `seed`
+produces the same output across runs.
+
+### `seed`
+
+The seed for the random number generator used to generate data for each operation.
+
+This covers both the variable values and any input object fields filled in within the operation
+itself. The same seed, operations and supergraph schema (set `launch_id` to fix the schema) always
+produce the same output.
+
+If unset, a random seed is chosen.
 
 </details>
 
