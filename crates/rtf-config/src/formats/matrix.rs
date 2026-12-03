@@ -129,7 +129,9 @@ impl Matrix {
             // directory names. We have to do this after fully expanding as we allow users to
             // reference any variable in their TestPlan as part of their variant_names template.
             .enumerate()
-            .map(|(i, m)| variant_name(self.variant_names.as_deref(), &m, i).map(|name| (name, m)))
+            .map(|(i, m)| {
+                execution_name(self.variant_names.as_deref(), &m, i).map(|name| (name, m))
+            })
             .collect::<Result<_>>()?;
 
         // We're not statically guaranteed that the user provided template will produce a unique
@@ -219,14 +221,14 @@ impl Matrix {
     }
 }
 
-fn variant_name(
+fn execution_name(
     template: Option<&str>,
     variables: &HashMap<String, Scalar>,
     n: usize,
 ) -> Result<String> {
     let template = match template {
         Some(s) => s,
-        None => return Ok(format!("matrix_variant_{}", n + 1)),
+        None => return Ok(format!("execution_{}", n + 1)),
     };
 
     interpolate_variables(template, variables)
@@ -421,7 +423,7 @@ mod tests {
 
     #[test_case(
         None,
-        &["matrix_variant_1", "matrix_variant_2", "matrix_variant_3", "matrix_variant_4"];
+        &["execution_1", "execution_2", "execution_3", "execution_4"];
         "no template"
     )]
     #[test_case(Some("${a}_${b}"), &["X_1", "X_2", "Y_1", "Y_2"]; "valid template")]

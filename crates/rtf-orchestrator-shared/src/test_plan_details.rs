@@ -784,7 +784,7 @@ mod tests {
         assert!(!summary.manifests_vary_by_matrix);
         assert_eq!(
             summary.resolved_for_variant,
-            Some("matrix_variant_1".to_string())
+            Some("execution_1".to_string())
         );
     }
 
