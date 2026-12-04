@@ -10,6 +10,7 @@ mod matrix;
 mod output_collection;
 mod scenario;
 mod test_plan;
+mod unknown_keys;
 
 pub use custom_provider::{CustomProviderDeclaration, CustomProviderDefinition};
 pub use environment::{
