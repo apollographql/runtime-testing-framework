@@ -23,7 +23,7 @@ pub use matrix::Matrix;
 pub use output_collection::{OutputCollection, PrometheusQuery};
 pub use scenario::{DockerCommand, DockerScenario, ScenarioConfig, ScenarioExecution};
 pub use test_plan::{
-    PrepareOnlyTestPlanConfig, RawTestPlanConfig, Sources, TestPlan, TestPlanConfig,
+    LoadedTestPlan, PrepareOnlyTestPlanConfig, RawTestPlanConfig, Sources, TestPlan, TestPlanConfig,
 };
 
 /// Errors that can be encountered resolving config files

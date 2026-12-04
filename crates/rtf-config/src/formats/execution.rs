@@ -3,10 +3,11 @@ use crate::{
     run::{RunEnvironment, RunScenario, ValidateEnvironment, ValidateScenario},
 };
 use serde::{Serialize, de::DeserializeOwned};
+use std::fmt::Debug;
 
-pub trait Prepare: Clone {
-    type Scenario: ValidateScenario + DeserializeOwned + Serialize;
-    type Environment: ValidateEnvironment + DeserializeOwned + Serialize;
+pub trait Prepare: Clone + Debug {
+    type Scenario: ValidateScenario + DeserializeOwned + Serialize + Debug;
+    type Environment: ValidateEnvironment + DeserializeOwned + Serialize + Debug;
 }
 
 pub trait Run: Prepare

@@ -9,7 +9,6 @@ use yaml_serde::Value;
 /// original, which catches keys dropped under `#[serde(flatten)]` and `#[serde(untagged)]`.
 /// Because of this, aliased keys are reported as unknown, as are fields with
 /// `skip_serializing_if` that the user explicitly sets to the skipped value.
-#[allow(dead_code)] // TODO: remove once the test plan loader calls this
 pub(crate) fn from_str_with_unknown_keys<T>(content: &str) -> Result<(T, Vec<String>)>
 where
     T: DeserializeOwned + Serialize,

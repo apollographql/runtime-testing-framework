@@ -8,7 +8,7 @@ use anyhow::{Context as _, anyhow, bail};
 use rtf_config::{
     Prepare, SourceDir, checks,
     context::{Context, PathKind, ResolutionContext},
-    formats::{self, Sources, TestPlan},
+    formats::{self, LoadedTestPlan, Sources, TestPlan},
     templating,
 };
 use serde::Deserialize;
@@ -84,7 +84,15 @@ pub async fn load_and_resolve_test_plan_from_local<E: Prepare>(
     ctx: &impl ResolutionContext,
 ) -> anyhow::Result<(TestPlan<E>, Sources)> {
     match TestPlan::<E>::try_load_and_resolve_from_path(path, ctx).await {
-        Ok(result) => Ok(result),
+        Ok(result) => {
+            let LoadedTestPlan {
+                test_plan,
+                sources,
+                unknown_keys: _,
+            } = result;
+
+            Ok((test_plan, sources))
+        }
         Err(e) => match e {
             formats::Error::Io(e) => bail!("Unable to load test plan from {path}: {e}"),
             formats::Error::Yaml(e) => bail!("Unable to parse test plan yaml: {e}"),
@@ -107,7 +115,15 @@ pub async fn load_and_resolve_test_plan_from_github<E: Prepare>(
     ))?;
 
     match TestPlan::<E>::try_load_and_resolve_from_github(org, repo, path, git_ref, ctx).await {
-        Ok(result) => Ok(result),
+        Ok(result) => {
+            let LoadedTestPlan {
+                test_plan,
+                sources,
+                unknown_keys: _,
+            } = result;
+
+            Ok((test_plan, sources))
+        }
         Err(e) => bail!("Unable to load and resolve test plan from GitHub: {e}"),
     }
 }

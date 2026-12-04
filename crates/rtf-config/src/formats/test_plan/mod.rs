@@ -3,7 +3,7 @@ use crate::{
     context::ResolutionContext,
     formats::{
         CustomProviderDeclaration, EnvironmentConfig, Generic, Matrix, Prepare, PrepareOnly,
-        Result, Run, ScenarioConfig,
+        Result, Run, ScenarioConfig, unknown_keys::from_str_with_unknown_keys,
     },
     inlining::ProviderCacheKey,
     providers::file::{SourceDir, StableSource},
@@ -128,13 +128,22 @@ impl<P: Prepare> TestPlan<P> {
     pub async fn try_load_and_resolve_from_path(
         p: impl AsRef<Path>,
         ctx: &impl ResolutionContext,
-    ) -> Result<(Self, Sources)> {
+    ) -> Result<LoadedTestPlan<P>> {
         let content = ctx.read_path_to_string(p.as_ref())?;
-        let raw: RawTestPlanConfig = yaml_serde::from_str(&content)?;
+        let (raw, unknown_keys): (RawTestPlanConfig, Vec<String>) =
+            from_str_with_unknown_keys(&content)?;
+
         let abs_path = ctx.canonicalize_path(p.as_ref())?;
         let tp_source = SourceDir::local(abs_path.parent().unwrap());
 
-        raw.try_into_test_plan(tp_source, ctx).await
+        let (test_plan, sources): (TestPlan<P>, Sources) =
+            raw.try_into_test_plan(tp_source, ctx).await?;
+
+        Ok(LoadedTestPlan {
+            test_plan,
+            sources,
+            unknown_keys,
+        })
     }
 
     pub async fn try_load_and_resolve_from_github(
@@ -143,7 +152,7 @@ impl<P: Prepare> TestPlan<P> {
         path: &str,
         git_ref: Option<String>,
         ctx: &impl ResolutionContext,
-    ) -> Result<(Self, Sources)> {
+    ) -> Result<LoadedTestPlan<P>> {
         let client = match ctx.github_client() {
             Some(client) => client,
             None => return Err(github::Error::NoClient.into()),
@@ -153,11 +162,19 @@ impl<P: Prepare> TestPlan<P> {
             .string_file_content(org, repo, path, git_ref.as_ref())
             .await?;
 
-        let raw: RawTestPlanConfig = yaml_serde::from_str(&content)?;
+        let (raw, unknown_keys): (RawTestPlanConfig, Vec<String>) =
+            from_str_with_unknown_keys(&content)?;
         let tp_source =
             SourceDir::github(org, repo, PathBuf::from(path).parent().unwrap(), git_ref);
 
-        raw.try_into_test_plan(tp_source, ctx).await
+        let (test_plan, sources): (TestPlan<P>, Sources) =
+            raw.try_into_test_plan(tp_source, ctx).await?;
+
+        Ok(LoadedTestPlan {
+            test_plan,
+            sources,
+            unknown_keys,
+        })
     }
 
     /// Create an empty [TestPlanConfig] for tests
@@ -298,6 +315,13 @@ impl<P: Prepare> Check for TestPlan<P> {
 
         errs.into_result(())
     }
+}
+
+#[derive(Debug)]
+pub struct LoadedTestPlan<P: Prepare> {
+    pub test_plan: TestPlan<P>,
+    pub sources: Sources,
+    pub unknown_keys: Vec<String>,
 }
 
 #[cfg(test)]
@@ -664,9 +688,17 @@ mod tests {
             TestPlanConfig::try_load_and_resolve_from_path(test_plan_file.to_path_buf(), &ctx)
                 .await;
 
-        assert!(res.is_ok(), "expected TestPlanConfig, got {res:?}");
+        assert!(res.is_ok(), "expected LoadedTestPlan, got {res:?}");
 
-        let (_, sources) = res.unwrap();
+        let LoadedTestPlan {
+            test_plan: _,
+            sources,
+            unknown_keys,
+        } = res.unwrap();
+        assert!(
+            unknown_keys.is_empty(),
+            "expected no unknown keys, got {unknown_keys:?}"
+        );
 
         assert_eq!(sources.custom_providers().test_plan.len(), 1);
         assert!(
@@ -1222,10 +1254,18 @@ mod tests {
         let res = TestPlanConfig::try_load_and_resolve_from_path(tp_file.to_path_buf(), &ctx).await;
         assert!(res.is_ok(), "expected TestPlanConfig, got {res:?}");
 
-        let (test_plan, sources) = res.unwrap();
+        let LoadedTestPlan {
+            test_plan,
+            sources,
+            unknown_keys,
+        } = res.unwrap();
         assert_eq!(
             sources, expected_sources,
             "test that sources are set correctly"
+        );
+        assert!(
+            unknown_keys.is_empty(),
+            "expected no unknown keys, got {unknown_keys:?}"
         );
 
         let res = test_plan.required_variables();
@@ -1310,7 +1350,15 @@ mod tests {
         let res = TestPlanConfig::try_load_and_resolve_from_path(tp_file.to_path_buf(), &ctx).await;
         assert!(res.is_ok(), "expected TestPlanConfig, got {res:?}");
 
-        let (test_plan, _sources) = res.unwrap();
+        let LoadedTestPlan {
+            test_plan,
+            sources: _,
+            unknown_keys,
+        } = res.unwrap();
+        assert!(
+            unknown_keys.is_empty(),
+            "expected no unknown keys, got {unknown_keys:?}"
+        );
         let scenario_name = &test_plan.scenario.name;
         assert_eq!(
             scenario_name, &expected_scenario_name,

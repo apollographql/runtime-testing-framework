@@ -15,7 +15,7 @@ use axum::{
 };
 use cached::cached;
 use chrono::Utc;
-use rtf_config::context::ResolutionContext;
+use rtf_config::{context::ResolutionContext, formats::LoadedTestPlan};
 use rtf_integrations::github::Client as _;
 use rtf_orchestrator_shared::{
     test_plan::OrchestratorTestPlan,
@@ -88,7 +88,11 @@ async fn build_details_without_history(
     mut ctx: impl ResolutionContext,
 ) -> Result<TestPlanDetails> {
     let (org, repo, path) = (known.org(), known.repo(), known.path());
-    let (test_plan, sources) = OrchestratorTestPlan::try_load_and_resolve_from_github(
+    let LoadedTestPlan {
+        test_plan,
+        sources,
+        unknown_keys: _,
+    } = OrchestratorTestPlan::try_load_and_resolve_from_github(
         org,
         repo,
         path,
