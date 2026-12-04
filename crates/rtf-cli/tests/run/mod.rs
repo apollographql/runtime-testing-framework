@@ -1,4 +1,7 @@
-use crate::common::{is_valid_test_plan, prepare_rtf_run, prepare_rtf_run_with_vars_file};
+use crate::common::{
+    assert_warns_on_unknown_keys, is_valid_test_plan, prepare_rtf_run,
+    prepare_rtf_run_with_vars_file,
+};
 use assert_cmd::cargo::cargo_bin_cmd;
 use assert_fs::prelude::*;
 use predicates::{boolean::PredicateBooleanExt, str::contains};
@@ -417,4 +420,20 @@ fn check_errors_in_a_later_execution_fail_before_any_variant_executes() {
         .failure()
         .stderr(contains("(execution_2.scenario.SUPERGRAPH)"))
         .stdout(contains("variant has executed").not());
+}
+
+#[test]
+fn warns_on_unknown_keys() {
+    let mut cmd = prepare_rtf_run("resources/test-plans/valid/unknown-keys");
+    let output = cmd.assert().success();
+
+    assert_warns_on_unknown_keys(
+        output.get_output(),
+        &[
+            "custom_provider",
+            "scenario.from.git_ref",
+            "scenario.override",
+            "environment.relative_path",
+        ],
+    );
 }

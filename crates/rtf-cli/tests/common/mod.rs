@@ -7,8 +7,11 @@ use assert_fs::{
 use std::{
     ops::{Deref, DerefMut},
     path::PathBuf,
+    process::Output,
 };
 use walkdir::WalkDir;
+
+const UNKNOWN_KEY_WARNING: &str = "Unknown or deprecated key";
 
 /// [TempDir] removes the temp directory it creates on drop so we need to bundle it with the
 /// [Command] we want to execute in order to keep things in place for the duration of the test.
@@ -179,4 +182,35 @@ pub fn prepare_rtf_run_with_vars_file(dir: &str, vars_content: &str) -> CmdWithT
         .arg("-vv");
 
     CmdWithTmpDir { cmd, tmp }
+}
+
+/// Assert that a warning naming the test plan file is logged for each of `expected`, and for no
+/// other key.
+pub fn assert_warns_on_unknown_keys(output: &Output, expected: &[&str]) {
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let warnings: Vec<&str> = stderr
+        .lines()
+        .filter(|l| l.contains(UNKNOWN_KEY_WARNING))
+        .collect();
+
+    assert_eq!(
+        warnings.len(),
+        expected.len(),
+        "expected one warning per unknown key, got:\n{stderr}"
+    );
+
+    // Check the log level explicitly
+    assert!(
+        warnings.iter().all(|w| w.contains("WARN")),
+        "expected unknown keys to be logged at warn level, got:\n{stderr}"
+    );
+
+    for key in expected {
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains(&format!("\"{key}\"")) && w.contains("test-plan.yaml")),
+            "missing warning for {key}, got:\n{stderr}"
+        );
+    }
 }

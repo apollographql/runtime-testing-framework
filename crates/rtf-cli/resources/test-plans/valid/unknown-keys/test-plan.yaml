@@ -1,0 +1,25 @@
+name: unknown-keys
+description: |
+  Contains unknown keys at several levels of the test plan. Only keys in this file are reported;
+  the typos in nested/scenario.yaml and environment overrides are out of scope.
+
+variables:
+  message: "hello, world!"
+
+custom_provider: []
+
+scenario:
+  from:
+    kind: local
+    relative_path: nested/scenario.yaml
+    git_ref: main
+  override:
+    name: scenario-overridden
+
+environment:
+  from:
+    kind: local
+    relative_path: environment.yaml
+  relative_path: environment.yaml
+  overrides:
+    descriptions: typo inside overrides

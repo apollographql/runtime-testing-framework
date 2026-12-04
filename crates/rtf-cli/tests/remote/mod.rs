@@ -1,4 +1,4 @@
-use crate::common::{prepare_for_test, prepare_rtf_remote_prepare};
+use crate::common::{assert_warns_on_unknown_keys, prepare_for_test, prepare_rtf_remote_prepare};
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::str::contains;
 
@@ -176,4 +176,20 @@ fn rep_prepare_is_successful_and_shows_warning() {
     cmd.assert().success().stderr(contains(
         "`rtf rep` is deprecated and will be removed in a future release; use `rtf remote` instead",
     ));
+}
+
+#[test]
+fn remote_prepare_warns_on_unknown_keys() {
+    let mut cmd = prepare_rtf_remote_prepare("resources/test-plans/valid/unknown-keys-remote");
+    let output = cmd.assert().success();
+
+    assert_warns_on_unknown_keys(
+        output.get_output(),
+        &[
+            "custom_provider",
+            "scenario.from.git_ref",
+            "scenario.override",
+            "environment.relative_path",
+        ],
+    );
 }
