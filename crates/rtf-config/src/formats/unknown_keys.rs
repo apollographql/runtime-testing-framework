@@ -13,7 +13,6 @@ use yaml_serde::Value;
 /// `skip_deserializing` fields are ignored by `T` but not reported, because they are serialised.
 /// Under `#[serde(untagged)]`, keys are judged against whichever variant matched first, which may
 /// not be the one the user intended.
-#[allow(dead_code)] // TODO: remove once the test plan loader calls this
 pub(crate) fn from_str_with_unknown_keys<T>(content: &str) -> Result<(T, Vec<String>)>
 where
     T: DeserializeOwned + Serialize,
