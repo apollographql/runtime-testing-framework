@@ -21,12 +21,12 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 # Runtime image build
 FROM --platform=$BUILDPLATFORM rust:1.98.1-slim
 
-# https://kubernetes.io/releases/
-ENV V_KUBECTL="v1.35.2"
-# https://github.com/kubernetes/kompose/releases
-ENV V_KOMPOSE="v1.38.0"
-# https://github.com/helm/helm/releases
-ENV V_HELM="v4.3.0"
+# renovate: datasource=github-releases depName=kubernetes/kubernetes
+ENV KUBECTL_VERSION=v1.35.2
+# renovate: datasource=github-releases depName=kubernetes/kompose
+ENV KOMPOSE_VERSION=v1.38.0
+# renovate: datasource=github-releases depName=helm/helm
+ENV HELM_VERSION=v4.3.0
 
 # Install tools available via apt
 RUN apt-get update && apt-get install -y \
@@ -40,18 +40,20 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/#install-kubectl-binary-with-curl-on-linux
-RUN curl -L "https://dl.k8s.io/release/$V_KUBECTL/bin/linux/$(dpkg --print-architecture)/kubectl" -o /usr/local/bin/kubectl \
+RUN curl -L "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/$(dpkg --print-architecture)/kubectl" -o /usr/local/bin/kubectl \
     && chmod +x /usr/local/bin/kubectl
 
 # https://kompose.io/installation/#github-release
-RUN curl -L "https://github.com/kubernetes/kompose/releases/download/$V_KOMPOSE/kompose-linux-$(dpkg --print-architecture)" -o /usr/local/bin/kompose \
+RUN curl -L "https://github.com/kubernetes/kompose/releases/download/$KOMPOSE_VERSION/kompose-linux-$(dpkg --print-architecture)" -o /usr/local/bin/kompose \
     && chmod +x /usr/local/bin/kompose
 
-# https://helm.sh/docs/intro/install/#from-script
-RUN curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 \
-    && chmod 700 get_helm.sh \
-    && ./get_helm.sh --version "$V_HELM" \
-    && rm get_helm.sh
+# https://helm.sh/docs/intro/install/#from-the-binary-releases
+RUN HELM_TARBALL="helm-${HELM_VERSION}-linux-$(dpkg --print-architecture).tar.gz" \
+    && curl -fsSLO "https://get.helm.sh/${HELM_TARBALL}" \
+    && curl -fsSLO "https://get.helm.sh/${HELM_TARBALL}.sha256sum" \
+    && sha256sum -c "${HELM_TARBALL}.sha256sum" \
+    && tar -xzf "${HELM_TARBALL}" --strip-components=1 -C /usr/local/bin "linux-$(dpkg --print-architecture)/helm" \
+    && rm "${HELM_TARBALL}" "${HELM_TARBALL}.sha256sum"
 
 # Copy over Rust binaries from the build image
 COPY --from=builder /rtf-bin /usr/local/bin/rtf
