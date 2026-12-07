@@ -3,7 +3,6 @@ use crate::db::{
     status::{Status, StatusTracked, StatusUpdate},
     test_run::TestRun,
 };
-use async_graphql::SimpleObject;
 use chrono::{DateTime, Utc};
 use k8s_openapi::api::core::v1::EnvVar;
 use rtf_orchestrator_shared::{
@@ -18,27 +17,19 @@ use uuid::Uuid;
 ///
 /// Each execution represents the running of a user provided RTF scenario inside of an ephemeral
 /// namespace within the workload cluster and is associated with a single parent [TestRun].
-#[derive(Debug, Clone, PartialEq, Eq, FromRow, SimpleObject)]
-#[graphql(complex)]
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct TestExecution {
-    #[graphql(skip)]
-    pub(crate) id: i32,
-    #[graphql(skip)]
-    pub(crate) uuid: Uuid,
-    #[graphql(skip)]
-    pub(crate) test_run_id: i32,
-    #[graphql(skip)]
-    pub(crate) test_plan_index: i32,
-    pub(crate) name: String,
-    #[graphql(skip)]
-    pub(crate) token: Uuid,
-    pub(crate) exit_code: Option<i32>,
-    pub(crate) started_at: DateTime<Utc>,
-    pub(crate) completed_at: Option<DateTime<Utc>>,
-    #[graphql(skip)]
-    pub(crate) has_file_upload: bool,
-    #[graphql(skip)]
-    pub(crate) workload_cluster: Option<String>,
+    id: i32,
+    uuid: Uuid,
+    test_run_id: i32,
+    test_plan_index: i32,
+    name: String,
+    token: Uuid,
+    exit_code: Option<i32>,
+    started_at: DateTime<Utc>,
+    completed_at: Option<DateTime<Utc>>,
+    has_file_upload: bool,
+    workload_cluster: Option<String>,
 }
 
 impl Queryable for TestExecution {
@@ -66,6 +57,22 @@ impl StatusTracked for TestExecution {
 impl TestExecution {
     pub fn uuid(&self) -> Uuid {
         self.uuid
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn exit_code(&self) -> Option<i32> {
+        self.exit_code
+    }
+
+    pub fn started_at(&self) -> DateTime<Utc> {
+        self.started_at
+    }
+
+    pub fn completed_at(&self) -> Option<DateTime<Utc>> {
+        self.completed_at
     }
 
     pub fn token(&self) -> Uuid {

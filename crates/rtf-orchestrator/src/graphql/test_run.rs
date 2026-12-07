@@ -1,19 +1,86 @@
 use crate::{
     api::db_limit_and_offset,
     conn,
-    db::{self, StatusUpdate, TestExecution, TestRun},
-    graphql::loaders::{LoadError, LoadResult, Status, StatusAll, load_one},
+    db::{self, Queryable},
+    graphql::{
+        loaders::{LoadError, LoadResult, Status, StatusAll, load_one},
+        test_execution::TestExecution,
+    },
 };
 use async_graphql::{
-    ComplexObject, Context, ID, InputObject, Json, Object, Result,
+    Context, ID, InputObject, Json, Object, Result,
     connection::{Connection, CursorType, Edge},
     dataloader::Loader,
 };
 use chrono::{DateTime, Utc};
+use rtf_orchestrator_shared::status::StatusUpdate;
 use serde_json::Value;
 use uuid::Uuid;
 
-/// Keyed by `variables_id`.
+pub struct TestRun(pub db::TestRun);
+
+#[Object]
+impl TestRun {
+    async fn id(&self) -> ID {
+        self.0.uuid().into()
+    }
+
+    async fn name(&self) -> &str {
+        self.0.name()
+    }
+
+    async fn initiated_by(&self) -> Option<&str> {
+        self.0.initiated_by()
+    }
+
+    async fn started_at(&self) -> DateTime<Utc> {
+        self.0.started_at()
+    }
+
+    async fn completed_at(&self) -> Option<DateTime<Utc>> {
+        self.0.completed_at()
+    }
+
+    async fn pool(&self) -> String {
+        self.0.workload_pool().to_string()
+    }
+
+    async fn trigger_variables(&self, ctx: &Context<'_>) -> Result<Option<Json<Value>>> {
+        let Some(id) = self.0.variables_id() else {
+            return Ok(None);
+        };
+
+        Ok(load_one::<TriggerVariables, _>(ctx, id).await?.map(Json))
+    }
+
+    async fn current_status(&self, ctx: &Context<'_>) -> Result<StatusUpdate> {
+        load_one::<Status<db::TestRun>, _>(ctx, self.0.id())
+            .await?
+            .map(StatusUpdate::from)
+            .ok_or_else(|| "no status recorded for test run".into())
+    }
+
+    async fn status_history(&self, ctx: &Context<'_>) -> Result<Vec<StatusUpdate>> {
+        let history = load_one::<StatusAll<db::TestRun>, _>(ctx, self.0.id()).await?;
+
+        Ok(history
+            .unwrap_or_default()
+            .into_iter()
+            .map(StatusUpdate::from)
+            .collect())
+    }
+
+    async fn executions(&self, ctx: &Context<'_>) -> Result<Vec<TestExecution>> {
+        let executions = load_one::<RunExecutions, _>(ctx, self.0.id()).await?;
+
+        Ok(executions
+            .unwrap_or_default()
+            .into_iter()
+            .map(TestExecution)
+            .collect())
+    }
+}
+
 pub struct TriggerVariables;
 
 impl Loader<i32> for TriggerVariables {
@@ -25,57 +92,14 @@ impl Loader<i32> for TriggerVariables {
     }
 }
 
-/// Keyed by test run id.
 pub struct RunExecutions;
 
 impl Loader<i32> for RunExecutions {
-    type Value = Vec<TestExecution>;
+    type Value = Vec<db::TestExecution>;
     type Error = LoadError;
 
-    async fn load(&self, ids: &[i32]) -> LoadResult<i32, Vec<TestExecution>> {
-        Ok(TestRun::executions_by_run_id(ids, conn!()).await?)
-    }
-}
-
-#[ComplexObject]
-impl TestRun {
-    #[graphql(name = "id")]
-    async fn graphql_id(&self) -> ID {
-        self.uuid.into()
-    }
-
-    async fn pool(&self) -> &str {
-        &self.workload_pool
-    }
-
-    async fn trigger_variables(&self, ctx: &Context<'_>) -> Result<Option<Json<Value>>> {
-        let Some(id) = self.variables_id else {
-            return Ok(None);
-        };
-
-        Ok(load_one::<TriggerVariables, _>(ctx, id).await?.map(Json))
-    }
-
-    #[graphql(name = "currentStatus")]
-    async fn graphql_current_status(&self, ctx: &Context<'_>) -> Result<StatusUpdate> {
-        load_one::<Status<TestRun>, _>(ctx, self.id)
-            .await?
-            .ok_or_else(|| "no status recorded for test run".into())
-    }
-
-    /// Newest first.
-    #[graphql(name = "statusHistory")]
-    async fn graphql_status_history(&self, ctx: &Context<'_>) -> Result<Vec<StatusUpdate>> {
-        Ok(load_one::<StatusAll<TestRun>, _>(ctx, self.id)
-            .await?
-            .unwrap_or_default())
-    }
-
-    #[graphql(name = "executions")]
-    async fn graphql_executions(&self, ctx: &Context<'_>) -> Result<Vec<TestExecution>> {
-        Ok(load_one::<RunExecutions, _>(ctx, self.id)
-            .await?
-            .unwrap_or_default())
+    async fn load(&self, ids: &[i32]) -> LoadResult<i32, Vec<db::TestExecution>> {
+        Ok(db::TestRun::executions_by_run_id(ids, conn!()).await?)
     }
 }
 
@@ -104,7 +128,6 @@ impl TryFrom<TestRunFilter> for db::TestRunFilter {
     }
 }
 
-/// Test runs matching a filter, newest first, paged using offset based cursors.
 pub type TestRunConnection = Connection<usize, TestRun, TestRunConnectionFields>;
 
 pub async fn test_run_connection(
@@ -132,7 +155,7 @@ pub async fn test_run_connection(
     connection.edges.extend(
         runs.into_iter()
             .enumerate()
-            .map(|(i, run)| Edge::new(start + i, run)),
+            .map(|(i, run)| Edge::new(start + i, TestRun(run))),
     );
 
     Ok(connection)

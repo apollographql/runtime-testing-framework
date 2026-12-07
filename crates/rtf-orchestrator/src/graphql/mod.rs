@@ -3,10 +3,13 @@ use crate::db::{TestExecution, TestRun};
 use async_graphql::{EmptyMutation, EmptySubscription, SDLExportOptions, dataloader::DataLoader};
 use tokio::spawn;
 
+mod cluster_summary;
+mod event_queue;
 mod loaders;
 mod query_root;
 mod test_execution;
 mod test_plan;
+mod test_plan_details;
 mod test_run;
 mod user;
 

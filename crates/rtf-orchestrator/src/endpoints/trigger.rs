@@ -83,7 +83,7 @@ mod tests {
         let maybe_run = TestRun::get_by_uuid(&summary.id, conn!()).await.unwrap();
         let run = maybe_run.expect("test run ID did not map to a known run in the DB");
         assert_eq!(
-            run.initiated_by.as_deref(),
+            run.initiated_by(),
             Some("ci@my-project.iam.gserviceaccount.com")
         );
 
@@ -132,7 +132,7 @@ mod tests {
         let tr = TestRun::get_by_uuid(&summary.id, conn!())
             .await?
             .expect("test run should be in the DB");
-        assert_eq!(tr.initiated_by, None);
+        assert_eq!(tr.initiated_by(), None);
 
         Ok(())
     }

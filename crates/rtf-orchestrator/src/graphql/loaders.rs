@@ -1,5 +1,3 @@
-//! Shared helpers for writing DataLoaders that batch the DB lookups behind relation fields so that
-//! resolving a list runs a fixed number of queries.
 use crate::{
     conn,
     db::{self, Queryable, StatusTracked, StatusUpdate},

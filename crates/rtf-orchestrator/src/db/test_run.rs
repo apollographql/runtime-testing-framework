@@ -6,7 +6,6 @@ use crate::{
     },
     state::KnownUser,
 };
-use async_graphql::SimpleObject;
 use chrono::{DateTime, Utc};
 use rtf_orchestrator_shared::{
     payload::PreparedPayload, summary::TestRunSummary, workload_config::WorkloadConfig,
@@ -28,25 +27,18 @@ pub(crate) const UNKNOWN_INITIATOR: &str = "unknown";
 /// This is a logical construct that we use to make it easier to trigger and query the results of
 /// workloads submitted to the orchestrator. Each [TestRun] contains one or more [TestExecution]s
 /// which denote the actual tests being run.
-#[derive(Debug, Clone, PartialEq, Eq, FromRow, SimpleObject)]
-#[graphql(complex)]
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct TestRun {
-    #[graphql(skip)]
-    pub(crate) id: i32,
-    #[graphql(skip)]
-    pub(crate) uuid: Uuid,
-    pub(crate) name: String,
-    pub(crate) initiated_by: Option<String>,
-    pub(crate) started_at: DateTime<Utc>,
-    pub(crate) completed_at: Option<DateTime<Utc>>,
-    #[graphql(skip)]
-    pub(crate) variables_id: Option<i32>,
-    #[graphql(skip)]
-    pub(crate) workload_pool: String,
-    #[graphql(skip)]
-    pub(crate) allow_k8s_write: bool,
-    #[graphql(skip)]
-    pub(crate) workload_config_id: Option<i32>,
+    id: i32,
+    uuid: Uuid,
+    name: String,
+    initiated_by: Option<String>,
+    started_at: DateTime<Utc>,
+    completed_at: Option<DateTime<Utc>>,
+    variables_id: Option<i32>,
+    workload_pool: String,
+    allow_k8s_write: bool,
+    workload_config_id: Option<i32>,
 }
 
 impl Queryable for TestRun {
@@ -67,8 +59,28 @@ impl StatusTracked for TestRun {
 }
 
 impl TestRun {
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
     pub fn uuid(&self) -> Uuid {
         self.uuid
+    }
+
+    pub fn initiated_by(&self) -> Option<&str> {
+        self.initiated_by.as_deref()
+    }
+
+    pub fn started_at(&self) -> DateTime<Utc> {
+        self.started_at
+    }
+
+    pub fn completed_at(&self) -> Option<DateTime<Utc>> {
+        self.completed_at
+    }
+
+    pub fn variables_id(&self) -> Option<i32> {
+        self.variables_id
     }
 
     pub fn workload_pool(&self) -> PoolId {
@@ -490,7 +502,7 @@ impl TestRun {
             KnownUser::User(email) => email,
         };
 
-        if self.initiated_by.as_deref() == Some(email.as_str()) {
+        if self.initiated_by() == Some(email.as_str()) {
             return Ok(());
         }
 

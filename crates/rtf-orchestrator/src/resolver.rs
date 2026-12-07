@@ -160,7 +160,7 @@ impl ResolverQueue {
     }
 }
 
-#[tracing::instrument(skip_all, fields(test_run_id = %trp.test_run.uuid(), name = %trp.test_run.name))]
+#[tracing::instrument(skip_all, fields(test_run_id = %trp.test_run.uuid(), name = %trp.test_run.name()))]
 async fn resolve_test_plan<H: UpdateHandle>(
     trp: &TestRunWithPayload,
     cfg: &Config,

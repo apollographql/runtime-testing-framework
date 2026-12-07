@@ -1,5 +1,4 @@
 use crate::db::{Error, Queryable, Result};
-use async_graphql::{Enum, SimpleObject};
 use chrono::{DateTime, Utc};
 use rtf_orchestrator_shared::status::{Status as SharedStatus, StatusUpdate as SharedStatusUpdate};
 use sqlx::{AssertSqlSafe, Executor, FromRow, PgConnection};
@@ -183,7 +182,7 @@ struct ParentStatusUpdate {
 
 /// Status updates for test runs and executions are tracked as a time series, with the status of
 /// the test run being driven by the statuses of the executions inside of it.
-#[derive(Debug, Default, Clone, PartialEq, Eq, FromRow, SimpleObject)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, FromRow)]
 pub struct StatusUpdate {
     pub(crate) status: Status,
     pub(crate) message: Option<String>,
@@ -213,7 +212,7 @@ impl From<StatusUpdate> for SharedStatusUpdate {
 /// than their original `Initialising` status, Test Runs receive their status updates via a "high
 /// watermark" mechanism through status updates submitted against their Test Executions. See the
 /// `status_after_execution` method for details of the semantics of how this mechanism works.
-#[derive(Default, Debug, Copy, Clone, PartialEq, Eq, sqlx::Type, Enum)]
+#[derive(Default, Debug, Copy, Clone, PartialEq, Eq, sqlx::Type)]
 #[repr(i32)]
 pub enum Status {
     /// Initialising denotes that this entity has been acknowledged by the server but that no

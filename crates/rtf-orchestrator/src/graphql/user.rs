@@ -9,14 +9,12 @@ pub enum UserKind {
     Unknown,
 }
 
-/// The GitHub repository an automation user is triggering runs from.
 #[derive(Debug, Clone, PartialEq, Eq, SimpleObject)]
 pub struct AutomationSource {
     pub org: String,
     pub repo: String,
 }
 
-/// A user of the orchestrator, as identified from request headers.
 #[derive(Debug, Clone, PartialEq, Eq, SimpleObject)]
 pub struct User {
     pub kind: UserKind,

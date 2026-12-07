@@ -166,7 +166,7 @@ mod tests {
         let runs = filter.runs_matching(10, 0, c).await?;
 
         assert_eq!(runs.len(), 1, "{runs:?}");
-        assert_eq!(runs[0].name, name);
+        assert_eq!(runs[0].name(), name);
 
         Ok(())
     }
@@ -187,7 +187,7 @@ mod tests {
         let runs = filter.runs_matching(10, 0, c).await?;
 
         assert_eq!(runs.len(), 1, "{runs:?}");
-        assert_eq!(runs[0].initiated_by.as_deref(), Some(alice.as_str()));
+        assert_eq!(runs[0].initiated_by(), Some(alice.as_str()));
 
         Ok(())
     }
@@ -210,7 +210,7 @@ mod tests {
         let runs = filter.runs_matching(10, 0, c).await?;
 
         assert_eq!(runs.len(), 1, "{runs:?}");
-        assert_eq!(runs[0].initiated_by.as_deref(), Some(alice.as_str()));
+        assert_eq!(runs[0].initiated_by(), Some(alice.as_str()));
 
         Ok(())
     }
@@ -229,7 +229,7 @@ mod tests {
         let runs = filter.runs_matching(10, 0, c).await?;
 
         assert_eq!(runs.len(), 1, "{runs:?}");
-        assert_eq!(runs[0].initiated_by.as_deref(), Some(alice.as_str()));
+        assert_eq!(runs[0].initiated_by(), Some(alice.as_str()));
 
         Ok(())
     }
@@ -255,7 +255,7 @@ mod tests {
         let runs = filter.runs_matching(10, 0, c).await?;
 
         assert_eq!(runs.len(), 1, "{runs:?}");
-        assert_eq!(runs[0].initiated_by.as_deref(), Some(user_name.as_str()));
+        assert_eq!(runs[0].initiated_by(), Some(user_name.as_str()));
 
         Ok(())
     }
@@ -387,8 +387,8 @@ mod tests {
         };
         let runs = filter.runs_matching(10, 0, c).await?;
 
-        assert_eq!(runs[0].name, "second", "{runs:?}");
-        assert_eq!(runs[1].name, "first", "{runs:?}");
+        assert_eq!(runs[0].name(), "second", "{runs:?}");
+        assert_eq!(runs[1].name(), "first", "{runs:?}");
 
         Ok(())
     }

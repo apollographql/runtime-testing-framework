@@ -3,62 +3,89 @@ use crate::{
     config::Config,
     conn,
     db::{self, KnownTestPlan},
-    graphql::test_run::{TestRunConnection, test_run_connection},
+    graphql::{
+        test_plan_details::{TestPlanDetails, TestPlanHistory, VariableOverrideEntry},
+        test_run::{TestRunConnection, test_run_connection},
+    },
 };
-use async_graphql::{ComplexObject, ID, Result};
+use async_graphql::{ID, Object, Result, SimpleObject};
 use chrono::Utc;
 use rtf_orchestrator_shared::{
-    graphql::{AssociatedUserEntry, RegisteredVariablesEntry, VariableOverrideEntry},
-    test_plan_details::{
-        DEFAULT_DAYS, DEFAULT_DAYS_BACK, TestPlanDetails, TestPlanDetailsParams, TestPlanHistory,
-    },
-    workload_config::WorkloadConfigPatch,
+    known_test_plan::Role,
+    test_plan_details::{DEFAULT_DAYS, DEFAULT_DAYS_BACK, TestPlanDetailsParams},
+    workload_config,
 };
 
-#[ComplexObject]
-impl KnownTestPlan {
-    #[graphql(name = "id")]
-    async fn graphql_id(&self) -> ID {
-        self.uuid.into()
+pub struct TestPlan(pub KnownTestPlan);
+
+#[Object]
+impl TestPlan {
+    async fn id(&self) -> ID {
+        self.0.uuid().into()
     }
 
-    /// The pool runs of this test plan execute in.
+    async fn name(&self) -> &str {
+        self.0.name()
+    }
+
+    async fn description(&self) -> Option<String> {
+        self.0.description()
+    }
+
+    async fn org(&self) -> &str {
+        self.0.org()
+    }
+
+    async fn repo(&self) -> &str {
+        self.0.repo()
+    }
+
+    async fn path(&self) -> &str {
+        self.0.path()
+    }
+
     async fn pool(&self) -> String {
-        effective_test_plan_pool(self).to_string()
+        effective_test_plan_pool(&self.0).to_string()
     }
 
-    /// Changes to the workload cluster config that are applied when this test plan is run.
-    #[graphql(name = "workloadConfigPatch")]
-    async fn graphql_workload_config_patch(&self) -> Result<WorkloadConfigPatch> {
-        Ok(self.workload_config_patch()?)
+    async fn requires_dedicated_cluster(&self) -> bool {
+        self.0.requires_dedicated_cluster()
     }
 
-    /// Users associated with this test plan.
-    #[graphql(name = "associatedUsers")]
-    async fn graphql_associated_users(&self) -> Result<Vec<AssociatedUserEntry>> {
-        let users = self.associated_users(conn!()).await?;
+    async fn restrict_triggers(&self) -> bool {
+        self.0.restrict_triggers()
+    }
+
+    async fn restrict_automated_triggers(&self) -> bool {
+        self.0.restrict_automated_triggers()
+    }
+
+    async fn workload_config_patch(&self) -> Result<WorkloadConfigPatch> {
+        Ok(WorkloadConfigPatch(self.0.workload_config_patch()?))
+    }
+
+    async fn associated_users(&self) -> Result<Vec<AssociatedUserEntry>> {
+        let users = self.0.associated_users(conn!()).await?;
 
         Ok(users
             .into_iter()
-            .map(|(key, role)| AssociatedUserEntry {
-                key,
+            .map(|(email, role)| AssociatedUserEntry {
+                email,
                 role: role.into(),
             })
             .collect())
     }
 
-    /// Details of the test plan file in GitHub at the given git ref, or the default branch if not
-    /// provided.
     async fn details(
         &self,
         #[graphql(name = "ref")] git_ref: Option<String>,
     ) -> Result<TestPlanDetails> {
-        test_plan_details_from_github(self, git_ref, Config::get().server_context())
+        test_plan_details_from_github(&self.0, git_ref, Config::get().server_context())
             .await
+            .map(TestPlanDetails)
             .map_err(|e| e.to_string().into())
     }
 
-    /// Outcomes of runs started within `days` days of `daysBack` days ago.
     async fn history(
         &self,
         #[graphql(default_with = "DEFAULT_DAYS_BACK")] days_back: u32,
@@ -69,20 +96,21 @@ impl KnownTestPlan {
             days,
             git_ref: None,
         };
-
-        Ok(self
+        let history = self
+            .0
             .test_plan_history(params.history_window(Utc::now()), conn!())
-            .await?)
+            .await?;
+
+        Ok(TestPlanHistory(history))
     }
 
-    /// Variable sets registered for triggering this test plan, ordered by name.
     async fn registered_variables(&self) -> Result<Vec<RegisteredVariablesEntry>> {
-        let all = self.all_variables(conn!()).await?;
+        let all = self.0.all_variables(conn!()).await?;
 
         Ok(all
             .into_iter()
-            .map(|(key, variables)| RegisteredVariablesEntry {
-                key,
+            .map(|(name, variables)| RegisteredVariablesEntry {
+                name,
                 variables: VariableOverrideEntry::from_map(&variables),
             })
             .collect())
@@ -94,10 +122,49 @@ impl KnownTestPlan {
         after: Option<String>,
     ) -> Result<TestRunConnection> {
         let filter = db::TestRunFilter {
-            known_test_plan_uuid: Some(self.uuid),
+            known_test_plan_uuid: Some(self.0.uuid()),
             ..Default::default()
         };
 
         test_run_connection(filter, first, after).await
     }
+}
+
+pub struct WorkloadConfigPatch(workload_config::WorkloadConfigPatch);
+
+#[Object]
+impl WorkloadConfigPatch {
+    async fn allow_k8s_write(&self) -> Option<bool> {
+        self.0.allow_k8s_write
+    }
+
+    async fn node_label_weights(&self) -> Option<Vec<NodeLabelWeightEntry>> {
+        self.0.node_label_weights.as_ref().map(|weights| {
+            weights
+                .iter()
+                .map(|(key, weight)| NodeLabelWeightEntry {
+                    node_label: key.clone(),
+                    weight: *weight,
+                })
+                .collect()
+        })
+    }
+}
+
+#[derive(SimpleObject)]
+pub struct AssociatedUserEntry {
+    email: String,
+    role: Role,
+}
+
+#[derive(SimpleObject)]
+pub struct RegisteredVariablesEntry {
+    name: String,
+    variables: Vec<VariableOverrideEntry>,
+}
+
+#[derive(SimpleObject)]
+pub struct NodeLabelWeightEntry {
+    node_label: String,
+    weight: u32,
 }
