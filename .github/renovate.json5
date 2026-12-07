@@ -23,6 +23,22 @@
       matchDepNames: ['ubuntu'],
       enabled: false,
     },
+    // Grouped so digest and non-major churn arrives as one PR per ecosystem, not one per dependency.
+    {
+      matchManagers: ['github-actions'],
+      matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'],
+      groupName: 'GitHub Actions (non-major)',
+    },
+    {
+      matchDatasources: ['docker'],
+      matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'],
+      groupName: 'Docker images (non-major)',
+    },
+    // Last so it wins: the Rust images and mise toolchain must move together or builds diverge.
+    {
+      matchDepNames: ['rust'],
+      groupName: 'Rust toolchain',
+    },
   ],
   customManagers: [
     {
