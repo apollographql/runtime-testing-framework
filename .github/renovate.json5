@@ -26,6 +26,15 @@
     {
       customType: 'regex',
       managerFilePatterns: [
+        '/(^|/)Tiltfile$/'
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>[a-z-]+?)(?: depName=(?<depName>.+?))?(?: extractVersion=(?<extractVersion>.*))?(?:^|\\r\\n|\\r|\\n|$)[A-Z_]+_VERSION = "(?<currentValue>.+?)"'
+      ]
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: [
         '/(^|/)Dockerfile$/',
         '/(^|/)Dockerfile\\.[^/]*$/'
       ],
