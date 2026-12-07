@@ -6,7 +6,7 @@ use crate::{
 use chrono::{DateTime, Utc};
 use humantime::format_duration;
 use rtf_orchestrator_shared::{
-    status::Status,
+    status::{Status, StatusUpdate},
     summary::{TestExecutionSummary, TestRunSummary},
 };
 use serde_json::Value;
@@ -25,6 +25,7 @@ pub struct RunView {
     pub name: String,
     pub pool: String,
     pub status: StatusView,
+    pub warnings: Vec<String>,
     pub trigger_variables: Vec<TriggerVariableView>,
     pub initiated_by: String,
     pub started_at: String,
@@ -64,6 +65,12 @@ impl RunView {
             name: run.name,
             pool: run.pool,
             status: run.current_status.into(),
+            warnings: run
+                .status_history
+                .iter()
+                .filter_map(StatusUpdate::warning)
+                .map(str::to_owned)
+                .collect(),
             trigger_variables: TriggerVariableView::from_raw(run.trigger_variables),
             initiated_by: format_initiator(run.initiated_by),
             started_at: format_rfc3339(run.started_at),
@@ -248,6 +255,7 @@ mod tests {
     use super::*;
     use crate::{links::sample_config, orchestrator::mocks::sample_summary};
     use chrono::Duration;
+    use rtf_orchestrator_shared::status::as_warning;
     use serde_json::json;
     use simple_test_case::test_case;
     use std::collections::HashMap;
@@ -262,6 +270,27 @@ mod tests {
         let now = Utc::now();
         let started = now - Duration::seconds(age_secs);
         assert_eq!(should_poll(status, started, now), expected);
+    }
+
+    #[test]
+    fn warnings_are_taken_from_the_status_history() {
+        let message = |message: Option<String>| StatusUpdate {
+            message,
+            ..Default::default()
+        };
+        let run = TestRunSummary {
+            status_history: vec![
+                message(Some(as_warning("first"))),
+                message(Some("plain".to_owned())),
+                message(None),
+                message(Some(as_warning("second"))),
+            ],
+            ..Default::default()
+        };
+
+        let warnings = RunView::new(run, Utc::now(), &sample_config(), String::new()).warnings;
+
+        assert_eq!(warnings, ["first", "second"]);
     }
 
     #[test_case(Status::Running, false; "hidden while the run is not terminal")]

@@ -30,6 +30,7 @@
 {% block run %}
 <div id="run" {% if run.should_poll %} hx-get="{{ run.poll_url() }}" hx-select="#run" hx-trigger="every 10s"
     hx-swap="outerHTML" {% endif %}>
+    {%- call macros::warning_callout(run.warnings) %}{% endcall %}
     <section class="banner">
         <h2>{{ run.name }}</h2>
         <p>{% call macros::status_pill(run.status) %}{% endcall %}</p>

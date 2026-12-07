@@ -501,6 +501,15 @@ button.danger:hover {
     margin-bottom: 1.5rem;
 }
 
+.warn-box p:first-child {
+    margin-top: 0;
+}
+
+.warn-box ul {
+    margin: 0.35rem 0 0;
+    padding-left: 1.25rem;
+}
+
 .card {
     background: var(--color-bg-primary);
     border: 1px solid var(--color-border-primary);

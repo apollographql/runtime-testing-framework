@@ -5,6 +5,15 @@ expression: render_fragment!(running_run().as_run())
 
 <div id="run"  hx-get="/ui/run/00000000-0000-0000-0000-000000000001?execution_status=FAILED" hx-select="#run" hx-trigger="every 10s"
     hx-swap="outerHTML" >
+<div class="warn-box">
+    <p><strong><span aria-hidden="true">⚠</span> Warning</strong></p>
+    <ul>
+        
+        <li>unknown or deprecated keys in test plan org/repo/test-plan.yaml: scenario.typo</li>
+        
+    </ul>
+</div>
+
     <section class="banner">
         <h2>nightly-smoke</h2>
         <p><span class="status status--active">RUNNING</span></p>
