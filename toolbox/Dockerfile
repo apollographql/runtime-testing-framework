@@ -24,9 +24,9 @@ FROM --platform=$BUILDPLATFORM rust:1.100.1-slim@sha256:391b75c3f92c9be38199a8c5
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 ENV KUBECTL_VERSION=v1.35.11
 # renovate: datasource=github-releases depName=kubernetes/kompose
-ENV KOMPOSE_VERSION=v1.38.0
+ENV KOMPOSE_VERSION=v1.39.0
 # renovate: datasource=github-releases depName=helm/helm
-ENV HELM_VERSION=v4.3.0
+ENV HELM_VERSION=v4.3.2
 
 # Install tools available via apt
 RUN apt-get update && apt-get install -y \
