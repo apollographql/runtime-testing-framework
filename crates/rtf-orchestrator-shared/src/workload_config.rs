@@ -2,6 +2,7 @@
 //!
 //! A [WorkloadConfig] is defined per pool and a known test plan can override individual values
 //! through a [WorkloadConfigPatch].
+use async_graphql::SimpleObject;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -38,11 +39,13 @@ impl WorkloadConfig {
 
 /// A set of overrides to a [WorkloadConfig]: a field that is `None` leaves the underlying value
 /// unchanged.
-#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
+#[graphql(complex)]
 pub struct WorkloadConfigPatch {
     #[serde(default)]
     pub allow_k8s_write: Option<bool>,
     #[serde(default)]
+    #[graphql(skip)]
     pub node_label_weights: Option<Vec<(String, u32)>>,
 }
 

@@ -1,10 +1,12 @@
 use crate::{
+    api::db_limit_and_offset,
     conn,
     db::{self, StatusUpdate, TestExecution, TestRun},
     graphql::loaders::{LoadError, LoadResult, Status, StatusAll, load_one},
 };
 use async_graphql::{
-    ComplexObject, Context, ID, InputObject, Json, Object, Result, connection::Connection,
+    ComplexObject, Context, ID, InputObject, Json, Object, Result,
+    connection::{Connection, CursorType, Edge},
     dataloader::Loader,
 };
 use chrono::{DateTime, Utc};
@@ -104,6 +106,37 @@ impl TryFrom<TestRunFilter> for db::TestRunFilter {
 
 /// Test runs matching a filter, newest first, paged using offset based cursors.
 pub type TestRunConnection = Connection<usize, TestRun, TestRunConnectionFields>;
+
+pub async fn test_run_connection(
+    filter: db::TestRunFilter,
+    first: Option<u16>,
+    after: Option<String>,
+) -> Result<TestRunConnection> {
+    let start = match after {
+        Some(cursor) => usize::decode_cursor(&cursor)? + 1,
+        None => 0,
+    };
+    let (limit, _) = db_limit_and_offset(first, None);
+
+    let mut runs = filter
+        .runs_matching(limit + 1, start as i64, conn!())
+        .await?;
+    let has_next_page = runs.len() as i64 > limit;
+    runs.truncate(limit as usize);
+
+    let mut connection = Connection::with_additional_fields(
+        start > 0,
+        has_next_page,
+        TestRunConnectionFields { filter },
+    );
+    connection.edges.extend(
+        runs.into_iter()
+            .enumerate()
+            .map(|(i, run)| Edge::new(start + i, run)),
+    );
+
+    Ok(connection)
+}
 
 pub struct TestRunConnectionFields {
     pub filter: db::TestRunFilter,

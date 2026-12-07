@@ -1,4 +1,5 @@
 use crate::workload_config::WorkloadConfigPatch;
+use async_graphql::Enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
@@ -25,6 +26,7 @@ pub struct KnownTestPlanSummary {
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[derive(Enum)]
 pub enum Role {
     Owner,
     CanTrigger,

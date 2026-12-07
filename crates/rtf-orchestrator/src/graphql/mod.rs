@@ -6,6 +6,7 @@ use tokio::spawn;
 mod loaders;
 mod query_root;
 mod test_execution;
+mod test_plan;
 mod test_run;
 mod user;
 

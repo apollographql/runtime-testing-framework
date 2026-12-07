@@ -186,7 +186,7 @@
                 {% match m %}
                 {% when ManifestEntry::Resolved with (loc) %}
                 <a href="{{ loc.url }}" target="_blank" rel="noopener noreferrer"><code>{{ loc.name }}</code> &#8599;</a>
-                {% if loc.inline %}
+                {% if loc.is_inline %}
                 <span class="muted">(inline in the environment config)</span>
                 {% endif %}
                 {% when ManifestEntry::Unresolved with (u) %}

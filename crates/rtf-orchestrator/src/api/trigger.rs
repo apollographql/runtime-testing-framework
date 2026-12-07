@@ -247,7 +247,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
         let pinned_pool = known.pinned_workload_pool();
         let pool = effective_test_plan_pool(&known);
         let workload_config_patch = known.workload_config_patch()?;
-        let requires_dedicated_cluster = known.requires_dedicated_cluster();
+        let requires_dedicated_cluster = known.requires_dedicated_cluster;
         let known_link = KnownTestPlanLink {
             known_test_plan_id: known.id(),
             git_sha: git_ref.clone(),
@@ -266,9 +266,9 @@ impl PayloadWithMeta<PreparedOrGitHub> {
         }
 
         let payload = GitHubPayload {
-            org: known.org().to_owned(),
-            repo: known.repo().to_owned(),
-            path: known.path().to_owned(),
+            org: known.org.clone(),
+            repo: known.repo.clone(),
+            path: known.path.clone(),
             git_ref,
             variables,
         };
