@@ -1,15 +1,17 @@
 //! Types describing the workload clusters available to the orchestrator
+use async_graphql::SimpleObject;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
+#[graphql(name = "ClusterSummary")]
 pub struct ClusterSummaryResponse {
     pub max_queued_executions: usize,
     pub pools: Vec<WorkloadPoolSummary>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct WorkloadPoolSummary {
     pub name: String,
     pub supports_dedicated: bool,
@@ -17,7 +19,7 @@ pub struct WorkloadPoolSummary {
     pub clusters: Vec<WorkloadClusterSummary>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct WorkloadClusterSummary {
     pub name: String,
     pub execution: ClusterExecutionSummary,
@@ -26,13 +28,15 @@ pub struct WorkloadClusterSummary {
     pub nodes: Option<NodesSummary>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
+#[graphql(complex)]
 pub struct NodesSummary {
+    #[graphql(skip)]
     pub by_instance_type: BTreeMap<String, usize>,
     pub nodes: Vec<NodeMeta>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct NodeMeta {
     pub name: String,
     pub instance_type: String,
@@ -40,18 +44,20 @@ pub struct NodeMeta {
     pub zone: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
+#[graphql(complex)]
 pub struct ClusterExecutionSummary {
     pub max_concurrent: usize,
     pub failed_execution_ttl_secs: u64,
     pub retry_window_secs: u64,
     pub poll_interval_secs: u64,
     pub exclusive_nodes: bool,
+    #[graphql(skip)]
     pub scenario_node_selector: BTreeMap<String, String>,
     pub namespace_cleanup_timeout_secs: u64,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct PerUserExecutionSummary {
     pub max_concurrent_runs: usize,
     pub max_queued_runs: usize,
@@ -59,7 +65,7 @@ pub struct PerUserExecutionSummary {
     pub max_runs_per_hour: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct HourlyCount {
     pub hour: DateTime<Utc>,
     pub count: u64,
