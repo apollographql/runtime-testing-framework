@@ -14,8 +14,6 @@ db-urls = ["https://github.com/rustsec/advisory-db"]
 
 # rustsec advisory exemptions
 ignore = [
-    # Bincode is unmaintained but stable for our use case
-    "RUSTSEC-2025-0141",
     # TODO replace `chrono` with `jiff` if we can use that consistently with other dependencies
     "RUSTSEC-2026-0543",
     # TODO replace `humantime` with a maintained equivalent based on `jiff`
@@ -41,6 +39,7 @@ allow = [
     "CDLA-Permissive-2.0",
     "ISC",
     "MIT",
+    "MPL-2.0",
     "Unicode-3.0",
     "Zlib",
 ]
