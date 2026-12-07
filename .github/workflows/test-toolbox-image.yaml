@@ -15,7 +15,7 @@ jobs:
     outputs:
       should_run_tests: ${{ steps.check-changes.outputs.should_run }}
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
       - name: Check for changes in relevant directories and files
@@ -33,7 +33,7 @@ jobs:
     needs: [check-for-updated-toolbox-files]
     if: ${{ needs.check-for-updated-toolbox-files.outputs.should_run_tests == 'true' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build toolbox image
         run: docker build -t rtf-toolbox:local -f toolbox/Dockerfile .

@@ -23,6 +23,12 @@
       matchDepNames: ['ubuntu'],
       enabled: false,
     },
+    // Production GKE runs 1.35; kubectl only supports clusters within one minor version, and tests
+    // should run against the version we deploy to. Raise this when GKE is upgraded.
+    {
+      matchDepNames: ['kindest/node', 'kubectl', 'kubernetes/kubernetes'],
+      allowedVersions: '/^v?1\\.35\\./',
+    },
     // Grouped so digest and non-major churn arrives as one PR per ecosystem, not one per dependency.
     {
       matchManagers: ['github-actions'],
@@ -41,6 +47,15 @@
     },
   ],
   customManagers: [
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/\\.sh$/'
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>\\S+)(?:^|\\r\\n|\\r|\\n|$)[A-Z_]+_VERSION="(?<currentValue>[^"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"'
+      ]
+    },
     {
       customType: 'regex',
       managerFilePatterns: [

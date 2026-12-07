@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Matches the production GKE minor version; see the Kubernetes packageRule in renovate.json5.
+# renovate: datasource=docker depName=kindest/node
+KIND_NODE_VERSION="v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0"
+
 cluster_exists() {
   kind get clusters 2>/dev/null | grep -qx "$1"
 }
@@ -9,7 +13,7 @@ create_cluster() {
   if cluster_exists "$1"; then
     echo "Cluster '$1' already exists, skipping creation"
   else
-    kind create cluster --name "$1"
+    kind create cluster --name "$1" --image "kindest/node:${KIND_NODE_VERSION}"
   fi
 }
 

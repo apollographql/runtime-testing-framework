@@ -20,7 +20,7 @@ jobs:
     outputs:
       should_run_tests: ${{ steps.check-changes.outputs.should_run }}
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         # Full history is needed so `origin/main` is available for the
         # merge-base diff in scripts/crate_changed.py.
@@ -51,14 +51,14 @@ jobs:
     if: ${{ needs.check-for-updated-files.outputs.should_run_tests == 'true' }}
     timeout-minutes: 45
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install tools
       # renovate: datasource=github-releases depName=jdx/mise-action
-      uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
+      uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       with:
         install_args: "rust tilt helm kind kubectl"
         # renovate: datasource=github-releases depName=jdx/mise
-        version: "v2026.9.2"
+        version: "v2026.12.3"
     - name: Run integration tests
       run: cd crates/rtf-orchestrator && make ci-tests 2>&1 | tee /tmp/tilt.log; exit ${PIPESTATUS[0]}
     - name: Collect cluster diagnostics
@@ -102,7 +102,7 @@ jobs:
           2>&1 | tee /tmp/argo-logs.txt || true
     - name: Upload cluster diagnostics
       if: failure()
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: cluster-diagnostics
         path: |
