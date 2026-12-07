@@ -1,5 +1,6 @@
 //! Request and response types for `GET /test-plan/{uuid}/details`.
 use crate::test_plan::{OrchestratorEnvironment, OrchestratorTestPlan};
+use async_graphql::{Enum, SimpleObject, Union};
 use chrono::{DateTime, Days, NaiveDate, NaiveTime, Utc};
 use rtf_config::{
     StableSource, VariableDefinition,
@@ -80,7 +81,7 @@ impl TestPlanDetailsParams {
     }
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct HistoryWindow {
     pub from: DateTime<Utc>,
     pub to: DateTime<Utc>,
@@ -104,23 +105,31 @@ impl HistoryWindow {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
+#[graphql(complex)]
 pub struct TestPlanDetails {
+    #[graphql(skip)]
     pub uuid: Uuid,
+    #[graphql(skip)]
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[graphql(skip)]
     pub description: Option<String>,
     pub source: TestPlanSource,
+    #[graphql(skip)]
     pub pool: String,
     pub variables: Vec<TestPlanVariable>,
     pub matrix: MatrixSummary,
+    #[graphql(skip)]
     pub environment: Option<EnvironmentSummary>,
+    #[graphql(skip)]
     pub history: TestPlanHistory,
     #[serde(default)]
+    #[graphql(skip)]
     pub registered_variables: BTreeMap<String, HashMap<String, VariableOverride>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct TestPlanSource {
     pub org: String,
     pub repo: String,
@@ -132,12 +141,13 @@ pub struct TestPlanSource {
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Enum)]
 pub enum ConfigSection {
     Scenario,
     Environment,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
 pub struct TestPlanVariable {
     pub name: String,
     pub declarations: Vec<VariableDeclaration>,
@@ -196,13 +206,16 @@ impl TestPlanVariable {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
+#[graphql(complex)]
 pub struct VariableDeclaration {
     pub section: ConfigSection,
     pub description: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[graphql(skip)]
     pub default: Option<Scalar>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[graphql(skip)]
     pub allowed_values: Option<Vec<Scalar>>,
 }
 
@@ -238,10 +251,13 @@ impl VariableValue {
     }
 }
 
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
+#[graphql(complex)]
 pub struct MatrixSummary {
     pub n_executions: usize,
+    #[graphql(skip)]
     pub dimensions: BTreeMap<String, Vec<Scalar>>,
+    #[graphql(skip)]
     pub compound_groups: BTreeMap<String, Vec<BTreeMap<String, Scalar>>>,
 }
 
@@ -283,7 +299,7 @@ pub enum EnvironmentSummary {
     K8s(ManifestEnvironmentSummary),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct ManifestEnvironmentSummary {
     /// In provider order, which is the order docker compose merges files in.
     pub manifests: Vec<ManifestEntry>,
@@ -294,6 +310,7 @@ pub struct ManifestEnvironmentSummary {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
+#[derive(Union)]
 pub enum ManifestEntry {
     Resolved(ManifestLocation),
     Unresolved(UnresolvedManifest),
@@ -336,17 +353,17 @@ impl ManifestEnvironmentSummary {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct UnresolvedManifest {
     pub name: String,
     pub required_variables: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, SimpleObject)]
 pub struct ManifestLocation {
     pub name: String,
     pub url: String,
-    pub inline: bool,
+    pub is_inline: bool,
 }
 
 impl ManifestLocation {
@@ -354,7 +371,7 @@ impl ManifestLocation {
         Self {
             name: name.into(),
             url: url.into(),
-            inline: false,
+            is_inline: false,
         }
     }
 
@@ -362,7 +379,7 @@ impl ManifestLocation {
         Self {
             name: name.into(),
             url: url.into(),
-            inline: true,
+            is_inline: true,
         }
     }
 }
@@ -435,15 +452,17 @@ fn manifests_vary_by_matrix(test_plan: &OrchestratorTestPlan) -> bool {
         .any(|name| matrix_keys.contains(name))
 }
 
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
+#[graphql(complex)]
 pub struct TestPlanHistory {
     #[serde(flatten)]
     pub window: HistoryWindow,
+    #[graphql(skip)]
     pub runs_by_day: BTreeMap<String, DayCounts>,
     pub execution_durations: DurationHistogram,
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct DayCounts {
     pub successful: u64,
     pub failed: u64,
@@ -458,7 +477,7 @@ impl DayCounts {
 
 /// Durations are whole seconds, rounded to nearest. An empty histogram has no bins and a `total` of
 /// zero, so its bounds are both zero.
-#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct DurationHistogram {
     pub bins: Vec<DurationBin>,
     pub min_secs: u64,
@@ -466,7 +485,7 @@ pub struct DurationHistogram {
     pub total: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
 pub struct DurationBin {
     pub lower_secs: u64,
     pub upper_secs: u64,

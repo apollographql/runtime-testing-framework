@@ -3,6 +3,7 @@ use crate::{
     db::{self, PoolId, Queryable, Result},
     state::{KnownUser, UserType},
 };
+use async_graphql::SimpleObject;
 use rtf_core::variables::VariableOverride;
 use rtf_orchestrator_shared::{
     known_test_plan::{KnownTestPlanSummary, Role as SharedRole, UpdateKnownTestPlanRequest},
@@ -23,20 +24,25 @@ fn parse_variables(name: &str, data: Value) -> Result<HashMap<String, VariableOv
 
 /// A Test Plan registered with the orchestrator, identifiable by UUID or name so it can be
 /// triggered (and its runs queried) without the caller needing to know its GitHub location.
-#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow, SimpleObject)]
+#[graphql(name = "TestPlan", complex)]
 pub struct KnownTestPlan {
-    id: i32,
-    uuid: Uuid,
-    name: String,
-    description: Option<String>,
-    org: String,
-    repo: String,
-    path: String,
-    pinned_workload_pool: Option<String>,
-    workload_config_patch: Option<Value>,
-    requires_dedicated_cluster: bool,
-    restrict_triggers: bool,
-    restrict_automated_triggers: bool,
+    #[graphql(skip)]
+    pub(crate) id: i32,
+    #[graphql(skip)]
+    pub(crate) uuid: Uuid,
+    pub(crate) name: String,
+    pub(crate) description: Option<String>,
+    pub(crate) org: String,
+    pub(crate) repo: String,
+    pub(crate) path: String,
+    #[graphql(skip)]
+    pub(crate) pinned_workload_pool: Option<String>,
+    #[graphql(skip)]
+    pub(crate) workload_config_patch: Option<Value>,
+    pub(crate) requires_dedicated_cluster: bool,
+    pub(crate) restrict_triggers: bool,
+    pub(crate) restrict_automated_triggers: bool,
 }
 
 impl Queryable for KnownTestPlan {
@@ -52,26 +58,6 @@ impl KnownTestPlan {
         self.uuid
     }
 
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
-    pub fn description(&self) -> Option<String> {
-        self.description.clone()
-    }
-
-    pub fn org(&self) -> &str {
-        &self.org
-    }
-
-    pub fn repo(&self) -> &str {
-        &self.repo
-    }
-
-    pub fn path(&self) -> &str {
-        &self.path
-    }
-
     pub fn pinned_workload_pool(&self) -> Option<PoolId> {
         self.pinned_workload_pool.as_ref().map(PoolId::new)
     }
@@ -83,10 +69,6 @@ impl KnownTestPlan {
             }
             None => Ok(WorkloadConfigPatch::default()),
         }
-    }
-
-    pub fn requires_dedicated_cluster(&self) -> bool {
-        self.requires_dedicated_cluster
     }
 
     /// Register a new known test plan.
@@ -169,7 +151,7 @@ impl KnownTestPlan {
         };
         let requires_dedicated = req
             .requires_dedicated_cluster
-            .unwrap_or_else(|| self.requires_dedicated_cluster());
+            .unwrap_or(self.requires_dedicated_cluster);
 
         let patch = match &req.workload_config_patch {
             Some(patch) => patch.clone(),
@@ -929,7 +911,7 @@ mod tests {
         let results = filter.matching(10, 0, c).await?;
 
         assert_eq!(results.len(), 1, "{results:?}");
-        assert_eq!(results[0].name(), name);
+        assert_eq!(results[0].name, name);
 
         Ok(())
     }

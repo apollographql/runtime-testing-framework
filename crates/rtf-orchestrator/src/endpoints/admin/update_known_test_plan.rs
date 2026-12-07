@@ -239,7 +239,7 @@ mod tests {
             .put(&format!("/admin/test-plan/{}", plan.uuid()))
             .add_header(IAP_USER_EMAIL_HEADER, admin_header_value())
             .json(&UpdateKnownTestPlanRequest {
-                name: Some(existing.name().to_owned()),
+                name: Some(existing.name.clone()),
                 ..Default::default()
             })
             .await;
@@ -269,10 +269,10 @@ mod tests {
         assert_eq!(resp.status_code(), StatusCode::OK, "{:?}", resp.text());
 
         let untouched: KnownTestPlanSummary = resp.json();
-        assert_eq!(untouched.name, plan.name());
-        assert_eq!(untouched.org, plan.org());
-        assert_eq!(untouched.repo, plan.repo());
-        assert_eq!(untouched.path, plan.path());
+        assert_eq!(untouched.name, plan.name);
+        assert_eq!(untouched.org, plan.org);
+        assert_eq!(untouched.repo, plan.repo);
+        assert_eq!(untouched.path, plan.path);
 
         Ok(())
     }
@@ -414,7 +414,7 @@ mod tests {
         let fetched = KnownTestPlan::get_by_uuid(&plan.uuid(), conn!())
             .await?
             .expect("plan should still exist");
-        assert!(!fetched.requires_dedicated_cluster());
+        assert!(!fetched.requires_dedicated_cluster);
 
         Ok(())
     }
