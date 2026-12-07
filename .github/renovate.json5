@@ -14,6 +14,14 @@
   schedule: [
     '* * * * * *'
   ],
+  packageRules: [
+    {
+      // Deliberately old for glibc compatibility with the GCP VMs; see the workflow's header.
+      matchFileNames: ['.github/workflows/publish-rtf-binary.yaml'],
+      matchDepNames: ['ubuntu'],
+      enabled: false,
+    },
+  ],
   customManagers: [
     {
       customType: 'regex',

@@ -20,7 +20,7 @@ env:
 jobs:
   read-rust-version:
     name: Read Rust version from mise.toml
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       rust-version: ${{ steps.get-version.outputs.rust-version }}
     steps:

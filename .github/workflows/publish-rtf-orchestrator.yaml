@@ -41,7 +41,7 @@ jobs:
 
   publish-helm-chart:
     name: "Build and publish RTF Orchestrator Helm Chart"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       id-token: write

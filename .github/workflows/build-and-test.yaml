@@ -16,7 +16,7 @@ env:
 jobs:
   read-rust-version:
     name: Read Rust version from mise.toml
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       rust-version: ${{ steps.get-version.outputs.rust-version }}
     steps:
@@ -28,7 +28,7 @@ jobs:
 
   check-for-updated-rust-files:
     name: Check whether rust files have been updated
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       should_run_tests: ${{ steps.check-changes.outputs.should_run }}
     steps:
@@ -47,7 +47,7 @@ jobs:
 
   test-stable:
     name: Test Rust stable
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
@@ -63,7 +63,7 @@ jobs:
 
   rustfmt:
     name: Ensure rustfmt is happy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
@@ -79,7 +79,7 @@ jobs:
 
   clippy:
     name: Lint the codebase with clippy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
@@ -95,7 +95,7 @@ jobs:
 
   deny:
     name: "Check Cargo Deny"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: "Checkout Code"
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -113,7 +113,7 @@ jobs:
 
   rustdoc:
     name: Check that rustdoc is happy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
@@ -128,7 +128,7 @@ jobs:
   
   spell-check:
     name: Spell check using the typos-cli crate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
     - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - uses: crate-ci/typos@631208b7aac2daa8b707f55e7331f9112b0e062d # v1.44.0
@@ -137,7 +137,7 @@ jobs:
 
   lint-markdown:
     name: Lint Markdown files with dprint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
     - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
@@ -150,7 +150,7 @@ jobs:
 
   test-ui-js:
     name: Run the orchestrator UI's JS unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
     - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
@@ -163,14 +163,14 @@ jobs:
 
   check-doc-types:
     name: Check documentation diataxis types
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
     - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - run: ./scripts/check-doc-types.sh
 
   check-helm-docs:
     name: Check rtf-orchestrator helm chart README is in sync
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
     - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
@@ -183,7 +183,7 @@ jobs:
 
   check-generated-docs:
     name: Check that generated docs are up to date
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:

@@ -16,7 +16,7 @@ env:
 jobs:
   check-for-updated-files:
     name: Check whether relevant files have been updated
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       should_run_tests: ${{ steps.check-changes.outputs.should_run }}
     steps:
