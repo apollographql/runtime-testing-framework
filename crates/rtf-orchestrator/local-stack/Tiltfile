@@ -163,7 +163,7 @@ k8s_resource(
 
 # Argo Workflows
 # renovate: datasource=github-releases depName=argoproj/argo-workflows
-ARGO_WORKFLOWS_VERSION = "v3.6.5"
+ARGO_WORKFLOWS_VERSION = "v4.1.6"
 ARGO_INSTALL_URL = (
     "https://github.com/argoproj/argo-workflows/releases/download/%s/quick-start-minimal.yaml"
     % ARGO_WORKFLOWS_VERSION
@@ -182,8 +182,14 @@ k8s_resource(
 # https://docs.tilt.dev/resource_dependencies.html
 local_resource(
     "argo-install",
+    # The quick-start defaults the artifact repository to an unregistered "test" plugin, which
+    # fails every workflow in a namespace without its own artifact-repositories ConfigMap.
+    # Production configures no artifact repository, so drop it to match.
     cmd="kubectl apply -n argo --server-side --context kind-rtf-mgmt -f "
     + ARGO_INSTALL_URL
+    + " && kubectl -n argo patch configmap workflow-controller-configmap --context kind-rtf-mgmt"
+    + " --type merge -p '{\"data\":{\"artifactRepository\":null}}'"
+    + " && kubectl -n argo rollout restart --context kind-rtf-mgmt deployment/workflow-controller"
     + " && kubectl -n argo rollout status --context kind-rtf-mgmt deployment/workflow-controller --timeout=120s",
     resource_deps=["argo-namespace"],
     allow_parallel=True,
