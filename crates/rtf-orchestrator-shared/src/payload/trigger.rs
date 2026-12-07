@@ -66,11 +66,11 @@ impl GitHubPayload {
     pub async fn into_prepared(
         self,
         ctx: impl ResolutionContext,
-    ) -> Result<PreparedPayload, PrepareError> {
+    ) -> Result<PreparedGitHubPayload, PrepareError> {
         let LoadedTestPlan {
             test_plan,
             sources,
-            unknown_keys: _,
+            unknown_keys,
         } = OrchestratorTestPlan::try_load_and_resolve_from_github(
             &self.org,
             &self.repo,
@@ -82,8 +82,20 @@ impl GitHubPayload {
 
         let variables = ParsedVariables::try_from_flat(self.variables.unwrap_or_default())?;
 
-        PreparedPayload::prepare(test_plan, sources, variables, None, ctx).await
+        let payload = PreparedPayload::prepare(test_plan, sources, variables, None, ctx).await?;
+
+        Ok(PreparedGitHubPayload {
+            payload,
+            unknown_keys,
+        })
     }
+}
+
+/// A [GitHubPayload] after its test plan has been fetched and prepared.
+#[derive(Debug)]
+pub struct PreparedGitHubPayload {
+    pub payload: PreparedPayload,
+    pub unknown_keys: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

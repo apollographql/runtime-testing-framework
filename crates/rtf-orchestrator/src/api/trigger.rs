@@ -5,7 +5,7 @@ use crate::{
     config::{Config, DEFAULT_POOL, DEFAULT_POOL_NAME},
     conn,
     context::OrchestratorContext,
-    db::{KnownTestPlan, KnownTestPlanRun, PoolId, Queryable, TestRun},
+    db::{KnownTestPlan, KnownTestPlanRun, PoolId, Queryable, Status, TestRun, UpdateHandle},
     error::{Error, Result},
     event_loop::{EventQueueState, SubmitError},
     rate_limit,
@@ -13,7 +13,7 @@ use crate::{
 };
 use rtf_core::variables::{VariableOverride, try_merge_variable_maps};
 use rtf_orchestrator_shared::{
-    payload::{GitHubPayload, PreparedPayload, TriggerPayload},
+    payload::{GitHubPayload, PreparedGitHubPayload, PreparedPayload, TriggerPayload},
     workload_config::{WorkloadConfig, WorkloadConfigPatch},
 };
 use serde_json::Value;
@@ -162,6 +162,7 @@ struct PayloadWithMeta<T> {
     pinned_pool: Option<PoolId>,
     workload_config_patch: WorkloadConfigPatch,
     requires_dedicated_cluster: bool,
+    unknown_keys_warning: Option<String>,
     payload: T,
     link: Option<KnownTestPlanLink>,
 }
@@ -180,6 +181,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
                 requires_dedicated_cluster: false,
                 link: None,
                 payload: PreparedOrGitHub::Prepared(payload),
+                unknown_keys_warning: None,
             }),
 
             TriggerPayload::GitHub(payload) => Ok(Self {
@@ -189,6 +191,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
                 requires_dedicated_cluster: false,
                 link: None,
                 payload: PreparedOrGitHub::GitHub(payload),
+                unknown_keys_warning: None,
             }),
 
             TriggerPayload::KnownTestPlanUuid(kp) => {
@@ -279,6 +282,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
             workload_config_patch,
             requires_dedicated_cluster,
             payload: PreparedOrGitHub::GitHub(payload),
+            unknown_keys_warning: None,
             link: Some(known_link),
         })
     }
@@ -291,18 +295,26 @@ impl PayloadWithMeta<PreparedOrGitHub> {
                 workload_config_patch: self.workload_config_patch,
                 requires_dedicated_cluster: self.requires_dedicated_cluster,
                 link: self.link,
+                unknown_keys_warning: None,
                 payload,
             },
 
             PreparedOrGitHub::GitHub(payload) => {
                 info!("attempting to pull test plan details from GitHub");
+                let location = format!("{}/{}/{}", payload.org, payload.repo, payload.path);
+                let PreparedGitHubPayload {
+                    payload,
+                    unknown_keys,
+                } = payload.into_prepared(cfg.server_context()).await?;
+
                 PayloadWithMeta {
                     pool: self.pool,
                     pinned_pool: self.pinned_pool,
                     workload_config_patch: self.workload_config_patch,
                     requires_dedicated_cluster: self.requires_dedicated_cluster,
                     link: self.link,
-                    payload: payload.into_prepared(cfg.server_context()).await?,
+                    payload,
+                    unknown_keys_warning: unknown_keys_warning(&location, &unknown_keys),
                 }
             }
         })
@@ -316,7 +328,7 @@ async fn init_run(
     workload_config: &WorkloadConfig,
     conn: &mut PgConnection,
 ) -> Result<TestRun> {
-    Ok(TestRun::init(
+    let test_run = TestRun::init(
         &meta.payload.test_plan.name,
         variables,
         initiated_by.as_deref(),
@@ -324,13 +336,33 @@ async fn init_run(
         workload_config,
         conn,
     )
-    .await?)
+    .await?;
+
+    if let Some(message) = &meta.unknown_keys_warning {
+        conn.record_run_warning(&test_run, Status::Initialising, message.clone())
+            .await;
+    }
+
+    Ok(test_run)
+}
+
+fn unknown_keys_warning(location: &str, unknown_keys: &[String]) -> Option<String> {
+    if unknown_keys.is_empty() {
+        return None;
+    }
+
+    Some(format!(
+        "unknown or deprecated keys in test plan {location}: {}",
+        unknown_keys.join(", ")
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_helpers::stub_payload;
+    use rtf_orchestrator_shared::status::Status;
+    use simple_test_case::test_case;
 
     #[cfg_attr(not(feature = "db_tests"), ignore)]
     #[tokio::test]
@@ -342,6 +374,7 @@ mod tests {
                 workload_config_patch: Default::default(),
                 requires_dedicated_cluster: false,
                 link: None,
+                unknown_keys_warning: None,
                 payload: stub_payload(),
             },
             None,
@@ -360,5 +393,67 @@ mod tests {
         assert_eq!(fetched.workload_pool().as_str(), "router_perf");
 
         Ok(())
+    }
+
+    #[test_case(None, &[]; "no unknown keys")]
+    #[test_case(Some("unknown keys found"), &["unknown keys found"]; "unknown keys")]
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn init_run_records_unknown_keys_warning(
+        unknown_keys_warning: Option<&str>,
+        expected_warnings: &[&str],
+    ) -> Result<()> {
+        let test_run = init_run(
+            &PayloadWithMeta {
+                pool: DEFAULT_POOL.clone(),
+                pinned_pool: None,
+                workload_config_patch: Default::default(),
+                requires_dedicated_cluster: false,
+                link: None,
+                unknown_keys_warning: unknown_keys_warning.map(String::from),
+                payload: stub_payload(),
+            },
+            None,
+            None,
+            &Default::default(),
+            conn!(),
+        )
+        .await?;
+        let summary = test_run.try_into_summary_with_executions(conn!()).await?;
+
+        assert!(
+            summary
+                .status_history
+                .iter()
+                .all(|u| u.status == Status::Initialising),
+            "expected only Initialising updates, got {:?}",
+            summary.status_history
+        );
+
+        let warnings: Vec<&str> = summary
+            .status_history
+            .iter()
+            .filter_map(|u| u.warning())
+            .collect();
+
+        assert_eq!(warnings, expected_warnings);
+        assert_eq!(summary.current_status, Status::Initialising);
+
+        Ok(())
+    }
+
+    #[test]
+    fn unknown_keys_warning_is_none_without_unknown_keys() {
+        assert_eq!(unknown_keys_warning("org/repo/path", &[]), None);
+    }
+
+    #[test]
+    fn unknown_keys_warning_lists_location_and_keys() {
+        let keys = ["key0".to_string(), "key1".to_string()];
+
+        assert_eq!(
+            unknown_keys_warning("org/repo/path", &keys).as_deref(),
+            Some("unknown or deprecated keys in test plan org/repo/path: key0, key1")
+        );
     }
 }

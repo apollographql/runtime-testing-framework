@@ -9,7 +9,7 @@ mod trigger;
 
 pub use trigger::{
     GitHubPayload, KnownTestPlanNamePayload, KnownTestPlanUuidPayload, PrepareError,
-    PreparedPayload, TriggerPayload,
+    PreparedGitHubPayload, PreparedPayload, TriggerPayload,
 };
 
 #[derive(Debug, Deserialize, Serialize)]
