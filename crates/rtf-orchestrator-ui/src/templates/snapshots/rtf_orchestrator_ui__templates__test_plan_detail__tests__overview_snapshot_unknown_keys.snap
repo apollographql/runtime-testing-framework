@@ -1,0 +1,102 @@
+---
+source: crates/rtf-orchestrator-ui/src/templates/test_plan_detail.rs
+expression: "render_fragment!(preview::test_plan_detail_unknown_keys().as_overview())"
+---
+
+
+<div class="warn-box">
+    <p><strong><span aria-hidden="true">⚠</span> Warning</strong></p>
+    <ul>
+        
+        <li>Unknown or deprecated keys in this test plan: custom_provider, scenario.typo</li>
+        
+    </ul>
+</div>
+
+<div class="detail-grid">
+    <div class="detail-main">
+
+        <section class="banner">
+            <h2>Overview</h2>
+            <dl>
+                <dt>Executions per run at test plan defaults</dt>
+                <dd id="stat-executions">8</dd>
+                <dd class="muted" id="stat-formula">2 region × 2 colours × 2 subjects</dd>
+
+                <dt>Variables</dt>
+                <dd>8 variables · 1 matrix dimension · 2 compound dimensions</dd>
+            </dl>
+        </section>
+
+        
+        
+        <h2>Docker compose files</h2>
+        <p class="muted">This environment merges these compose files in order, with each file layered on top of the ones before it &mdash; open them on GitHub to see exactly what will be deployed.</p>
+        
+        
+        <p class="muted">Every matrix combination uses these same compose files.</p>
+        
+        
+        <div class="info-box">
+            <b>Some compose files will be set by required variables.</b>
+            
+            <br>
+            See <a href="https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/" target="_blank" rel="noopener noreferrer">here &#8599;</a> for how docker compose merges files.
+            
+        </div>
+        
+        <ol>
+            
+            <li>
+                
+                <a href="https://github.com/apollographql/runtime-testing-framework/blob/main/compose/docker-compose.yaml" target="_blank" rel="noopener noreferrer"><code>docker-compose.yaml</code> &#8599;</a>
+                
+                
+            </li>
+            
+            <li>
+                
+                <code>worker.yaml</code>
+                <span class="muted">(set by required variable: <code>worker_overlay</code>)</span>
+                
+            </li>
+            
+            <li>
+                
+                <a href="https://github.com/apollographql/runtime-testing-framework/blob/main/test-plans/example.yaml" target="_blank" rel="noopener noreferrer"><code>overrides.yaml</code> &#8599;</a>
+                
+                <span class="muted">(inline in the environment config)</span>
+                
+                
+            </li>
+            
+        </ol>
+        
+
+    </div>
+
+    <div class="detail-side">
+        <div class="card">
+            <h3>Previous runs</h3>
+            <p class="muted">
+                <a href="/ui/test-plan/00000000-0000-0000-0000-00000000000a?days_back=60" aria-label="Previous history window">&larr;</a>
+                1970-01-01 &ndash; 1969-12-31
+                
+                <a href="/ui/test-plan/00000000-0000-0000-0000-00000000000a?days_back=0" aria-label="Next history window">&rarr;</a>
+                
+            </p>
+            <canvas id="chart-status" height="170"></canvas>
+        </div>
+        <div class="card">
+            <h3>Historic execution duration (mm:ss)</h3>
+            <p class="muted">
+                <a href="/ui/test-plan/00000000-0000-0000-0000-00000000000a?days_back=60" aria-label="Previous history window">&larr;</a>
+                0 runs in the last 30 days
+                
+                <a href="/ui/test-plan/00000000-0000-0000-0000-00000000000a?days_back=0" aria-label="Next history window">&rarr;</a>
+                
+            </p>
+            <canvas id="chart-duration" height="170"></canvas>
+        </div>
+    </div>
+</div>

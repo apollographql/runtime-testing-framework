@@ -66,6 +66,10 @@ const PAGES: &[(&str, &str)] = &[
         "/ui/test-plan/detail/edit-error",
         "Known test plan — detail, rejected edit and failed workload pool listing, viewed as an admin",
     ),
+    (
+        "/ui/test-plan/detail/unknown-keys",
+        "Known test plan — detail, with unknown or deprecated keys",
+    ),
     ("/ui/test-plan/not-found", "Known test plan — not found"),
     ("/ui/trigger", "Trigger a run from GitHub — empty form"),
     (
@@ -135,6 +139,10 @@ async fn main() -> anyhow::Result<()> {
         .route(
             "/ui/test-plan/detail/edit-error",
             get(|| async { render(preview::test_plan_detail_edit_error()) }),
+        )
+        .route(
+            "/ui/test-plan/detail/unknown-keys",
+            get(|| async { render(preview::test_plan_detail_unknown_keys()) }),
         )
         .route(
             "/ui/test-plan/not-found",

@@ -169,6 +169,13 @@ mod tests {
     }
 
     #[test]
+    fn overview_snapshot_unknown_keys() {
+        insta::assert_snapshot!(render_fragment!(
+            preview::test_plan_detail_unknown_keys().as_overview()
+        ));
+    }
+
+    #[test]
     fn overview_snapshot_details_failed() {
         insta::assert_snapshot!(render_fragment!(details_failed().as_overview()));
     }

@@ -142,6 +142,7 @@
 {% block overview %}
 {% match details %}
 {% when Some with (d) %}
+{%- call macros::warning_callout(d.warnings) %}{% endcall %}
 <div class="detail-grid">
     <div class="detail-main">
 

@@ -249,6 +249,17 @@ pub fn test_plan_detail_edit_error() -> TestPlanDetailTemplate {
     }
 }
 
+pub fn test_plan_detail_unknown_keys() -> TestPlanDetailTemplate {
+    test_plan_detail_for(
+        admin(),
+        mocks::sample_known_test_plan(id(10)),
+        TestPlanDetails {
+            unknown_keys: vec!["custom_provider".to_owned(), "scenario.typo".to_owned()],
+            ..mocks::sample_test_plan_details(id(10))
+        },
+    )
+}
+
 pub fn test_plan_detail_k8s() -> TestPlanDetailTemplate {
     test_plan_detail_for(
         admin(),
