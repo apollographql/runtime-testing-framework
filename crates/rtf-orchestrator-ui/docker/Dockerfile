@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM rust:1.98.1 AS build
+FROM --platform=$BUILDPLATFORM rust:1.98.1@sha256:a8a5f0a1e5fe7dfe1d352591e4a1c7dd2c08fd70475cae872cf3458ba0df0546 AS build
 
 # aws-lc-rs (pulled in via rustls/reqwest) needs cmake and clang
 RUN apt-get update && apt-get install -y cmake clang && rm -rf /var/lib/apt/lists/*
@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && cp target/release/rtf-orchestrator-ui /rtf-orchestrator-ui
 
 
-FROM --platform=$BUILDPLATFORM debian:trixie-slim
+FROM --platform=$BUILDPLATFORM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 RUN apt-get update && apt-get install -y ca-certificates curl && rm -rf /var/lib/apt/lists/*
 

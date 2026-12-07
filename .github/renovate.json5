@@ -3,6 +3,8 @@
     'github>apollographql/renovate-config-apollo-open-source:default.json5',
     // Keeps every action SHA-pinned with a version comment; Renovate cannot track a bare SHA.
     'helpers:pinGitHubActionDigests',
+    // Pins images to digests so a re-pushed tag cannot change what we build or deploy.
+    'docker:pinDigests',
   ],
   minimumReleaseAge: '3 days',
   updateNotScheduled: true,
