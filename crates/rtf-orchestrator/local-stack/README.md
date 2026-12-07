@@ -5,10 +5,11 @@ into the cluster — no external database required.
 
 ## Prerequisites
 
-Install via Homebrew if missing:
+Docker, plus `kind`, `kubectl`, `helm` and `tilt`. The latter are pinned in `.config/mise/mise.toml`
+to the versions CI uses; install them with:
 
-```
-docker  kind  kubectl  helm  tilt
+```bash
+mise install
 ```
 
 ## Steps

@@ -14,18 +14,6 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
-  read-rust-version:
-    name: Read Rust version from mise.toml
-    runs-on: ubuntu-latest
-    outputs:
-      rust-version: ${{ steps.get-version.outputs.rust-version }}
-    steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-      - id: get-version
-        run: |
-          version=$(grep '^rust\s*=' .config/mise/mise.toml | sed -E 's/.*"([^"]+)".*/\1/')
-          echo "rust-version=$version" >> "$GITHUB_OUTPUT"
-
   check-for-updated-files:
     name: Check whether relevant files have been updated
     runs-on: ubuntu-latest
@@ -51,24 +39,18 @@ jobs:
   orchestrator-test:
     name: RTF orchestrator tests
     runs-on: rust-8c
-    needs: [read-rust-version, check-for-updated-files]
+    needs: [check-for-updated-files]
     if: ${{ needs.check-for-updated-files.outputs.should_run_tests == 'true' }}
     timeout-minutes: 45
     steps:
     - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-    - name: Install kind
-      uses: helm/kind-action@v1.10.0
+    - name: Install tools
+      # renovate: datasource=github-releases depName=jdx/mise-action
+      uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
       with:
-        install_only: true
-        version: v0.27.0
-    - name: Install tilt
-      run: |
-        curl -fsSL https://github.com/tilt-dev/tilt/releases/download/v0.33.21/tilt.0.33.21.linux.x86_64.tar.gz \
-          | tar -xzv tilt
-        sudo mv tilt /usr/local/bin/tilt
-    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c
-      with:
-        rust-version: ${{ needs.read-rust-version.outputs.rust-version }}
+        install_args: "rust tilt helm kind kubectl"
+        # renovate: datasource=github-releases depName=jdx/mise
+        version: "v2026.9.2"
     - name: Run integration tests
       run: cd crates/rtf-orchestrator && make ci-tests 2>&1 | tee /tmp/tilt.log; exit ${PIPESTATUS[0]}
     - name: Collect cluster diagnostics

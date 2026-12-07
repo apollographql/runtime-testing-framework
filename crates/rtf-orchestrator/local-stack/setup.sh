@@ -28,7 +28,7 @@ if (( ${#missing[@]} != 0 )); then
   echo "    $dependencies"
   echo "You are missing: ${missing[*]}"
   echo ""
-  echo "These components can be installed from homebrew."
+  echo "Install docker, then run \`mise install\` for the pinned versions of the rest."
   exit 1
 fi
 
