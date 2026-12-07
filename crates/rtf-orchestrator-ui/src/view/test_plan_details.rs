@@ -418,6 +418,7 @@ mod tests {
             ))),
             history: TestPlanHistory::default(),
             registered_variables: Default::default(),
+            unknown_keys: Vec::new(),
         }
     }
 
