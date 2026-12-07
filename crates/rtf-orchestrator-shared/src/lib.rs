@@ -4,7 +4,6 @@ use uuid::Uuid;
 
 pub mod cluster_summary;
 pub mod event_queue;
-pub mod graphql;
 pub mod known_test_plan;
 pub mod payload;
 pub mod status;

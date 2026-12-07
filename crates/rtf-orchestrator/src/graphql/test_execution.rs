@@ -1,58 +1,77 @@
 use crate::{
-    db::{StatusUpdate, TestExecution, TestRun},
-    graphql::loaders::{ById, Status, StatusAll, load_one},
+    db::{self, Queryable},
+    graphql::{
+        loaders::{ById, Status, StatusAll, load_one},
+        test_run::TestRun,
+    },
 };
-use async_graphql::{ComplexObject, Context, ID, Result};
+use async_graphql::{Context, ID, Object, Result};
+use chrono::{DateTime, Utc};
+use rtf_orchestrator_shared::status::StatusUpdate;
+
+pub struct TestExecution(pub db::TestExecution);
 
 impl TestExecution {
     fn artifact_path(&self, file: &str) -> Option<String> {
-        (self.has_file_upload && self.completed_at.is_some())
-            .then(|| format!("/test-execution/{}/{file}", self.uuid))
+        (self.0.has_file_upload() && self.0.is_complete())
+            .then(|| format!("/test-execution/{}/{file}", self.0.uuid()))
     }
 }
 
-#[ComplexObject]
+#[Object]
 impl TestExecution {
-    #[graphql(name = "id")]
-    async fn graphql_id(&self) -> ID {
-        self.uuid.into()
+    async fn id(&self) -> ID {
+        self.0.uuid().into()
     }
 
-    /// Only set once the execution has been assigned to a cluster.
-    async fn cluster(&self) -> Option<&str> {
-        self.workload_cluster.as_deref()
+    async fn name(&self) -> &str {
+        self.0.name()
     }
 
-    #[graphql(name = "currentStatus")]
-    async fn graphql_current_status(&self, ctx: &Context<'_>) -> Result<StatusUpdate> {
-        load_one::<Status<TestExecution>, _>(ctx, self.id)
+    async fn exit_code(&self) -> Option<i32> {
+        self.0.exit_code()
+    }
+
+    async fn started_at(&self) -> DateTime<Utc> {
+        self.0.started_at()
+    }
+
+    async fn completed_at(&self) -> Option<DateTime<Utc>> {
+        self.0.completed_at()
+    }
+
+    async fn cluster(&self) -> Option<String> {
+        self.0.workload_cluster().map(|c| c.to_string())
+    }
+
+    async fn current_status(&self, ctx: &Context<'_>) -> Result<StatusUpdate> {
+        load_one::<Status<db::TestExecution>, _>(ctx, self.0.id())
             .await?
+            .map(StatusUpdate::from)
             .ok_or_else(|| "no status recorded for test execution".into())
     }
 
-    /// Newest first.
-    #[graphql(name = "statusHistory")]
-    async fn graphql_status_history(&self, ctx: &Context<'_>) -> Result<Vec<StatusUpdate>> {
-        Ok(load_one::<StatusAll<TestExecution>, _>(ctx, self.id)
-            .await?
-            .unwrap_or_default())
+    async fn status_history(&self, ctx: &Context<'_>) -> Result<Vec<StatusUpdate>> {
+        let history = load_one::<StatusAll<db::TestExecution>, _>(ctx, self.0.id()).await?;
+
+        Ok(history
+            .unwrap_or_default()
+            .into_iter()
+            .map(StatusUpdate::from)
+            .collect())
     }
 
-    #[graphql(name = "testRun")]
-    async fn graphql_test_run(&self, ctx: &Context<'_>) -> Result<TestRun> {
-        load_one::<ById<TestRun>, _>(ctx, self.test_run_id)
+    async fn test_run(&self, ctx: &Context<'_>) -> Result<TestRun> {
+        load_one::<ById<db::TestRun>, _>(ctx, self.0.test_run_id())
             .await?
+            .map(TestRun)
             .ok_or_else(|| "test run not found".into())
     }
 
-    /// Path of the uploaded log file on this server, once the execution has completed with an
-    /// upload.
     async fn log_url(&self) -> Option<String> {
         self.artifact_path("log.txt")
     }
 
-    /// Path of the uploaded output zip on this server, once the execution has completed with an
-    /// upload.
     async fn output_zip_url(&self) -> Option<String> {
         self.artifact_path("output.zip")
     }

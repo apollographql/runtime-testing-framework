@@ -1,31 +1,19 @@
 type ActiveRunExecutionsEntry {
   executionIds: [ID!]!
-  """
-  The test run ID.
-  """
-  key: ID!
+  testRunId: ID!
 }
 
 type AssociatedUserEntry {
-  """
-  The user's email.
-  """
-  key: String!
+  email: String!
   role: Role!
 }
 
-"""
-The GitHub repository an automation user is triggering runs from.
-"""
 type AutomationSource {
   org: String!
   repo: String!
 }
 
 type ClusterClaim {
-  """
-  Only set for a reserved claim.
-  """
   executionsToWaitFor: Int
   initiatedBy: String
   kind: ClusterClaimKind!
@@ -50,10 +38,7 @@ type ClusterExecutionSummary {
 
 type ClusterQueueEntry {
   claim: ClusterClaim
-  """
-  The cluster name.
-  """
-  key: String!
+  cluster: String!
   pendingNonProvisions: [EventSummary!]!
   runningExecutionIds: [ID!]!
 }
@@ -81,11 +66,11 @@ The input/output is a string in RFC3339 format.
 scalar DateTime
 
 type DayCountsEntry {
+  """
+  The date, formatted as `YYYY-MM-DD`.
+  """
+  date: String!
   failed: Int!
-  """
-  The day, formatted as `YYYY-MM-DD`.
-  """
-  key: String!
   successful: Int!
   unrunnable: Int!
 }
@@ -114,9 +99,6 @@ enum EnvironmentKind {
 
 type EnvironmentSummary {
   kind: EnvironmentKind!
-  """
-  In provider order, which is the order docker compose merges files in.
-  """
   manifests: [ManifestEntry!]!
   manifestsVaryByMatrix: Boolean!
   resolvedForVariant: String
@@ -124,23 +106,14 @@ type EnvironmentSummary {
 
 type EventQueueSnapshot {
   activeRunExecutions: [ActiveRunExecutionsEntry!]!
-  """
-  Test runs whose payloads are cached.
-  """
   cachedRunPayloadIds: [ID!]!
   clusters: [ClusterQueueEntry!]!
   pools: [PoolQueueEntry!]!
-  """
-  Test executions in the resolved execution cache.
-  """
   resolvedExecutionCacheIds: [ID!]!
   summary: SnapshotSummary!
 }
 
 type EventSummary {
-  """
-  Informational description of the pending event
-  """
   event: String!
   executionId: ID!
 }
@@ -157,10 +130,7 @@ type HourlyCount {
 
 type InstanceTypeCountEntry {
   count: Int!
-  """
-  The node instance type.
-  """
-  key: String!
+  instanceType: String!
 }
 
 """
@@ -183,10 +153,7 @@ type MatrixSummary {
 }
 
 type NodeLabelWeightEntry {
-  """
-  The node label value.
-  """
-  key: String!
+  nodeLabel: String!
   weight: Int!
 }
 
@@ -198,10 +165,7 @@ type NodeMeta {
 }
 
 type NodeSelectorEntry {
-  """
-  The node label key.
-  """
-  key: String!
+  nodeLabel: String!
   value: String!
 }
 
@@ -246,37 +210,22 @@ type PerUserExecutionSummary {
 }
 
 type PoolQueueEntry {
-  """
-  The pool name.
-  """
-  key: String!
   pendingProvisions: [PendingProvisionSummary!]!
+  pool: String!
 }
 
 type QueryRoot {
-  """
-  The configured workload clusters along with their recent execution counts.
-  """
   clusterSummary: ClusterSummary!
-  """
-  The current state of the orchestrator event queue.
-  """
   eventQueueSnapshot: EventQueueSnapshot!
   testExecution(id: ID!): TestExecution
   testPlan(id: ID!): TestPlan
   testRun(id: ID!): TestRun
   testRuns(after: String, filter: TestRunFilter, first: Int): TestRunConnection!
-  """
-  The user making this request.
-  """
   user: User!
 }
 
 type RegisteredVariablesEntry {
-  """
-  The name the variables are registered under.
-  """
-  key: String!
+  name: String!
   variables: [VariableOverrideEntry!]!
 }
 
@@ -304,67 +253,49 @@ type SnapshotSummary {
 """
 An individual lifecycle status for a test run or execution.
 
-We enforce that status updates only over move forward through the ordering shown in the enum
-definition here. Other than with with the three terminal statuses, it is possible for a
-[StatusUpdate] to be created with a status that matches the current value. This is to allow for
-fine grain messages to be recorded without needing to add a variant per operation.
+Statuses only ever move forward through the order listed here, though an entity may receive
+repeated updates with its current status to record progress messages. `SUCCESSFUL`, `FAILED`,
+`UNRUNNABLE` and `CANCELLED` are terminal.
 
-
-# Test Run statuses vs Test Execution status
-The majority of status updates made are against Test Executions rather than Test Runs. Other
-than their original `Initialising` status, Test Runs receive their status updates via a "high
-watermark" mechanism through status updates submitted against their Test Executions. See the
-`status_after_execution` method for details of the semantics of how this mechanism works.
+See the documentation on the sibling `Status` enum in the `rtf_orchestrator` crate for details
+on how test run statuses are driven by those of their executions.
 """
 enum Status {
   """
-  Cancelled denotes the run being prematurely cancelled before it ran to completion.
+  Cancelled before running to completion.
   """
   CANCELLED
   """
-  EnvironmentReady denotes that the Argo workflow responsible for creating the
-  per-execution namespace has completed successfully and that we are ready to trigger the
-  scenario job.
+  The environment is deployed and the scenario is ready to start.
   """
   ENVIRONMENT_READY
   """
-  Failed denotes receiving a non-0 exit code from the user provided RTF scenario command and
-  is one of the three terminal states for a status tracked entity.
+  The scenario exited with a non-0 exit code.
   """
   FAILED
   """
-  Initialising denotes that this entity has been acknowledged by the server but that no
-  further action has been taken yet other than creating the initial database entry.
+  Acknowledged by the orchestrator but not yet acted on.
   """
   INITIALISING
   """
-  Provisioning denotes that we are in the process of creating the per-execution namespace and
-  associated resources that are needed to process a given execution. We are deliberately
-  verbose with the number of Provisioning updates we make to allow users to follow the
-  progress of their workloads as they run.
+  The per-execution namespace and its resources are being created.
   """
   PROVISIONING
   """
-  Resolving denotes that the central resolver task has picked up this entity and is in the
-  process of resolving the associated RTF test plan and carrying out validation checks.
+  The test plan is being resolved and validated.
   """
   RESOLVING
   """
-  Running denotes that the RTF scenario has pulled all of the resources it needs and is now
-  being run. This is set immediately prior to invoking the user provided scenario command.
+  The scenario is running.
   """
   RUNNING
   """
-  Successful denotes receiving a 0 exit code from the user provided RTF scenario command and
-  is one of the three terminal states for a status tracked entity.
+  The scenario exited with a 0 exit code.
   """
   SUCCESSFUL
   """
-  Unrunnable denotes encountering a non-recoverable error during the process of running a
-  given test execution. This covers all internal errors within the orchestrator and sidecar
-  container as well as any errors that arise from being unable to successfully provision the
-  RTF environment or scenario (such as docker images not being available or containers not
-  reaching a ready status in the cluster).
+  A non-recoverable error prevented the execution from running, such as an internal error or
+  the environment or scenario failing to provision.
   """
   UNRUNNABLE
 }
@@ -374,93 +305,48 @@ Status updates for test runs and executions are tracked as a time series, with t
 the test run being driven by the statuses of the executions inside of it.
 """
 type StatusUpdate {
+  """
+  Human readable detail about the update.
+  """
   message: String
   status: Status!
   updatedAt: DateTime!
 }
 
-"""
-An individual `TestExecution` has the same semantics as a single RTF matrix variant and is our
-unit of execution under the orchestrator.
-
-Each execution represents the running of a user provided RTF scenario inside of an ephemeral
-namespace within the workload cluster and is associated with a single parent [TestRun].
-"""
 type TestExecution {
-  """
-  Only set once the execution has been assigned to a cluster.
-  """
   cluster: String
   completedAt: DateTime
   currentStatus: StatusUpdate!
   exitCode: Int
   id: ID!
-  """
-  Path of the uploaded log file on this server, once the execution has completed with an
-  upload.
-  """
   logUrl: String
   name: String!
-  """
-  Path of the uploaded output zip on this server, once the execution has completed with an
-  upload.
-  """
   outputZipUrl: String
   startedAt: DateTime!
-  """
-  Newest first.
-  """
   statusHistory: [StatusUpdate!]!
   testRun: TestRun!
 }
 
-"""
-A Test Plan registered with the orchestrator, identifiable by UUID or name so it can be
-triggered (and its runs queried) without the caller needing to know its GitHub location.
-"""
 type TestPlan {
-  """
-  Users associated with this test plan.
-  """
   associatedUsers: [AssociatedUserEntry!]!
   description: String
-  """
-  Details of the test plan file in GitHub at the given git ref, or the default branch if not
-  provided.
-  """
   details(ref: String): TestPlanDetails!
-  """
-  Outcomes of runs started within `days` days of `daysBack` days ago.
-  """
   history(days: Int! = 30, daysBack: Int! = 30): TestPlanHistory!
   id: ID!
   name: String!
   org: String!
   path: String!
-  """
-  The pool runs of this test plan execute in.
-  """
   pool: String!
-  """
-  Variable sets registered for triggering this test plan, ordered by name.
-  """
   registeredVariables: [RegisteredVariablesEntry!]!
   repo: String!
   requiresDedicatedCluster: Boolean!
   restrictAutomatedTriggers: Boolean!
   restrictTriggers: Boolean!
   testRuns(after: String, first: Int): TestRunConnection!
-  """
-  Changes to the workload cluster config that are applied when this test plan is run.
-  """
   workloadConfigPatch: WorkloadConfigPatch!
 }
 
 type TestPlanDetails {
-  """
-  What the environment deploys, resolved for the first matrix variant. Null if the
-  environment is skipped entirely.
-  """
   environment: EnvironmentSummary
   matrix: MatrixSummary!
   source: TestPlanSource!
@@ -488,14 +374,6 @@ type TestPlanVariable {
   required: Boolean!
 }
 
-"""
-A `TestRun` denotes a single user-triggered set of tests that should be considered passing or
-failing based on their combined status.
-
-This is a logical construct that we use to make it easier to trigger and query the results of
-workloads submitted to the orchestrator. Each [TestRun] contains one or more [TestExecution]s
-which denote the actual tests being run.
-"""
 type TestRun {
   completedAt: DateTime
   currentStatus: StatusUpdate!
@@ -505,9 +383,6 @@ type TestRun {
   name: String!
   pool: String!
   startedAt: DateTime!
-  """
-  Newest first.
-  """
   statusHistory: [StatusUpdate!]!
   triggerVariables: JSON
 }
@@ -561,9 +436,6 @@ type UnresolvedManifest {
   requiredVariables: [String!]!
 }
 
-"""
-A user of the orchestrator, as identified from request headers.
-"""
 type User {
   automation: AutomationSource
   email: String
@@ -598,13 +470,7 @@ type VariableOverrideEntry {
 Exactly one of `scalar` or `dimension` is set.
 """
 type VariableValue {
-  """
-  The values of the matrix dimension supplying this variable.
-  """
   dimension: [JSON!]
-  """
-  The value the test plan sets.
-  """
   scalar: JSON
 }
 
@@ -613,15 +479,11 @@ type WorkloadClusterSummary {
   hourlyExecutions: [HourlyCount!]!
   name: String!
   """
-  `None` when this cluster's node data could not be fetched (e.g. it is unreachable).
+  Null when this cluster's node data could not be fetched (e.g. it is unreachable).
   """
   nodes: NodesSummary
 }
 
-"""
-A set of overrides to a [WorkloadConfig]: a field that is `None` leaves the underlying value
-unchanged.
-"""
 type WorkloadConfigPatch {
   allowK8SWrite: Boolean
   nodeLabelWeights: [NodeLabelWeightEntry!]

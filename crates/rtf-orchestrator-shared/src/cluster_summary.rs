@@ -4,14 +4,13 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
-#[graphql(name = "ClusterSummary")]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClusterSummaryResponse {
     pub max_queued_executions: usize,
     pub pools: Vec<WorkloadPoolSummary>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkloadPoolSummary {
     pub name: String,
     pub supports_dedicated: bool,
@@ -19,7 +18,7 @@ pub struct WorkloadPoolSummary {
     pub clusters: Vec<WorkloadClusterSummary>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkloadClusterSummary {
     pub name: String,
     pub execution: ClusterExecutionSummary,
@@ -28,10 +27,8 @@ pub struct WorkloadClusterSummary {
     pub nodes: Option<NodesSummary>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
-#[graphql(complex)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NodesSummary {
-    #[graphql(skip)]
     pub by_instance_type: BTreeMap<String, usize>,
     pub nodes: Vec<NodeMeta>,
 }
@@ -44,15 +41,13 @@ pub struct NodeMeta {
     pub zone: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
-#[graphql(complex)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClusterExecutionSummary {
     pub max_concurrent: usize,
     pub failed_execution_ttl_secs: u64,
     pub retry_window_secs: u64,
     pub poll_interval_secs: u64,
     pub exclusive_nodes: bool,
-    #[graphql(skip)]
     pub scenario_node_selector: BTreeMap<String, String>,
     pub namespace_cleanup_timeout_secs: u64,
 }

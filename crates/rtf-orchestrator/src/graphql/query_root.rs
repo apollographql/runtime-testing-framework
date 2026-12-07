@@ -2,26 +2,26 @@ use crate::{
     api::cluster::cluster_summary,
     config::Config,
     conn,
-    db::{KnownTestPlan, TestExecution, TestRun},
+    db::{self, KnownTestPlan},
     event_loop::EventQueueState,
     graphql::{
-        test_run::{TestRunConnection, TestRunFilter, test_run_connection},
+        cluster_summary::ClusterSummary,
+        event_queue::EventQueueSnapshot,
+        test_execution::TestExecution,
+        test_plan::TestPlan,
+        test_run::{TestRun, TestRunConnection, TestRunFilter, test_run_connection},
         user::User,
     },
     state::UserClassifier,
 };
 use async_graphql::{Context, ID, Object, Result};
 use axum::http::HeaderMap;
-use rtf_orchestrator_shared::{
-    cluster_summary::ClusterSummaryResponse, event_queue::EventQueueSnapshot,
-};
 use uuid::Uuid;
 
 pub struct QueryRoot;
 
 #[Object]
 impl QueryRoot {
-    /// The user making this request.
     async fn user(&self, ctx: &Context<'_>) -> Result<User> {
         let user_classifier = ctx.data::<UserClassifier>()?;
         let headers = ctx.data::<HeaderMap>()?;
@@ -36,8 +36,9 @@ impl QueryRoot {
 
     async fn test_run(&self, id: ID) -> Result<Option<TestRun>> {
         let uuid = Uuid::parse_str(&id)?;
+        let run = db::TestRun::get_by_uuid(&uuid, conn!()).await?;
 
-        Ok(TestRun::get_by_uuid(&uuid, conn!()).await?)
+        Ok(run.map(TestRun))
     }
 
     async fn test_runs(
@@ -51,25 +52,28 @@ impl QueryRoot {
 
     async fn test_execution(&self, id: ID) -> Result<Option<TestExecution>> {
         let uuid = Uuid::parse_str(&id)?;
+        let execution = db::TestExecution::get_by_uuid(&uuid, conn!()).await?;
 
-        Ok(TestExecution::get_by_uuid(&uuid, conn!()).await?)
+        Ok(execution.map(TestExecution))
     }
 
-    async fn test_plan(&self, id: ID) -> Result<Option<KnownTestPlan>> {
+    async fn test_plan(&self, id: ID) -> Result<Option<TestPlan>> {
         let uuid = Uuid::parse_str(&id)?;
+        let plan = KnownTestPlan::get_by_uuid(&uuid, conn!()).await?;
 
-        Ok(KnownTestPlan::get_by_uuid(&uuid, conn!()).await?)
+        Ok(plan.map(TestPlan))
     }
 
-    /// The configured workload clusters along with their recent execution counts.
-    async fn cluster_summary(&self) -> Result<ClusterSummaryResponse> {
+    async fn cluster_summary(&self) -> Result<ClusterSummary> {
         cluster_summary(&Config::get().workload_clusters)
             .await
+            .map(ClusterSummary)
             .map_err(|e| e.to_string().into())
     }
 
-    /// The current state of the orchestrator event queue.
     async fn event_queue_snapshot(&self, ctx: &Context<'_>) -> Result<EventQueueSnapshot> {
-        Ok(ctx.data::<EventQueueState>()?.event_queue_snapshot().await)
+        let snapshot = ctx.data::<EventQueueState>()?.event_queue_snapshot().await;
+
+        Ok(EventQueueSnapshot(snapshot))
     }
 }

@@ -48,7 +48,7 @@ pub async fn test_plan_details_from_github(
     let sha = ctx
         .github_client()
         .expect("to have a github client")
-        .commit_sha(&known.org, &known.repo, git_ref.as_deref())
+        .commit_sha(known.org(), known.repo(), git_ref.as_deref())
         .await?;
 
     test_plan_details_from_github_at_sha(known, git_ref, sha, ctx).await
@@ -68,7 +68,7 @@ async fn test_plan_details_from_github_at_sha(
     sha: String,
     mut ctx: impl ResolutionContext,
 ) -> Result<TestPlanDetails> {
-    let (org, repo, path) = (&known.org, &known.repo, &known.path);
+    let (org, repo, path) = (known.org(), known.repo(), known.path());
     let (test_plan, sources) = OrchestratorTestPlan::try_load_and_resolve_from_github(
         org,
         repo,
@@ -87,8 +87,8 @@ async fn test_plan_details_from_github_at_sha(
 
     Ok(TestPlanDetails {
         uuid: known.uuid(),
-        name: known.name.clone(),
-        description: known.description.clone(),
+        name: known.name().to_string(),
+        description: known.description(),
         source: TestPlanSource {
             org: org.to_string(),
             repo: repo.to_string(),

@@ -105,27 +105,19 @@ impl HistoryWindow {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
-#[graphql(complex)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TestPlanDetails {
-    #[graphql(skip)]
     pub uuid: Uuid,
-    #[graphql(skip)]
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[graphql(skip)]
     pub description: Option<String>,
     pub source: TestPlanSource,
-    #[graphql(skip)]
     pub pool: String,
     pub variables: Vec<TestPlanVariable>,
     pub matrix: MatrixSummary,
-    #[graphql(skip)]
     pub environment: Option<EnvironmentSummary>,
-    #[graphql(skip)]
     pub history: TestPlanHistory,
     #[serde(default)]
-    #[graphql(skip)]
     pub registered_variables: BTreeMap<String, HashMap<String, VariableOverride>>,
 }
 
@@ -147,7 +139,7 @@ pub enum ConfigSection {
     Environment,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TestPlanVariable {
     pub name: String,
     pub declarations: Vec<VariableDeclaration>,
@@ -206,16 +198,13 @@ impl TestPlanVariable {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
-#[graphql(complex)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VariableDeclaration {
     pub section: ConfigSection,
     pub description: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[graphql(skip)]
     pub default: Option<Scalar>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[graphql(skip)]
     pub allowed_values: Option<Vec<Scalar>>,
 }
 
@@ -251,13 +240,10 @@ impl VariableValue {
     }
 }
 
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
-#[graphql(complex)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MatrixSummary {
     pub n_executions: usize,
-    #[graphql(skip)]
     pub dimensions: BTreeMap<String, Vec<Scalar>>,
-    #[graphql(skip)]
     pub compound_groups: BTreeMap<String, Vec<BTreeMap<String, Scalar>>>,
 }
 
@@ -452,12 +438,10 @@ fn manifests_vary_by_matrix(test_plan: &OrchestratorTestPlan) -> bool {
         .any(|name| matrix_keys.contains(name))
 }
 
-#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, SimpleObject)]
-#[graphql(complex)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TestPlanHistory {
     #[serde(flatten)]
     pub window: HistoryWindow,
-    #[graphql(skip)]
     pub runs_by_day: BTreeMap<String, DayCounts>,
     pub execution_durations: DurationHistogram,
 }
