@@ -11,11 +11,11 @@ on:
 jobs:
   check-for-updated-toolbox-files:
     name: Check whether toolbox files have been updated
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       should_run_tests: ${{ steps.check-changes.outputs.should_run }}
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
           fetch-depth: 2
       - name: Check for changes in relevant directories and files
@@ -29,11 +29,11 @@ jobs:
 
   test-toolbox-image:
     name: Build and test toolbox image
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [check-for-updated-toolbox-files]
     if: ${{ needs.check-for-updated-toolbox-files.outputs.should_run_tests == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Build toolbox image
         run: docker build -t rtf-toolbox:local -f toolbox/Dockerfile .

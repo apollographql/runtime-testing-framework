@@ -20,11 +20,11 @@ env:
 jobs:
   read-rust-version:
     name: Read Rust version from mise.toml
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       rust-version: ${{ steps.get-version.outputs.rust-version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: get-version
         run: |
           version=$(grep '^rust\s*=' .config/mise/mise.toml | sed -E 's/.*"([^"]+)".*/\1/')
@@ -39,8 +39,8 @@ jobs:
       - read-rust-version
 
     steps:
-    - uses: actions/checkout@v4
-    - uses: hecrj/setup-rust-action@v2
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c # v2.0.1
       with:
         rust-version: ${{ needs.read-rust-version.outputs.rust-version }}
     
@@ -51,7 +51,7 @@ jobs:
       run: cargo build --release --bin rtf
 
     - name: Upload rtf binary artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: rtf-binary
         path: target/release/rtf

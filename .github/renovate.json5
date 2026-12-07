@@ -1,6 +1,8 @@
 {
   extends: [
-    'github>apollographql/renovate-config-apollo-open-source:default.json5'
+    'github>apollographql/renovate-config-apollo-open-source:default.json5',
+    // Keeps every action SHA-pinned with a version comment; Renovate cannot track a bare SHA.
+    'helpers:pinGitHubActionDigests',
   ],
   minimumReleaseAge: '3 days',
   updateNotScheduled: true,
@@ -11,6 +13,14 @@
   // want to miss one. For more information see: https://docs.renovatebot.com/configuration-options/#schedule
   schedule: [
     '* * * * * *'
+  ],
+  packageRules: [
+    {
+      // Deliberately old for glibc compatibility with the GCP VMs; see the workflow's header.
+      matchFileNames: ['.github/workflows/publish-rtf-binary.yaml'],
+      matchDepNames: ['ubuntu'],
+      enabled: false,
+    },
   ],
   customManagers: [
     {

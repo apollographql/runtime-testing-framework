@@ -16,11 +16,11 @@ env:
 jobs:
   read-rust-version:
     name: Read Rust version from mise.toml
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       rust-version: ${{ steps.get-version.outputs.rust-version }}
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
       - id: get-version
         run: |
           version=$(grep '^rust\s*=' .config/mise/mise.toml | sed -E 's/.*"([^"]+)".*/\1/')
@@ -28,11 +28,11 @@ jobs:
 
   check-for-updated-rust-files:
     name: Check whether rust files have been updated
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       should_run_tests: ${{ steps.check-changes.outputs.should_run }}
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
       with:
         fetch-depth: 2
     - name: Check for changes in relevant directories and files
@@ -47,15 +47,15 @@ jobs:
 
   test-stable:
     name: Test Rust stable
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c # v2.0.1
       with:
         rust-version: ${{ needs.read-rust-version.outputs.rust-version }}
-    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5
+    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
       with:
         shared-key: "ci-build-${{ hashFiles('**/Cargo.lock') }}"
     - name: Run tests excluding the rtf-orchestrator crate
@@ -63,42 +63,42 @@ jobs:
 
   rustfmt:
     name: Ensure rustfmt is happy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c # v2.0.1
       with:
         components: rustfmt
         rust-version: ${{ needs.read-rust-version.outputs.rust-version }}
-    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5
+    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
       with:
         shared-key: "ci-build-${{ hashFiles('**/Cargo.lock') }}"
     - run: cargo pr-format
 
   clippy:
     name: Lint the codebase with clippy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c # v2.0.1
       with:
         components: clippy
         rust-version: ${{ needs.read-rust-version.outputs.rust-version }}
-    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5
+    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
       with:
         shared-key: "ci-build-${{ hashFiles('**/Cargo.lock') }}"
     - run: cargo pr-clippy
 
   deny:
     name: "Check Cargo Deny"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: "Checkout Code"
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: "Install mise tools"
         # renovate: datasource=github-releases depName=jdx/mise-action
@@ -113,33 +113,33 @@ jobs:
 
   rustdoc:
     name: Check that rustdoc is happy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c # v2.0.1
       with:
         rust-version: ${{ needs.read-rust-version.outputs.rust-version }}
-    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5
+    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
       with:
         shared-key: "ci-build-${{ hashFiles('**/Cargo.lock') }}"
     - run: RUSTDOCFLAGS="-D warnings -D rustdoc::broken-intra-doc-links" cargo doc --all-features --workspace --no-deps
   
   spell-check:
     name: Spell check using the typos-cli crate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-    - uses: crate-ci/typos@v1.44.0
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: crate-ci/typos@631208b7aac2daa8b707f55e7331f9112b0e062d # v1.44.0
       with:
         config: ./.typos.toml
 
   lint-markdown:
     name: Lint Markdown files with dprint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
       with:
         # Installing every tool in mise.toml is slow, so install only what this job needs.
@@ -150,9 +150,9 @@ jobs:
 
   test-ui-js:
     name: Run the orchestrator UI's JS unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
       with:
         # Installing every tool in mise.toml is slow, so install only what this job needs.
@@ -163,16 +163,16 @@ jobs:
 
   check-doc-types:
     name: Check documentation diataxis types
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - run: ./scripts/check-doc-types.sh
 
   check-helm-docs:
     name: Check rtf-orchestrator helm chart README is in sync
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
     - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
       with:
         # Installing every tool in mise.toml is slow, so install only what this job needs.
@@ -183,15 +183,15 @@ jobs:
 
   check-generated-docs:
     name: Check that generated docs are up to date
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [read-rust-version, check-for-updated-rust-files]
     if: ${{ needs.check-for-updated-rust-files.outputs.should_run_tests == 'true' }}
     steps:
-    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - uses: hecrj/setup-rust-action@110f36749599534ca96628b82f52ae67e5d95a3c # v2.0.1
       with:
         rust-version: ${{ needs.read-rust-version.outputs.rust-version }}
-    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5
+    - uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
       with:
         shared-key: "ci-build-${{ hashFiles('**/Cargo.lock') }}"
     - uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
