@@ -5,7 +5,7 @@ cloudSqlProxy:
   # -- Cloud SQL instance connection name (format: project:region:instance). Required when enabled
   instanceConnectionName: "runtime-testing-framework:us-central1:orchestrator-postgres"
   # -- Docker image for the Cloud SQL proxy
-  image: "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2"
+  image: "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.2@sha256:e2f76afa419dafa07229fdfe7dfaf5814f68c6e4b82658669ef187d90c9c55d0"
   # -- Extra flags passed to the Cloud SQL proxy, ahead of the port and instance connection name
   args:
     - "--structured-logs"

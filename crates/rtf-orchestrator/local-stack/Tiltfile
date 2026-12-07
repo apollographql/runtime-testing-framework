@@ -162,6 +162,7 @@ k8s_resource(
 )
 
 # Argo Workflows
+# renovate: datasource=github-releases depName=argoproj/argo-workflows
 ARGO_WORKFLOWS_VERSION = "v3.6.5"
 ARGO_INSTALL_URL = (
     "https://github.com/argoproj/argo-workflows/releases/download/%s/quick-start-minimal.yaml"

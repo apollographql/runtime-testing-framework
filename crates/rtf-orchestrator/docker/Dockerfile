@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM rust:1.98.1 AS build
+FROM --platform=$BUILDPLATFORM rust:1.100.1@sha256:df62ac7989cb1de3fe91497ed50fdb5148534baafcb75bdabef0a5f7b965f7a2 AS build
 
 # aws-lc-rs (required by kube) needs cmake and clang
 RUN apt-get update && apt-get install -y cmake clang && rm -rf /var/lib/apt/lists/*
@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && cp target/release/rtf-orchestrator /rtf-orchestrator
 
 
-FROM --platform=$BUILDPLATFORM debian:trixie-slim
+FROM --platform=$BUILDPLATFORM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 RUN apt-get update && apt-get install -y ca-certificates curl jq postgresql-client && rm -rf /var/lib/apt/lists/*
 
