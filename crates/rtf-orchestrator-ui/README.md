@@ -23,13 +23,8 @@ asserting on the view structs directly; a small set of full-page renders are ins
 [`insta`][0] snapshot tests, to catch unintended rendering regressions without hand-writing
 per-field assertions against the HTML output.
 
-Install the [`cargo-insta`][1] CLI to review snapshot changes:
-
-```bash
-cargo install cargo-insta
-```
-
-After a change affects a snapshot:
+The [`cargo-insta`][1] CLI, used to review snapshot changes, is installed by mise. After a change
+affects a snapshot:
 
 ```bash
 cargo insta test    # run tests and collect any changed snapshots
