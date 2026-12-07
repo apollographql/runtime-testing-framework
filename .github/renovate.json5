@@ -1,6 +1,8 @@
 {
   extends: [
-    'github>apollographql/renovate-config-apollo-open-source:default.json5'
+    'github>apollographql/renovate-config-apollo-open-source:default.json5',
+    // Keeps every action SHA-pinned with a version comment; Renovate cannot track a bare SHA.
+    'helpers:pinGitHubActionDigests',
   ],
   minimumReleaseAge: '3 days',
   updateNotScheduled: true,

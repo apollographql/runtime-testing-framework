@@ -23,7 +23,7 @@ permissions:
 jobs:
   publish-toolbox:
     name: Build and publish RTF toolbox image
-    uses: apollographql/release-tooling/.github/workflows/build_and_publish.yml@0164abcc44f36be7659ce0be5bc984e4f44614d1
+    uses: apollographql/release-tooling/.github/workflows/build_and_publish.yml@0164abcc44f36be7659ce0be5bc984e4f44614d1 # main
     permissions:
       contents: read
       id-token: write
@@ -40,9 +40,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: publish-toolbox
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: apollographql/release-tooling/rtf-run-test-plan@0164abcc44f36be7659ce0be5bc984e4f44614d1
+      - uses: apollographql/release-tooling/rtf-run-test-plan@0164abcc44f36be7659ce0be5bc984e4f44614d1 # main
         with:
           test_plan_path: example-test-plans/hello-world/test-plan.yaml
           verbose: true
