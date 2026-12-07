@@ -14,7 +14,10 @@ pub async fn handler(
     req.parsed_query()
         .map_err(|e| Error::InvalidOperation { reason: e.message })?;
 
-    let req = req.data(state.user_classifier.clone()).data(headers);
+    let req = req
+        .data(state.user_classifier.clone())
+        .data(state.eq_state.clone())
+        .data(headers);
 
     Ok(Json(state.graphql_schema.execute(req).await))
 }

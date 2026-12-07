@@ -1,3 +1,11 @@
+type ActiveRunExecutionsEntry {
+  executionIds: [ID!]!
+  """
+  The test run ID.
+  """
+  key: ID!
+}
+
 type AssociatedUserEntry {
   """
   The user's email.
@@ -12,6 +20,47 @@ The GitHub repository an automation user is triggering runs from.
 type AutomationSource {
   org: String!
   repo: String!
+}
+
+type ClusterClaim {
+  """
+  Only set for a reserved claim.
+  """
+  executionsToWaitFor: Int
+  initiatedBy: String
+  kind: ClusterClaimKind!
+  runId: ID!
+}
+
+enum ClusterClaimKind {
+  ACQUIRING
+  OWNED
+  RESERVED
+}
+
+type ClusterExecutionSummary {
+  exclusiveNodes: Boolean!
+  failedExecutionTtlSecs: Int!
+  maxConcurrent: Int!
+  namespaceCleanupTimeoutSecs: Int!
+  pollIntervalSecs: Int!
+  retryWindowSecs: Int!
+  scenarioNodeSelector: [NodeSelectorEntry!]!
+}
+
+type ClusterQueueEntry {
+  claim: ClusterClaim
+  """
+  The cluster name.
+  """
+  key: String!
+  pendingNonProvisions: [EventSummary!]!
+  runningExecutionIds: [ID!]!
+}
+
+type ClusterSummary {
+  maxQueuedExecutions: Int!
+  pools: [WorkloadPoolSummary!]!
 }
 
 type CompoundGroupEntry {
@@ -73,9 +122,45 @@ type EnvironmentSummary {
   resolvedForVariant: String
 }
 
+type EventQueueSnapshot {
+  activeRunExecutions: [ActiveRunExecutionsEntry!]!
+  """
+  Test runs whose payloads are cached.
+  """
+  cachedRunPayloadIds: [ID!]!
+  clusters: [ClusterQueueEntry!]!
+  pools: [PoolQueueEntry!]!
+  """
+  Test executions in the resolved execution cache.
+  """
+  resolvedExecutionCacheIds: [ID!]!
+  summary: SnapshotSummary!
+}
+
+type EventSummary {
+  """
+  Informational description of the pending event
+  """
+  event: String!
+  executionId: ID!
+}
+
 type HistoryWindow {
   from: DateTime!
   to: DateTime!
+}
+
+type HourlyCount {
+  count: Int!
+  hour: DateTime!
+}
+
+type InstanceTypeCountEntry {
+  count: Int!
+  """
+  The node instance type.
+  """
+  key: String!
 }
 
 """
@@ -86,11 +171,7 @@ scalar JSON
 union ManifestEntry = ManifestLocation | UnresolvedManifest
 
 type ManifestLocation {
-  """
-  Whether the manifest is defined inline in the test plan file rather than being a file in
-  GitHub.
-  """
-  inline: Boolean!
+  isInline: Boolean!
   name: String!
   url: String!
 }
@@ -107,6 +188,26 @@ type NodeLabelWeightEntry {
   """
   key: String!
   weight: Int!
+}
+
+type NodeMeta {
+  instanceType: String!
+  name: String!
+  region: String!
+  zone: String!
+}
+
+type NodeSelectorEntry {
+  """
+  The node label key.
+  """
+  key: String!
+  value: String!
+}
+
+type NodesSummary {
+  byInstanceType: [InstanceTypeCountEntry!]!
+  nodes: [NodeMeta!]!
 }
 
 """
@@ -131,7 +232,36 @@ type PageInfo {
   startCursor: String
 }
 
+type PendingProvisionSummary {
+  executionId: ID!
+  requiresDedicated: Boolean!
+  runId: ID!
+}
+
+type PerUserExecutionSummary {
+  maxConcurrentRuns: Int!
+  maxQueuedExecutions: Int!
+  maxQueuedRuns: Int!
+  maxRunsPerHour: Int!
+}
+
+type PoolQueueEntry {
+  """
+  The pool name.
+  """
+  key: String!
+  pendingProvisions: [PendingProvisionSummary!]!
+}
+
 type QueryRoot {
+  """
+  The configured workload clusters along with their recent execution counts.
+  """
+  clusterSummary: ClusterSummary!
+  """
+  The current state of the orchestrator event queue.
+  """
+  eventQueueSnapshot: EventQueueSnapshot!
   testExecution(id: ID!): TestExecution
   testPlan(id: ID!): TestPlan
   testRun(id: ID!): TestRun
@@ -163,6 +293,12 @@ type ScalarEntry {
 type ScalarListEntry {
   key: String!
   values: [JSON!]!
+}
+
+type SnapshotSummary {
+  pendingNonProvisions: Int!
+  queued: Int!
+  running: Int!
 }
 
 """
@@ -284,7 +420,7 @@ triggered (and its runs queried) without the caller needing to know its GitHub l
 """
 type TestPlan {
   """
-  Ordered by email.
+  Users associated with this test plan.
   """
   associatedUsers: [AssociatedUserEntry!]!
   description: String
@@ -314,6 +450,9 @@ type TestPlan {
   restrictAutomatedTriggers: Boolean!
   restrictTriggers: Boolean!
   testRuns(after: String, first: Int): TestRunConnection!
+  """
+  Changes to the workload cluster config that are applied when this test plan is run.
+  """
   workloadConfigPatch: WorkloadConfigPatch!
 }
 
@@ -469,6 +608,16 @@ type VariableValue {
   scalar: JSON
 }
 
+type WorkloadClusterSummary {
+  execution: ClusterExecutionSummary!
+  hourlyExecutions: [HourlyCount!]!
+  name: String!
+  """
+  `None` when this cluster's node data could not be fetched (e.g. it is unreachable).
+  """
+  nodes: NodesSummary
+}
+
 """
 A set of overrides to a [WorkloadConfig]: a field that is `None` leaves the underlying value
 unchanged.
@@ -476,6 +625,13 @@ unchanged.
 type WorkloadConfigPatch {
   allowK8SWrite: Boolean
   nodeLabelWeights: [NodeLabelWeightEntry!]
+}
+
+type WorkloadPoolSummary {
+  clusters: [WorkloadClusterSummary!]!
+  name: String!
+  perUser: PerUserExecutionSummary!
+  supportsDedicated: Boolean!
 }
 
 """

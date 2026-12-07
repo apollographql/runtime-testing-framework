@@ -1,6 +1,9 @@
 use crate::{
+    api::cluster::cluster_summary,
+    config::Config,
     conn,
     db::{KnownTestPlan, TestExecution, TestRun},
+    event_loop::EventQueueState,
     graphql::{
         test_run::{TestRunConnection, TestRunFilter, test_run_connection},
         user::User,
@@ -9,6 +12,9 @@ use crate::{
 };
 use async_graphql::{Context, ID, Object, Result};
 use axum::http::HeaderMap;
+use rtf_orchestrator_shared::{
+    cluster_summary::ClusterSummaryResponse, event_queue::EventQueueSnapshot,
+};
 use uuid::Uuid;
 
 pub struct QueryRoot;
@@ -53,5 +59,17 @@ impl QueryRoot {
         let uuid = Uuid::parse_str(&id)?;
 
         Ok(KnownTestPlan::get_by_uuid(&uuid, conn!()).await?)
+    }
+
+    /// The configured workload clusters along with their recent execution counts.
+    async fn cluster_summary(&self) -> Result<ClusterSummaryResponse> {
+        cluster_summary(&Config::get().workload_clusters)
+            .await
+            .map_err(|e| e.to_string().into())
+    }
+
+    /// The current state of the orchestrator event queue.
+    async fn event_queue_snapshot(&self, ctx: &Context<'_>) -> Result<EventQueueSnapshot> {
+        Ok(ctx.data::<EventQueueState>()?.event_queue_snapshot().await)
     }
 }

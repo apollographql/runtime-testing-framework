@@ -3,6 +3,11 @@
 //! Maps are exposed as lists of entries with a `key` field and scalar template values as the JSON
 //! scalar.
 use crate::{
+    cluster_summary::{ClusterExecutionSummary, NodesSummary},
+    event_queue::{
+        ClusterClaimSummary, ClusterQueueState, EventQueueSnapshot, EventSummary,
+        PendingProvisionSummary, PoolQueueState,
+    },
     known_test_plan::Role,
     test_plan_details::{
         DayCounts, EnvironmentSummary, ManifestEntry, ManifestEnvironmentSummary, MatrixSummary,
@@ -10,13 +15,18 @@ use crate::{
     },
     workload_config::WorkloadConfigPatch,
 };
-use async_graphql::{ComplexObject, Enum, Json, Object, SimpleObject};
+use async_graphql::{ComplexObject, Enum, ID, Json, Object, SimpleObject};
 use rtf_config::templating::Scalar;
 use rtf_core::variables::VariableOverride;
 use std::collections::HashMap;
+use uuid::Uuid;
 
 fn json_scalars(values: &[Scalar]) -> Vec<Json<Scalar>> {
     values.iter().cloned().map(Json).collect()
+}
+
+fn ids<'a>(uuids: impl IntoIterator<Item = &'a Uuid>) -> Vec<ID> {
+    uuids.into_iter().map(|&uuid| uuid.into()).collect()
 }
 
 #[derive(SimpleObject)]
@@ -246,5 +256,181 @@ impl WorkloadConfigPatch {
                 })
                 .collect()
         })
+    }
+}
+
+#[derive(SimpleObject)]
+pub struct InstanceTypeCountEntry {
+    /// The node instance type.
+    pub key: String,
+    pub count: usize,
+}
+
+#[ComplexObject]
+impl NodesSummary {
+    async fn by_instance_type(&self) -> Vec<InstanceTypeCountEntry> {
+        self.by_instance_type
+            .iter()
+            .map(|(key, count)| InstanceTypeCountEntry {
+                key: key.clone(),
+                count: *count,
+            })
+            .collect()
+    }
+}
+
+#[derive(SimpleObject)]
+pub struct NodeSelectorEntry {
+    /// The node label key.
+    pub key: String,
+    pub value: String,
+}
+
+#[ComplexObject]
+impl ClusterExecutionSummary {
+    async fn scenario_node_selector(&self) -> Vec<NodeSelectorEntry> {
+        self.scenario_node_selector
+            .iter()
+            .map(|(key, value)| NodeSelectorEntry {
+                key: key.clone(),
+                value: value.clone(),
+            })
+            .collect()
+    }
+}
+
+#[derive(SimpleObject)]
+pub struct PoolQueueEntry {
+    /// The pool name.
+    pub key: String,
+    #[graphql(flatten)]
+    pub state: PoolQueueState,
+}
+
+#[derive(SimpleObject)]
+pub struct ClusterQueueEntry {
+    /// The cluster name.
+    pub key: String,
+    #[graphql(flatten)]
+    pub state: ClusterQueueState,
+}
+
+#[derive(SimpleObject)]
+pub struct ActiveRunExecutionsEntry {
+    /// The test run ID.
+    pub key: ID,
+    pub execution_ids: Vec<ID>,
+}
+
+#[ComplexObject]
+impl EventQueueSnapshot {
+    async fn pools(&self) -> Vec<PoolQueueEntry> {
+        self.pools
+            .iter()
+            .map(|(key, state)| PoolQueueEntry {
+                key: key.clone(),
+                state: state.clone(),
+            })
+            .collect()
+    }
+
+    async fn clusters(&self) -> Vec<ClusterQueueEntry> {
+        self.clusters
+            .iter()
+            .map(|(key, state)| ClusterQueueEntry {
+                key: key.clone(),
+                state: state.clone(),
+            })
+            .collect()
+    }
+
+    /// Test runs whose payloads are cached.
+    async fn cached_run_payload_ids(&self) -> Vec<ID> {
+        ids(&self.cached_run_payloads)
+    }
+
+    async fn active_run_executions(&self) -> Vec<ActiveRunExecutionsEntry> {
+        self.active_run_executions
+            .iter()
+            .map(|(run_id, execution_ids)| ActiveRunExecutionsEntry {
+                key: (*run_id).into(),
+                execution_ids: ids(execution_ids),
+            })
+            .collect()
+    }
+
+    /// Test executions in the resolved execution cache.
+    async fn resolved_execution_cache_ids(&self) -> Vec<ID> {
+        ids(&self.resolved_execution_cache)
+    }
+}
+
+#[ComplexObject]
+impl PendingProvisionSummary {
+    async fn execution_id(&self) -> ID {
+        self.execution_id.into()
+    }
+
+    async fn run_id(&self) -> ID {
+        self.run_id.into()
+    }
+}
+
+#[ComplexObject]
+impl ClusterQueueState {
+    async fn running_execution_ids(&self) -> Vec<ID> {
+        ids(&self.running_executions)
+    }
+}
+
+#[ComplexObject]
+impl EventSummary {
+    async fn execution_id(&self) -> ID {
+        self.execution_id.into()
+    }
+}
+
+#[derive(Enum, Copy, Clone, PartialEq, Eq)]
+pub enum ClusterClaimKind {
+    Reserved,
+    Acquiring,
+    Owned,
+}
+
+#[Object(name = "ClusterClaim")]
+impl ClusterClaimSummary {
+    async fn kind(&self) -> ClusterClaimKind {
+        match self {
+            Self::Reserved { .. } => ClusterClaimKind::Reserved,
+            Self::Acquiring { .. } => ClusterClaimKind::Acquiring,
+            Self::Owned { .. } => ClusterClaimKind::Owned,
+        }
+    }
+
+    async fn run_id(&self) -> ID {
+        match self {
+            Self::Reserved { run_id, .. }
+            | Self::Acquiring { run_id, .. }
+            | Self::Owned { run_id, .. } => (*run_id).into(),
+        }
+    }
+
+    async fn initiated_by(&self) -> Option<&str> {
+        match self {
+            Self::Reserved { initiated_by, .. }
+            | Self::Acquiring { initiated_by, .. }
+            | Self::Owned { initiated_by, .. } => initiated_by.as_deref(),
+        }
+    }
+
+    /// Only set for a reserved claim.
+    async fn executions_to_wait_for(&self) -> Option<usize> {
+        match self {
+            Self::Reserved {
+                executions_to_wait_for,
+                ..
+            } => Some(*executions_to_wait_for),
+            Self::Acquiring { .. } | Self::Owned { .. } => None,
+        }
     }
 }
