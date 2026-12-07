@@ -5,5 +5,5 @@ type: application
 version: 0.1.0
 dependencies:
   - name: postgresql
-    version: ">=15.0.0"
+    version: "18.12.32"
     repository: https://charts.bitnami.com/bitnami
