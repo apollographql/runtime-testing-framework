@@ -32,6 +32,14 @@ jobs:
           echo "should_run=true" >> "$GITHUB_OUTPUT"
         elif python3 scripts/crate_modified.py --crates rtf-orchestrator,rtf-orchestrator-cli --mainline origin/main; then
           echo "should_run=true" >> "$GITHUB_OUTPUT"
+        # Tooling and images the local stack consumes, so their updates are tested before merge.
+        elif ! git diff --quiet origin/main...HEAD -- \
+            .config/mise/mise.toml \
+            .github/workflows/integration-tests.yaml \
+            scripts/crate_modified.py \
+            toolbox/ \
+            mock-backend/; then
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
         else
           echo "should_run=false" >> "$GITHUB_OUTPUT"
         fi
