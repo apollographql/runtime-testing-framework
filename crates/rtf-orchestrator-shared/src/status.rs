@@ -1,7 +1,10 @@
 use async_graphql::{Enum, SimpleObject};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::fmt;
+use std::fmt::{self, Display};
+
+/// Marks a status message as a warning
+pub const WARNING_PREFIX: &str = "[warning] ";
 
 /// Status updates for test runs and executions are tracked as a time series, with the status of
 /// the test run being driven by the statuses of the executions inside of it.
@@ -11,6 +14,18 @@ pub struct StatusUpdate {
     /// Human readable detail about the update.
     pub message: Option<String>,
     pub updated_at: DateTime<Utc>,
+}
+
+impl StatusUpdate {
+    /// The message text without the [WARNING_PREFIX], if this update is a warning.
+    pub fn warning(&self) -> Option<&str> {
+        self.message.as_deref()?.strip_prefix(WARNING_PREFIX)
+    }
+}
+
+/// Marks a status message as a warning, to be read back with [StatusUpdate::warning].
+pub fn as_warning(msg: impl Display) -> String {
+    format!("{WARNING_PREFIX}{msg}")
 }
 
 /// An individual lifecycle status for a test run or execution.
@@ -98,4 +113,27 @@ pub enum StatusCategory {
     Failed,
     Unrunnable,
     Cancelled,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use simple_test_case::test_case;
+
+    fn update(message: Option<String>) -> StatusUpdate {
+        StatusUpdate {
+            message,
+            ..Default::default()
+        }
+    }
+
+    #[test_case(None, None; "no message")]
+    #[test_case(Some("plain message".to_string()), None; "plain message")]
+    #[test_case(Some("not a [warning] message".to_string()), None; "marker not at start")]
+    #[test_case(Some(as_warning("missing logs")), Some("missing logs"); "warning")]
+    #[test_case(Some(as_warning("")), Some(""); "empty warning")]
+    #[test]
+    fn warning_returns_unmarked_warning_text(message: Option<String>, expected: Option<&str>) {
+        assert_eq!(update(message).warning(), expected);
+    }
 }
