@@ -11,12 +11,14 @@ rtf-derive = { path = "../rtf-derive" }
 
 async-graphql = { version = "7.2.1", features = ["chrono"] }
 chrono.workspace = true
+reqwest.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 yaml_serde.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+url.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
