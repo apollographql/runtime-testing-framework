@@ -105,6 +105,8 @@ impl TestSuite {
         self.0.len()
     }
 
+    /// Cases run one after another on a single thread: they write then exec scripts, and a fork on
+    /// another thread while a script is open for writing makes the exec fail with ETXTBSY.
     pub fn spawn_cases(
         self,
         definition: CustomProviderDefinition,
@@ -113,18 +115,17 @@ impl TestSuite {
     ) -> Receiver<TestResult> {
         let (tx, rx) = mpsc::channel();
 
-        for case in self.0.into_iter() {
-            let definition = definition.clone();
-            let source = source.clone();
-            let tx = tx.clone();
+        thread::spawn(move || {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .expect("failed to create tokio runtime");
 
-            thread::spawn(move || {
-                let rt = tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build()
-                    .expect("failed to create tokio runtime");
+            for case in self.0 {
+                let definition = definition.clone();
+                let source = source.clone();
 
-                rt.block_on(async {
+                let result = rt.block_on(async {
                     let name = case
                         .path
                         .file_name()
@@ -134,7 +135,7 @@ impl TestSuite {
                     // We need a fresh context for each test to avoid incorrectly trying to use cached
                     // provider output that was just removed in the temp dir of a previous run
                     let mut ctx = (get_context)();
-                    ctx.set_sources(Sources::new(source.clone(), None, None));
+                    ctx.set_sources(Sources::new(source, None, None));
                     ctx.enable_output_capture();
 
                     let start = Instant::now();
@@ -143,18 +144,20 @@ impl TestSuite {
                         Err(e) => Outcome::Run { err: e.to_string() },
                     };
 
-                    let _ = tx.send(TestResult {
+                    TestResult {
                         name,
                         outcome,
                         elapsed: start.elapsed(),
                         captured_stdout: ctx.captured_stdout(),
                         captured_stderr: ctx.captured_stderr(),
-                    });
+                    }
                 });
-            });
-        }
 
-        // Dropping the sender when we return ensures that the channel closes when all threads finish
+                if tx.send(result).is_err() {
+                    break;
+                }
+            }
+        });
 
         rx
     }
@@ -636,6 +639,7 @@ mod tests {
     use super::*;
     use assert_fs::{TempDir, prelude::*};
     use simple_test_case::test_case;
+    use std::sync::Mutex;
 
     #[test]
     fn output_file_results_collects_all_files() {
@@ -1417,6 +1421,40 @@ mod tests {
         let outcome = attach_command_error(Outcome::Success, "ignored");
 
         assert!(outcome.is_success());
+    }
+
+    #[test]
+    fn spawn_cases_runs_every_case_on_one_thread() {
+        // Cases that write then exec scripts must not run concurrently: a fork on another thread
+        // while a script is open for writing makes the exec fail with ETXTBSY.
+        static THREADS: Mutex<Vec<thread::ThreadId>> = Mutex::new(Vec::new());
+        fn get_context() -> Context {
+            THREADS.lock().unwrap().push(thread::current().id());
+            Context::new()
+        }
+
+        let tmp = TempDir::new().unwrap();
+        for i in 0..8 {
+            create_failure_test_case(&tmp, &format!("case-{i}"), "stderr: boom");
+        }
+        let suite = TestSuite::try_load(tmp.path()).unwrap();
+        let definition: CustomProviderDefinition = serde_json::from_value(serde_json::json!({
+            "name": "noop",
+            "description": "noop",
+            "command": {"name": "noop.sh", "kind": "inline", "content": "#!/bin/sh\nexit 1\n"},
+        }))
+        .unwrap();
+
+        let results: Vec<_> = suite
+            .spawn_cases(definition, SourceDir::local(tmp.path()), get_context)
+            .into_iter()
+            .collect();
+
+        assert_eq!(results.len(), 8);
+        let mut threads = THREADS.lock().unwrap().clone();
+        threads.sort_by_key(|id| format!("{id:?}"));
+        threads.dedup();
+        assert_eq!(threads.len(), 1, "cases ran on {} threads", threads.len());
     }
 
     #[test]
