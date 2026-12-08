@@ -16,6 +16,17 @@ The JS libraries are vendored into `static/` (see the header comment in each `*.
 source) and embedded into the binary, so the UI makes no requests to third-party CDNs. To upgrade
 one, replace the file with the new release and update its header comment and the version above.
 
+## Preview
+
+To see every page without an orchestrator, serve them with canned data:
+
+```bash
+cargo run -p rtf-orchestrator-ui --example preview
+```
+
+Then open <http://127.0.0.1:8080/>, which links to each page. The data comes from `src/preview.rs`;
+add a page state there to make it previewable.
+
 ## Testing
 
 Run tests as usual with `cargo test`. Most Askama template rendering (`src/view/`) is unit-tested by
@@ -23,21 +34,15 @@ asserting on the view structs directly; a small set of full-page renders are ins
 [`insta`][0] snapshot tests, to catch unintended rendering regressions without hand-writing
 per-field assertions against the HTML output.
 
-Install the [`cargo-insta`][1] CLI to review snapshot changes:
-
-```bash
-cargo install cargo-insta
-```
-
-After a change affects a snapshot:
+The [`cargo-insta`][1] CLI, used to review snapshot changes, is installed by mise. After a change
+affects a snapshot:
 
 ```bash
 cargo insta test    # run tests and collect any changed snapshots
 cargo insta review  # interactively accept or reject each diff
 ```
 
-Accepted snapshots live alongside their test module under `src/view/snapshots/*.snap` and are
-committed to the repo.
+Accepted snapshots live under `src/templates/snapshots/*.snap` and are committed to the repo.
 
 ### JS unit tests
 
