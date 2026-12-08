@@ -348,7 +348,9 @@ impl TestCase {
             return if self.is_expected_failure() {
                 let stdout = ctx.captured_stdout();
                 let stderr = ctx.captured_stderr();
-                Ok(self.check_expected_failure(stdout, stderr))
+                let outcome = self.check_expected_failure(stdout, stderr);
+
+                Ok(attach_command_error(outcome, &e.to_string()))
             } else {
                 Ok(Outcome::Run { err: e.to_string() })
             };
@@ -493,6 +495,18 @@ impl Outcome {
                 format!("expected:\n{expected}\n\n  actual:\n{actual}")
             }
         }
+    }
+}
+
+/// A failure that happens before the command runs (e.g. a failed spawn) leaves no captured output,
+/// so on a mismatch the error is the only clue to why.
+fn attach_command_error(outcome: Outcome, err: &str) -> Outcome {
+    match outcome {
+        Outcome::ExpectedError { expected, actual } => Outcome::ExpectedError {
+            expected,
+            actual: format!("{actual}\ncommand error: {err}"),
+        },
+        other => other,
     }
 }
 
@@ -1375,6 +1389,34 @@ mod tests {
             }
             _ => panic!("expected ExpectedError, got {outcome:?}"),
         }
+    }
+
+    #[test]
+    fn attach_command_error_mismatch_appends_error() {
+        let outcome = Outcome::ExpectedError {
+            expected: "stderr: boom".into(),
+            actual: String::new(),
+        };
+
+        let outcome = attach_command_error(outcome, "Text file busy (os error 26)");
+
+        match outcome {
+            Outcome::ExpectedError { expected, actual } => {
+                assert_eq!(expected, "stderr: boom");
+                assert!(
+                    actual.contains("Text file busy (os error 26)"),
+                    "actual should surface the command error, got {actual:?}"
+                );
+            }
+            _ => panic!("expected ExpectedError, got {outcome:?}"),
+        }
+    }
+
+    #[test]
+    fn attach_command_error_success_is_unchanged() {
+        let outcome = attach_command_error(Outcome::Success, "ignored");
+
+        assert!(outcome.is_success());
     }
 
     #[test]
