@@ -34,6 +34,12 @@ pub async fn graphiql() -> Html<&'static str> {
   new window.EmbeddedSandbox({
     initialEndpoint: window.location.origin + window.location.pathname,
     target: '#sandbox',
+    initialState: {
+      pollForSchemaUpdates: false,
+      document: `query WhoAmI {\n  user {\n    email\n    kind\n  }\n}`
+    },
+    handleRequest: (endpointUrl, options) =>
+      fetch(endpointUrl, { ...options, credentials: 'same-origin' }),
   });
 </script>
 </body>
