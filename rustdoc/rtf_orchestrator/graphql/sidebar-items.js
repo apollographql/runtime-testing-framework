@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["build_schema","schema_sdl"],"type":["Schema"]};

@@ -28,7 +28,7 @@
 <a href=#28 id=28 data-nosnippet>28</a>/// is also the ref that details are resolved for, and must be carried through to the trigger form.
 <a href=#29 id=29 data-nosnippet>29</a></span><span class="attr">#[derive(Debug, Default, Deserialize)]
 <a href=#30 id=30 data-nosnippet>30</a></span><span class="kw">pub struct </span>TestPlanDetailParams {
-<a href=#31 id=31 data-nosnippet>31</a>    offset: <span class="prelude-ty">Option</span>&lt;i64&gt;,
+<a href=#31 id=31 data-nosnippet>31</a>    offset: <span class="prelude-ty">Option</span>&lt;u16&gt;,
 <a href=#32 id=32 data-nosnippet>32</a>    <span class="attr">#[serde(default, rename = <span class="string">"trigger_ref"</span>)]
 <a href=#33 id=33 data-nosnippet>33</a>    </span>trigger_git_ref: <span class="prelude-ty">Option</span>&lt;String&gt;,
 <a href=#34 id=34 data-nosnippet>34</a>    <span class="attr">#[serde(default)]
@@ -84,9 +84,9 @@
 <a href=#84 id=84 data-nosnippet>84</a>    Path(uuid): Path&lt;Uuid&gt;,
 <a href=#85 id=85 data-nosnippet>85</a>    Query(params): Query&lt;TestPlanDetailParams&gt;,
 <a href=#86 id=86 data-nosnippet>86</a>) -&gt; Response {
-<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">let </span>offset = params.offset.unwrap_or(<span class="number">0</span>).max(<span class="number">0</span>);
+<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">let </span>offset = params.offset.unwrap_or(<span class="number">0</span>);
 <a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">let </span>runs_params = KnownTestPlanRunsParams {
-<a href=#89 id=89 data-nosnippet>89</a>        limit: <span class="prelude-val">Some</span>(DEFAULT_LIMIT),
+<a href=#89 id=89 data-nosnippet>89</a>        limit: <span class="prelude-val">Some</span>(DEFAULT_LIMIT <span class="kw">as </span>u16),
 <a href=#90 id=90 data-nosnippet>90</a>        offset: <span class="prelude-val">Some</span>(offset),
 <a href=#91 id=91 data-nosnippet>91</a>        ..Default::default()
 <a href=#92 id=92 data-nosnippet>92</a>    };
@@ -122,7 +122,7 @@
 <a href=#122 id=122 data-nosnippet>122</a>            },
 <a href=#123 id=123 data-nosnippet>123</a>            TestPlanDetailPage {
 <a href=#124 id=124 data-nosnippet>124</a>                limit: DEFAULT_LIMIT,
-<a href=#125 id=125 data-nosnippet>125</a>                offset,
+<a href=#125 id=125 data-nosnippet>125</a>                offset: offset.into(),
 <a href=#126 id=126 data-nosnippet>126</a>                trigger_git_ref: params.trigger_git_ref.unwrap_or_default(),
 <a href=#127 id=127 data-nosnippet>127</a>                trigger_variables: params.trigger_variables.unwrap_or_default(),
 <a href=#128 id=128 data-nosnippet>128</a>                trigger_error: params.trigger_error,

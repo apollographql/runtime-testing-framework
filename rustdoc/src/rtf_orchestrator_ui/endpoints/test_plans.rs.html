@@ -16,18 +16,18 @@
 <a href=#16 id=16 data-nosnippet>16</a>
 <a href=#17 id=17 data-nosnippet>17</a><span class="attr">#[derive(Debug, serde::Deserialize)]
 <a href=#18 id=18 data-nosnippet>18</a></span><span class="kw">pub struct </span>TestPlansParams {
-<a href=#19 id=19 data-nosnippet>19</a>    offset: <span class="prelude-ty">Option</span>&lt;i64&gt;,
+<a href=#19 id=19 data-nosnippet>19</a>    offset: <span class="prelude-ty">Option</span>&lt;u16&gt;,
 <a href=#20 id=20 data-nosnippet>20</a>}
 <a href=#21 id=21 data-nosnippet>21</a>
 <a href=#22 id=22 data-nosnippet>22</a><span class="kw">pub async fn </span>handler&lt;C: Client&gt;(
 <a href=#23 id=23 data-nosnippet>23</a>    OrchestratorClient(client): OrchestratorClient&lt;C&gt;,
 <a href=#24 id=24 data-nosnippet>24</a>    Query(params): Query&lt;TestPlansParams&gt;,
 <a href=#25 id=25 data-nosnippet>25</a>) -&gt; Response {
-<a href=#26 id=26 data-nosnippet>26</a>    <span class="kw">let </span>offset = params.offset.unwrap_or(<span class="number">0</span>).max(<span class="number">0</span>);
+<a href=#26 id=26 data-nosnippet>26</a>    <span class="kw">let </span>offset = params.offset.unwrap_or(<span class="number">0</span>);
 <a href=#27 id=27 data-nosnippet>27</a>
 <a href=#28 id=28 data-nosnippet>28</a>    <span class="kw">let </span>list_params = KnownTestPlanListParams {
 <a href=#29 id=29 data-nosnippet>29</a>        name: <span class="prelude-val">None</span>,
-<a href=#30 id=30 data-nosnippet>30</a>        limit: <span class="prelude-val">Some</span>(DEFAULT_LIMIT),
+<a href=#30 id=30 data-nosnippet>30</a>        limit: <span class="prelude-val">Some</span>(DEFAULT_LIMIT <span class="kw">as </span>u16),
 <a href=#31 id=31 data-nosnippet>31</a>        offset: <span class="prelude-val">Some</span>(offset),
 <a href=#32 id=32 data-nosnippet>32</a>    };
 <a href=#33 id=33 data-nosnippet>33</a>    <span class="kw">let </span>(list, whoami) = <span class="macro">tokio::join!</span>(client.list_known_test_plans(<span class="kw-2">&amp;</span>list_params), client.whoami());
@@ -39,7 +39,7 @@
 <a href=#39 id=39 data-nosnippet>39</a>
 <a href=#40 id=40 data-nosnippet>40</a>    to_response(render_body(
 <a href=#41 id=41 data-nosnippet>41</a>        StatusCode::OK,
-<a href=#42 id=42 data-nosnippet>42</a>        test_plans_template(list, <span class="kw-2">&amp;</span>whoami, DEFAULT_LIMIT, offset),
+<a href=#42 id=42 data-nosnippet>42</a>        test_plans_template(list, <span class="kw-2">&amp;</span>whoami, DEFAULT_LIMIT, offset.into()),
 <a href=#43 id=43 data-nosnippet>43</a>    ))
 <a href=#44 id=44 data-nosnippet>44</a>}
 <a href=#45 id=45 data-nosnippet>45</a>

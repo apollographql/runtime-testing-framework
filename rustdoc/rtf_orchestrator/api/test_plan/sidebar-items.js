@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["delete_registered_variables","effective_test_plan_pool","put_registered_variables","test_plan_details_from_github","update_test_plan"]};
