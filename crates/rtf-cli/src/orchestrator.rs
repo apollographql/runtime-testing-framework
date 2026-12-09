@@ -2,7 +2,7 @@
 use reqwest::{Method, StatusCode, Url};
 use rtf_integrations::iap::{self, Credentials};
 use rtf_orchestrator_shared::http::{
-    Auth, OrchestratorHttp, OrchestratorRequest, RequestError, TRIGGER_REPO_HEADER,
+    Auth, OrchestratorHttp, OrchestratorRequest, RequestError, SendError, TRIGGER_REPO_HEADER,
 };
 use serde::{Serialize, de::DeserializeOwned};
 use std::{env, str::FromStr};
@@ -41,6 +41,10 @@ pub enum Error {
     /// An HTTP transport error.
     #[error(transparent)]
     Http(#[from] reqwest::Error),
+
+    /// The Orchestrator no longer supports this version of RTF.
+    #[error("{0}")]
+    UnsupportedApiVersion(String),
 }
 
 impl From<RequestError<iap::Error>> for Error {
@@ -48,6 +52,15 @@ impl From<RequestError<iap::Error>> for Error {
         match e {
             RequestError::InvalidUrl(e) => Self::InvalidUrl(e.to_string()),
             RequestError::Auth(e) => Self::Iap(e),
+        }
+    }
+}
+
+impl From<SendError> for Error {
+    fn from(e: SendError) -> Self {
+        match e {
+            SendError::UnsupportedApiVersion(message) => Self::UnsupportedApiVersion(message),
+            SendError::Http(e) => Self::Http(e),
         }
     }
 }

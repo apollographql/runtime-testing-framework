@@ -1,5 +1,5 @@
 use crate::commands::{get_context, plumbing::prepare_remote_trigger_payload};
-use crate::orchestrator::OrchestratorClient;
+use crate::orchestrator::{self, OrchestratorClient};
 use rtf_core::variables::Variables;
 use rtf_orchestrator_shared::{
     payload::{KnownTestPlanUuidPayload, TriggerPayload},
@@ -92,6 +92,8 @@ async fn trigger_and_poll(
                 }
             }
 
+            // Retrying won't help: the CLI has to be upgraded first.
+            Err(e @ orchestrator::Error::UnsupportedApiVersion(_)) => return Err(e.into()),
             Err(e) => warn!("{e}"),
         }
 
