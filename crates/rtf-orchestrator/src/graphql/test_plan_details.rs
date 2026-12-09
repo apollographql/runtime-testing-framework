@@ -118,6 +118,10 @@ impl TestPlanDetails {
     async fn environment(&self) -> Option<EnvironmentSummary> {
         self.0.environment.clone().map(EnvironmentSummary)
     }
+
+    async fn unknown_keys(&self) -> &[String] {
+        &self.0.unknown_keys
+    }
 }
 
 pub struct TestPlanVariable(shared::TestPlanVariable);

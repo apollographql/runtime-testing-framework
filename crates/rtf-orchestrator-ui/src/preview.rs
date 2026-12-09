@@ -3,7 +3,7 @@ use crate::{links::sample_config, orchestrator::mocks};
 use chrono::Utc;
 use rtf_orchestrator_shared::{
     known_test_plan::{KnownTestPlanListResponse, KnownTestPlanSummary, Role},
-    status::Status,
+    status::{Status, StatusUpdate, as_warning},
     summary::{TestRunListResponse, TestRunSummary},
     test_plan_details::{DEFAULT_DAYS, DEFAULT_DAYS_BACK, TestPlanDetails},
     whoami::WhoAmIResponse,
@@ -64,6 +64,13 @@ pub fn run_running() -> RunTemplate {
         trigger_variables: Some(
             json!({"environment": "staging", "regions": ["us-east-1", "eu-west-1"]}),
         ),
+        status_history: vec![StatusUpdate {
+            status: Status::Initialising,
+            message: Some(as_warning(
+                "unknown or deprecated keys in test plan org/repo/test-plan.yaml: scenario.typo",
+            )),
+            updated_at: Utc::now(),
+        }],
         ..mocks::sample_summary(id(1), id(2), Status::Running)
     };
 
@@ -240,6 +247,17 @@ pub fn test_plan_detail_edit_error() -> TestPlanDetailTemplate {
         )),
         ..test_plan_detail()
     }
+}
+
+pub fn test_plan_detail_unknown_keys() -> TestPlanDetailTemplate {
+    test_plan_detail_for(
+        admin(),
+        mocks::sample_known_test_plan(id(10)),
+        TestPlanDetails {
+            unknown_keys: vec!["custom_provider".to_owned(), "scenario.typo".to_owned()],
+            ..mocks::sample_test_plan_details(id(10))
+        },
+    )
 }
 
 pub fn test_plan_detail_k8s() -> TestPlanDetailTemplate {

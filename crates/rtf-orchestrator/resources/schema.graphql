@@ -350,6 +350,7 @@ type TestPlanDetails {
   environment: EnvironmentSummary
   matrix: MatrixSummary!
   source: TestPlanSource!
+  unknownKeys: [String!]!
   variables: [TestPlanVariable!]!
 }
 

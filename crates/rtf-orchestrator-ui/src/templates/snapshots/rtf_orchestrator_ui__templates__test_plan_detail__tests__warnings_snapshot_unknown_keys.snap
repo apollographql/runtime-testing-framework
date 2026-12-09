@@ -1,0 +1,14 @@
+---
+source: crates/rtf-orchestrator-ui/src/templates/test_plan_detail.rs
+expression: "render_fragment!(preview::test_plan_detail_unknown_keys().as_warnings())"
+---
+
+
+<div class="warn-box">
+    <p><strong><span aria-hidden="true">⚠</span> Warning</strong></p>
+    <ul>
+        
+        <li>Unknown or deprecated keys in this test plan: custom_provider, scenario.typo</li>
+        
+    </ul>
+</div>

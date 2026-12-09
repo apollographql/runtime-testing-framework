@@ -72,7 +72,7 @@ async fn test_plan_details_from_github_at_sha(
     let LoadedTestPlan {
         test_plan,
         sources,
-        unknown_keys: _,
+        unknown_keys,
     } = OrchestratorTestPlan::try_load_and_resolve_from_github(
         org,
         repo,
@@ -107,6 +107,7 @@ async fn test_plan_details_from_github_at_sha(
         pool: Default::default(),
         history: Default::default(),
         registered_variables: Default::default(),
+        unknown_keys,
     })
 }
 

@@ -2,7 +2,7 @@ use crate::view::RunView;
 use askama::Template;
 
 #[derive(Debug, Template)]
-#[template(path = "run.html", blocks = ["back_links", "cancel", "run"])]
+#[template(path = "run.html", blocks = ["warnings", "back_links", "cancel", "run"])]
 pub struct RunTemplate {
     pub run: RunView,
 }
@@ -19,7 +19,7 @@ mod tests {
     use crate::{links::sample_config, render_fragment};
     use chrono::{DateTime, Duration, TimeZone, Utc};
     use rtf_orchestrator_shared::{
-        status::Status,
+        status::{Status, StatusUpdate, as_warning},
         summary::{TestExecutionSummary, TestRunSummary},
     };
     use serde_json::json;
@@ -43,6 +43,20 @@ mod tests {
             initiated_by: "someone@apollographql.com".to_owned(),
             started_at: started,
             updated_at: started + Duration::minutes(5),
+            status_history: vec![
+                StatusUpdate {
+                    status: Status::Running,
+                    message: Some("run started".to_owned()),
+                    updated_at: started + Duration::minutes(1),
+                },
+                StatusUpdate {
+                    status: Status::Initialising,
+                    message: Some(as_warning(
+                        "unknown or deprecated keys in test plan org/repo/test-plan.yaml: scenario.typo",
+                    )),
+                    updated_at: started,
+                },
+            ],
             executions: vec![
                 TestExecutionSummary {
                     id: Uuid::from_u128(3),
@@ -103,6 +117,23 @@ mod tests {
         RunTemplate {
             run: RunView::new(run, fixed_now(), &sample_config(), String::new()),
         }
+    }
+
+    #[test]
+    fn warnings_snapshot() {
+        insta::assert_snapshot!(render_fragment!(running_run().as_warnings()));
+    }
+
+    #[test]
+    fn warnings_container_is_rendered_without_warnings() {
+        // Only the empty `#warnings` element is expected here, which is invisible to users. It
+        // must still exist so polling has a target to swap new warnings into (see run.html).
+        let rendered = terminal_run_without_test_plan()
+            .as_warnings()
+            .render()
+            .unwrap();
+
+        assert!(rendered.contains(r#"id="warnings""#), "{rendered}");
     }
 
     #[test]

@@ -911,6 +911,7 @@ pub(crate) mod mocks {
                     VariableOverride::Scalar(Scalar::from("my-graph@current")),
                 )]),
             )]),
+            unknown_keys: Vec::new(),
         }
     }
 

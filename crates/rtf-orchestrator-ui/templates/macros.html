@@ -6,6 +6,20 @@
 {% endmatch %}
 {% endmacro %}
 
+{# Kept visually separate from status_pill: a warning never changes a run's or execution's status. #}
+{% macro warning_callout(messages) %}
+{%- if !messages.is_empty() %}
+<div class="warn-box">
+    <p><strong><span aria-hidden="true">⚠</span> Warning</strong></p>
+    <ul>
+        {% for message in messages.iter() %}
+        <li>{{ message }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif -%}
+{% endmacro %}
+
 {% macro status_pill(status) %}<span class="status {{ status.class }}">{{ status.label }}</span>{% endmacro %}
 
 {% macro copy_button(value, label) %}

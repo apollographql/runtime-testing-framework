@@ -119,6 +119,8 @@ pub struct TestPlanDetails {
     pub history: TestPlanHistory,
     #[serde(default)]
     pub registered_variables: BTreeMap<String, HashMap<String, VariableOverride>>,
+    #[serde(default)]
+    pub unknown_keys: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]

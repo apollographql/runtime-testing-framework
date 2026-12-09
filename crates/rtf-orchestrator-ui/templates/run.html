@@ -4,6 +4,12 @@
 {% block title %}Run {{ run.id }}{% endblock %}
 
 {% block content %}
+{# Rendered even when empty so polling #run can swap warnings in out-of-band #}
+{% block warnings %}
+<div id="warnings">
+    {%- call macros::warning_callout(run.warnings) %}{% endcall %}
+</div>
+{% endblock %}
 {% block back_links %}
 <p><a href="/ui">&larr; Find another run</a></p>
 {% match run.test_plan_id %}
@@ -28,7 +34,7 @@
 {% endif %}
 {% endblock %}
 {% block run %}
-<div id="run" {% if run.should_poll %} hx-get="{{ run.poll_url() }}" hx-select="#run" hx-trigger="every 10s"
+<div id="run" {% if run.should_poll %} hx-get="{{ run.poll_url() }}" hx-select="#run" hx-select-oob="#warnings" hx-trigger="every 10s"
     hx-swap="outerHTML" {% endif %}>
     <section class="banner">
         <h2>{{ run.name }}</h2>
@@ -36,7 +42,7 @@
         <p class="muted">
             {% if run.should_poll %}Auto-refreshing every 10s{% else %}Auto-refresh stopped{% endif %}
             &middot; last updated {{ run.last_updated }}
-            <button type="button" hx-get="{{ run.poll_url() }}" hx-select="#run" hx-target="#run"
+            <button type="button" hx-get="{{ run.poll_url() }}" hx-select="#run" hx-select-oob="#warnings" hx-target="#run"
                 hx-swap="outerHTML">
                 Refresh now</button>
         </p>
