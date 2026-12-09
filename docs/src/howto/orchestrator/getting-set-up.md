@@ -39,9 +39,16 @@ cargo install --path crates/rtf-cli
 ```
 
 Very occasionally, changes to the Orchestrator API will require you to install a newer build of the
-CLI. If `rtf remote` commands start failing, please try pulling latest on `main` and reinstalling.
-If the errors persist, please reach out to the Runtime Readiness team in
-`#proj-runtime-testing-framework` to report the issue.
+CLI. The Orchestrator tells the CLI when this is coming:
+
+- A warning that the Orchestrator will stop supporting your version of RTF means your CLI still
+  works, but you should upgrade soon.
+- An error that the Orchestrator no longer supports your version of RTF means `rtf remote` commands
+  will fail until you upgrade.
+
+To upgrade, pull the latest `main` and reinstall with the command above. If `rtf remote` commands
+still fail, please reach out to the Runtime Readiness team in `#proj-runtime-testing-framework` to
+report the issue.
 
 ## Running a Test Plan under the Orchestrator
 
