@@ -3,6 +3,7 @@ use rtf_core::variables::Variables;
 
 pub mod cli;
 pub mod commands;
+pub mod orchestrator;
 
 /// The environment variable to set to control logging within the rtf CLI
 pub const LOG_LEVEL_ENV_VAR: &str = "APOLLO_RTF_LOG";

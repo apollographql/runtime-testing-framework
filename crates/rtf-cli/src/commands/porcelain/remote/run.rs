@@ -1,7 +1,7 @@
 use crate::commands::{get_context, plumbing::prepare_remote_trigger_payload};
+use crate::orchestrator::{self, OrchestratorClient};
 use reqwest::{StatusCode, Url};
 use rtf_core::variables::Variables;
-use rtf_integrations::orchestrator::{self, OrchestratorClient};
 use rtf_orchestrator_shared::{
     PurgeRequest,
     payload::{KnownTestPlanUuidPayload, TriggerPayload},

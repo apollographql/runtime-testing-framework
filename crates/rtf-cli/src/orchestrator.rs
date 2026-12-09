@@ -1,25 +1,87 @@
-//! IAP-authenticated HTTP client for the RTF Orchestrator Service.
-use crate::orchestrator::{
-    DEFAULT_ORCHESTRATOR_URL, Error, GCP_PROJECT, IAP_OAUTH_CLIENT_ID_SECRET_NAME,
-    IAP_OAUTH_CLIENT_SECRET_SECRET_NAME, ORCHESTRATOR_URL_ENV_VAR, Result, TRIGGER_REPO_ENV_VAR,
-    TRIGGER_REPO_HEADER,
-    auth::{AdcCredentials, id_token},
+//! HTTP client for the RTF Orchestrator Service, authenticated through Google Cloud IAP.
+use reqwest::{Method, StatusCode, Url};
+use rtf_integrations::iap::{self, Credentials};
+use rtf_orchestrator_shared::http::{
+    Auth, OrchestratorHttp, OrchestratorRequest, RequestError, TRIGGER_REPO_HEADER,
 };
-use google_cloud_gax::error::rpc::Code;
-use google_cloud_secretmanager_v1::client::SecretManagerService;
-use reqwest::{Client, Method, RequestBuilder, Url};
 use serde::{Serialize, de::DeserializeOwned};
 use std::{env, str::FromStr};
+
+/// The default base URL for the Orchestrator.
+pub const DEFAULT_ORCHESTRATOR_URL: &str = "https://api.rtf.apollographql.com";
+
+/// The environment variable that overrides the
+/// [default Orchestrator URL][DEFAULT_ORCHESTRATOR_URL].
+pub const ORCHESTRATOR_URL_ENV_VAR: &str = "RTF_ORCHESTRATOR_URL";
+
+/// If set, becomes the value of [TRIGGER_REPO_HEADER] in requests to the Orchestrator.
+/// This is only checked for known automation users.
+pub const TRIGGER_REPO_ENV_VAR: &str = "APOLLO_RTF_TRIGGER_REPO";
+
+/// Errors that can occur when building or using an [OrchestratorClient].
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    /// A request to the Orchestrator failed
+    #[error("got {status} response from Orchestrator: {body:?}")]
+    FailedRequest {
+        /// The status code returned by the Orchestrator
+        status: StatusCode,
+        /// The response body returned by the Orchestrator
+        body: String,
+    },
+
+    /// The provided endpoint produced an invalid URL when combined with the client base URL.
+    #[error("invalid URL: {0}")]
+    InvalidUrl(String),
+
+    /// Authenticating with IAP failed.
+    #[error(transparent)]
+    Iap(#[from] iap::Error),
+
+    /// An HTTP transport error.
+    #[error(transparent)]
+    Http(#[from] reqwest::Error),
+}
+
+impl From<RequestError<iap::Error>> for Error {
+    fn from(e: RequestError<iap::Error>) -> Self {
+        match e {
+            RequestError::InvalidUrl(e) => Self::InvalidUrl(e.to_string()),
+            RequestError::Auth(e) => Self::Iap(e),
+        }
+    }
+}
+
+/// Alias for a [Result][std::result::Result] where the error variant is an [Error].
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// Authenticates as the user (or CI service account) that ADC resolves to.
+#[derive(Debug)]
+struct IapUser {
+    credentials: Credentials,
+    trigger_repo: Option<String>,
+}
+
+impl Auth for IapUser {
+    type Error = iap::Error;
+
+    async fn apply(
+        &self,
+        req: reqwest::RequestBuilder,
+    ) -> std::result::Result<reqwest::RequestBuilder, Self::Error> {
+        let mut req = req.bearer_auth(self.credentials.id_token().await?);
+        if let Some(trigger_repo) = self.trigger_repo.as_ref() {
+            req = req.header(TRIGGER_REPO_HEADER, trigger_repo);
+        }
+
+        Ok(req)
+    }
+}
 
 /// Authenticated HTTP client for the RTF Orchestrator Service, protected by Google Cloud IAP.
 #[derive(Debug)]
 pub struct OrchestratorClient {
-    adc: AdcCredentials,
-    client_id: String,
-    client_secret: String,
-    http_client: Client,
-    base_url: Url,
-    trigger_repo: Option<String>,
+    http: OrchestratorHttp<IapUser>,
 }
 
 impl OrchestratorClient {
@@ -35,7 +97,7 @@ impl OrchestratorClient {
         .await
     }
 
-    /// Build a new client using the [`ORCHESTRATOR_URL_ENV_VAR`] environment variable, falling
+    /// Build a new client using the [ORCHESTRATOR_URL_ENV_VAR] environment variable, falling
     /// back to the [default Orchestrator URL][DEFAULT_ORCHESTRATOR_URL] if it is unset.
     ///
     /// Loads Application Default Credentials from disk and fetches the IAP
@@ -55,39 +117,24 @@ impl OrchestratorClient {
     /// Loads Application Default Credentials from disk and fetches the IAP
     /// OAuth client credentials from Secret Manager.
     pub async fn new_with_base_url(base_url: Url, trigger_repo: Option<String>) -> Result<Self> {
-        let adc = AdcCredentials::load()?;
-
-        let (client_id, client_secret) = fetch_secrets().await?;
+        let auth = IapUser {
+            credentials: Credentials::load().await?,
+            trigger_repo,
+        };
 
         Ok(Self {
-            adc,
-            client_id,
-            client_secret,
-            http_client: Client::new(),
-            base_url,
-            trigger_repo,
+            http: OrchestratorHttp::new(reqwest::Client::new(), base_url, auth),
         })
     }
 
     /// The base URL of the Orchestrator this client sends requests to.
     pub fn base_url(&self) -> &Url {
-        &self.base_url
+        self.http.base_url()
     }
 
     /// Prepare a new authenticated request for sending to the Orchestrator.
-    pub async fn request(&self, method: Method, endpoint: &str) -> Result<RequestBuilder> {
-        let id_token = id_token(&self.adc, &self.client_id, &self.client_secret).await?;
-        let url = self
-            .base_url
-            .join(endpoint)
-            .map_err(|e| Error::InvalidUrl(e.to_string()))?;
-
-        let mut builder = self.http_client.request(method, url).bearer_auth(id_token);
-        if let Some(trigger_repo) = self.trigger_repo.as_ref() {
-            builder = builder.header(TRIGGER_REPO_HEADER, trigger_repo);
-        }
-
-        Ok(builder)
+    pub async fn request(&self, method: Method, endpoint: &str) -> Result<OrchestratorRequest> {
+        Ok(self.http.request(method, endpoint).await?)
     }
 
     /// Make a GET request to the Orchestrator, deserializing the response body from JSON.
@@ -129,7 +176,7 @@ impl OrchestratorClient {
         let resp = self
             .request(Method::POST, endpoint)
             .await?
-            .json(body)
+            .map(|req| req.json(body))
             .send()
             .await?;
 
@@ -143,39 +190,4 @@ impl OrchestratorClient {
             Err(Error::FailedRequest { status, body })
         }
     }
-}
-
-async fn fetch_secrets() -> Result<(String, String)> {
-    let client = SecretManagerService::builder().build().await?;
-
-    let client_id = fetch_secret(&client, IAP_OAUTH_CLIENT_ID_SECRET_NAME).await?;
-    let client_secret = fetch_secret(&client, IAP_OAUTH_CLIENT_SECRET_SECRET_NAME).await?;
-
-    Ok((client_id, client_secret))
-}
-
-async fn fetch_secret(client: &SecretManagerService, secret_name: &str) -> Result<String> {
-    let response = client
-        .access_secret_version()
-        .set_name(format!(
-            "projects/{GCP_PROJECT}/secrets/{secret_name}/versions/latest"
-        ))
-        .send()
-        .await
-        .map_err(|e| {
-            if e.status().is_some_and(|s| s.code == Code::PermissionDenied) {
-                Error::SecretManagerPermissionDenied {
-                    secret_name: secret_name.to_owned(),
-                    project: GCP_PROJECT,
-                }
-            } else {
-                Error::GoogleSecretManager(e)
-            }
-        })?;
-
-    let payload = response
-        .payload
-        .ok_or_else(|| Error::InvalidSecret("response missing payload".to_owned()))?;
-
-    String::from_utf8(payload.data.to_vec()).map_err(|e| Error::InvalidSecret(e.to_string()))
 }

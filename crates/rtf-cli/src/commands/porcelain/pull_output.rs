@@ -1,8 +1,8 @@
 use crate::commands::get_context_and_check_outdir;
+use crate::orchestrator::OrchestratorClient;
 use futures::future::try_join_all;
 use reqwest::{Method, StatusCode};
 use rtf_config::context::ResolutionContext;
-use rtf_integrations::orchestrator::OrchestratorClient;
 use rtf_orchestrator_shared::summary::{TestExecutionSummary, TestRunSummary};
 use std::path::Path;
 use tracing::{info, warn};

@@ -1,5 +1,5 @@
+use crate::orchestrator::OrchestratorClient;
 use reqwest::Method;
-use rtf_integrations::orchestrator::OrchestratorClient;
 use std::io::{Write, stdout};
 
 pub async fn execute_remote_request(
@@ -13,9 +13,10 @@ pub async fn execute_remote_request(
 
     match (data, method) {
         (Some(body), Method::POST | Method::PUT) if !plain_text => {
-            req = req.json(&serde_json::from_str::<serde_json::Value>(body)?)
+            let json = serde_json::from_str::<serde_json::Value>(body)?;
+            req = req.map(|b| b.json(&json))
         }
-        (Some(body), _) => req = req.body(body.to_string()),
+        (Some(body), _) => req = req.map(|b| b.body(body.to_string())),
         _ => (),
     }
 

@@ -4427,6 +4427,7 @@ dependencies = [
  "serde_json",
  "simple_test_case",
  "tabled",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
  "tracing-subscriber",

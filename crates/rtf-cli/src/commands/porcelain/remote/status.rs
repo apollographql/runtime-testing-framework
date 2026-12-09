@@ -1,4 +1,4 @@
-use rtf_integrations::orchestrator::OrchestratorClient;
+use crate::orchestrator::OrchestratorClient;
 use rtf_orchestrator_shared::summary::{TestExecutionSummary, TestRunSummary};
 use uuid::Uuid;
 

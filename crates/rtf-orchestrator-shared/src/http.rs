@@ -7,6 +7,9 @@ use reqwest::{Method, RequestBuilder, Response, Url};
 use std::future::Future;
 use thiserror::Error;
 
+/// Identifies the repo that known automation users are submitting workloads from.
+pub const TRIGGER_REPO_HEADER: &str = "x-rtf-trigger-repo";
+
 /// Authenticates a request to the Orchestrator.
 pub trait Auth: Send + Sync {
     type Error;
