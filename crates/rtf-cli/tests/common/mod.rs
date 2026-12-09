@@ -20,6 +20,7 @@ pub const UNKNOWN_KEYS_IN_FIXTURE: &[&str] = &[
     "scenario.override",
     "environment.relative_path",
     "scenario[nested/scenario.yaml].env_var",
+    "environment.overrides.descriptions",
 ];
 
 /// Unknown keys in the `unknown-keys-remote` test plan.

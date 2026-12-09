@@ -318,8 +318,7 @@ pub struct LoadedTestPlan<P: Prepare> {
     pub sources: Sources,
     /// Dotted paths of keys in the test plan file that were ignored when
     /// parsing it, including inside inline `scenario` and `environment`
-    /// sections and the files they reference with `from`. `overrides` are not
-    /// checked.
+    /// sections, the files they reference with `from`, and their `overrides`.
     pub unknown_keys: Vec<String>,
 }
 
@@ -366,7 +365,7 @@ mod tests {
         TempDir,
         prelude::{FileWriteStr, PathChild, PathCreateDir},
     };
-    use indoc::indoc;
+    use indoc::{formatdoc, indoc};
     use simple_test_case::test_case;
     use std::path::PathBuf;
 
@@ -1940,6 +1939,71 @@ mod tests {
                 "scenario[scenario.yaml].typo"
             ]
         );
+    }
+
+    #[tokio::test]
+    async fn unknown_keys_in_overrides_are_reported() {
+        let scenario = format!("{FROM_SCENARIO}overrides:\n  typo: 1\n");
+        let environment = format!("{FROM_ENVIRONMENT}overrides:\n  setup:\n    typo: 1\n");
+
+        let keys =
+            unknown_keys_for(&scenario, &environment, VALID_SCENARIO, VALID_ENVIRONMENT).await;
+
+        assert_eq!(
+            keys,
+            [
+                "environment.overrides.setup.typo",
+                "scenario.overrides.typo"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn unknown_keys_are_attributed_to_base_file_or_overrides() {
+        let scenario_file = format!("{VALID_SCENARIO}base_typo: 1\n");
+        let scenario = format!("{FROM_SCENARIO}overrides:\n  override_typo: 1\n");
+
+        let keys =
+            unknown_keys_for(&scenario, &inline(VALID_ENVIRONMENT), &scenario_file, "").await;
+
+        assert_eq!(
+            keys,
+            [
+                "scenario.overrides.override_typo",
+                "scenario[scenario.yaml].base_typo"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn unknown_keys_in_override_sequence_items_use_override_index() {
+        // The items differ in shape so that matching the override item against the base item,
+        // which `merge_yaml` puts first, would wrongly report `path` as unknown.
+        let scenario_file = formatdoc!(
+            r#"
+                {VALID_SCENARIO}file_providers:
+                  - name: base.txt
+                    env_var: BASE
+                    kind: inline
+                    content: x
+            "#
+        );
+        let scenario = formatdoc!(
+            r#"
+                {FROM_SCENARIO}overrides:
+                  file_providers:
+                    - name: override.txt
+                      env_var: OVERRIDE
+                      kind: relative_path
+                      path: override.txt
+                      typo: 1
+            "#
+        );
+
+        let keys =
+            unknown_keys_for(&scenario, &inline(VALID_ENVIRONMENT), &scenario_file, "").await;
+
+        assert_eq!(keys, ["scenario.overrides.file_providers[0].typo"]);
     }
 
     #[tokio::test]

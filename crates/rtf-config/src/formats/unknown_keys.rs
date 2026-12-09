@@ -45,6 +45,54 @@ fn diff_against<T: Serialize>(original: &Value, parsed: &T) -> Result<Vec<String
     Ok(unknown)
 }
 
+/// Return the path of every key in `overrides` that `merged` ignored, where `merged` was parsed
+/// from `base` with `overrides` merged on top by [crate::merge_yaml].
+///
+/// Paths are relative to `overrides`, so sequence indices are those the user wrote rather than
+/// positions in the merged sequence.
+pub(crate) fn unknown_override_keys<T: Serialize>(
+    overrides: &Value,
+    base: &Value,
+    merged: &T,
+) -> Result<Vec<String>> {
+    let round_trip = strip_base_items(yaml_serde::to_value(merged)?, base);
+    let mut unknown = Vec::new();
+    collect_unknown_keys(overrides, &round_trip, "", &mut unknown);
+
+    Ok(unknown)
+}
+
+/// Drop `base`'s items from the front of each sequence in `merged`, leaving the items that
+/// [crate::merge_yaml] appended from the overrides at the indices they had there.
+fn strip_base_items(merged: Value, base: &Value) -> Value {
+    match (merged, base) {
+        (Value::Mapping(merged), Value::Mapping(base)) => {
+            let base: HashMap<String, &Value> =
+                base.iter().map(|(k, v)| (key_to_string(k), v)).collect();
+
+            Value::Mapping(
+                merged
+                    .into_iter()
+                    .map(|(k, v)| {
+                        let v = match base.get(&key_to_string(&k)) {
+                            Some(b) => strip_base_items(v, b),
+                            None => v,
+                        };
+                        (k, v)
+                    })
+                    .collect(),
+            )
+        }
+
+        (Value::Sequence(merged), Value::Sequence(base)) => {
+            Value::Sequence(merged.into_iter().skip(base.len()).collect())
+        }
+
+        // Anything else was replaced by the overrides rather than merged.
+        (merged, _) => merged,
+    }
+}
+
 /// Push the path of every key in `original` that is missing from `round_trip`. Children of an
 /// unknown key are not reported.
 fn collect_unknown_keys(original: &Value, round_trip: &Value, path: &str, out: &mut Vec<String>) {
@@ -113,6 +161,8 @@ mod tests {
         nested: Option<Inner>,
         #[serde(default)]
         items: Vec<Inner>,
+        #[serde(default)]
+        shapes: Vec<Untagged>,
         #[serde(flatten)]
         flattened: Flattened,
         #[serde(default)]
@@ -191,6 +241,35 @@ mod tests {
             unknown_keys("name: x\nuntagged:\n  a: y\n  b: z\n"),
             ["untagged.b"]
         );
+    }
+
+    /// Merge `overrides` onto `base` as test plan overrides are, then find the unknown override keys.
+    fn override_keys(base: &str, overrides: &str) -> Vec<String> {
+        let base: Value = yaml_serde::from_str(base).unwrap();
+        let overrides: Value = yaml_serde::from_str(overrides).unwrap();
+        let mut merged = base.clone();
+        crate::merge_yaml(overrides.clone(), &mut merged);
+        let merged: Outer = yaml_serde::from_value(merged).unwrap();
+
+        unknown_override_keys(&overrides, &base, &merged).unwrap()
+    }
+
+    #[test_case("name: x\n", "name: y\n", &[]; "valid override")]
+    #[test_case("name: x\n", "typo: 1\n", &["typo"]; "top level key")]
+    #[test_case("name: x\nnested:\n  a: y\n", "nested:\n  typo: 1\n", &["nested.typo"]; "key merged into base mapping")]
+    #[test_case("name: x\n", "nested:\n  a: y\n  typo: 1\n", &["nested.typo"]; "key in mapping absent from base")]
+    #[test_case("name: x\ntypo: 1\n", "name: y\n", &[]; "base key not reported")]
+    #[test_case("name: x\ntypo: 1\n", "typo: 2\n", &["typo"]; "key in both base and overrides reported")]
+    #[test_case("name: x\nitems:\n  - a: y\n  - a: z\n", "items:\n  - a: w\n    typo: 1\n", &["items[0].typo"]; "appended item uses override index")]
+    #[test_case("name: x\nitems:\n  - a: y\n", "items:\n  - a: v\n  - a: w\n    typo: 1\n", &["items[1].typo"]; "later appended item uses override index")]
+    #[test_case("name: x\n", "items:\n  - a: w\n    typo: 1\n", &["items[0].typo"]; "sequence absent from base")]
+    #[test_case("name: x\nitems:\n  - a: y\n    typo: 1\n", "items:\n  - a: z\n", &[]; "key in base sequence item not reported")]
+    #[test_case("name: x\nshapes:\n  - a: y\n", "shapes:\n  - b: z\n", &[]; "appended item not matched against base item")]
+    #[test_case("name: x\nshapes:\n  - a: y\n", "shapes:\n  - a: v\n  - b: w\n", &[]; "later appended item not matched against earlier item")]
+    #[test_case("name: x\ntagged: !struct\n  a: y\n", "tagged: !struct\n  a: z\n  typo: 1\n", &["tagged.typo"]; "tagged override replaces base")]
+    #[test]
+    fn unknown_override_keys_reports(base: &str, overrides: &str, expected: &[&str]) {
+        assert_eq!(override_keys(base, overrides), expected);
     }
 
     #[test]

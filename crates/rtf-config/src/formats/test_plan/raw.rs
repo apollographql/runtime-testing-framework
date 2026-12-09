@@ -6,7 +6,9 @@ use crate::{
         CustomProviderDeclaration, EnvironmentConfig, Error, Matrix, Result, ScenarioConfig,
         TestPlan,
         test_plan::{LoadedTestPlan, Sources},
-        unknown_keys::{from_str_with_unknown_keys, from_value_with_unknown_keys},
+        unknown_keys::{
+            from_str_with_unknown_keys, from_value_with_unknown_keys, unknown_override_keys,
+        },
     },
     merge_yaml,
     providers::file::{RawSource, SourceDir, StableSource},
@@ -258,6 +260,7 @@ impl ConfigSpec {
                 let (mut t, keys): (T, _) = from_str_with_unknown_keys(&file_content)?;
                 t.ensure_no_duplicate_keys()?;
 
+                let mut override_keys = Vec::new();
                 if overrides != yaml_serde::Value::Null {
                     if let Some(m) = overrides.as_mapping()
                         && m.contains_key("custom_providers")
@@ -268,6 +271,7 @@ impl ConfigSpec {
                     let mut base: yaml_serde::Value = yaml_serde::from_str(&file_content)?;
                     let yaml_src = yaml_serde::to_value(&StableSource::TestPlan)?;
                     set_source_for_relative_paths(&mut overrides, &yaml_src);
+                    let (unmerged_overrides, unmerged_base) = (overrides.clone(), base.clone());
                     merge_yaml(overrides, &mut base);
 
                     // Now that we've merged we need to handle deduplication of arrays in order to
@@ -275,6 +279,9 @@ impl ConfigSpec {
                     // file. try_dedup_and_sort can error at this stage if there were duplicates
                     // within the overrides themselves.
                     let mut merged: T = yaml_serde::from_value(base)?;
+                    // Must run before `try_dedup_and_sort`: key paths are matched by index.
+                    override_keys =
+                        unknown_override_keys(&unmerged_overrides, &unmerged_base, &merged)?;
                     merged.try_dedup_and_sort()?;
                     t = merged;
                 }
@@ -282,7 +289,9 @@ impl ConfigSpec {
                 Ok(LoadedConfig {
                     config: t,
                     source: Some(src),
-                    unknown_keys: prefixed(&file_prefix, keys).collect(),
+                    unknown_keys: prefixed(&file_prefix, keys)
+                        .chain(prefixed(&format!("{section}.overrides"), override_keys))
+                        .collect(),
                 })
             }
         }
