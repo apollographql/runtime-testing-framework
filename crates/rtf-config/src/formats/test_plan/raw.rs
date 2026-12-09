@@ -4,7 +4,11 @@ use crate::{
     context::ResolutionContext,
     formats::{
         CustomProviderDeclaration, EnvironmentConfig, Error, Matrix, Result, ScenarioConfig,
-        TestPlan, test_plan::Sources,
+        TestPlan,
+        test_plan::{LoadedTestPlan, Sources},
+        unknown_keys::{
+            from_str_with_unknown_keys, from_value_with_unknown_keys, unknown_override_keys,
+        },
     },
     merge_yaml,
     providers::file::{RawSource, SourceDir, StableSource},
@@ -46,12 +50,16 @@ impl RawTestPlanConfig {
         self,
         tp_source: SourceDir,
         ctx: &impl ResolutionContext,
-    ) -> Result<(TestPlan<P>, Sources)> {
+    ) -> Result<LoadedTestPlan<P>> {
         let res = self
             .environment
-            .try_into_config_with_source::<EnvironmentConfig<P::Environment>>(&tp_source, ctx)
+            .try_into_config_with_source::<EnvironmentConfig<P::Environment>>(
+                "environment",
+                &tp_source,
+                ctx,
+            )
             .await;
-        let (environment, environment_source) = match res {
+        let environment = match res {
             Ok(data) => data,
             Err(err) => {
                 error!("malformed environment config section");
@@ -61,9 +69,9 @@ impl RawTestPlanConfig {
 
         let res = self
             .scenario
-            .try_into_config_with_source::<ScenarioConfig<P::Scenario>>(&tp_source, ctx)
+            .try_into_config_with_source::<ScenarioConfig<P::Scenario>>("scenario", &tp_source, ctx)
             .await;
-        let (scenario, scenario_source) = match res {
+        let scenario = match res {
             Ok(data) => data,
             Err(err) => {
                 error!("malformed scenario config section");
@@ -71,28 +79,50 @@ impl RawTestPlanConfig {
             }
         };
 
-        let mut sources = Sources::new(tp_source, scenario_source, environment_source);
+        let mut sources = Sources::new(tp_source, scenario.source, environment.source);
         sources
             .try_load_custom_providers(
                 &self.custom_providers,
-                &scenario.custom_providers,
-                &environment.custom_providers,
+                &scenario.config.custom_providers,
+                &environment.config.custom_providers,
                 ctx,
             )
             .await?;
 
-        Ok((
-            TestPlan {
+        Ok(LoadedTestPlan {
+            test_plan: TestPlan {
                 name: self.name,
                 description: self.description,
                 variables: self.variables,
                 matrix: self.matrix.into(),
                 custom_providers: self.custom_providers,
-                scenario,
-                environment,
+                scenario: scenario.config,
+                environment: environment.config,
             },
             sources,
-        ))
+            unknown_keys: [environment.unknown_keys, scenario.unknown_keys].concat(),
+        })
+    }
+}
+
+/// A scenario or environment config resolved from a [ConfigSpec].
+struct LoadedConfig<T> {
+    config: T,
+    /// Where `config` was read from, or `None` if it was inline in the test plan.
+    source: Option<SourceDir>,
+    /// Paths of ignored keys, starting with the name of the test plan section.
+    unknown_keys: Vec<String>,
+}
+
+fn prefixed(prefix: &str, keys: Vec<String>) -> impl Iterator<Item = String> {
+    keys.into_iter().map(move |k| format!("{prefix}.{k}"))
+}
+
+/// The config file path as the user wrote it in the test plan.
+fn written_path(from: &RawSource) -> String {
+    match from {
+        RawSource::Local { relative_path } => relative_path.display().to_string(),
+        RawSource::Github { path, .. } => path.display().to_string(),
     }
 }
 
@@ -196,19 +226,25 @@ impl ConfigSpec {
     /// directly from inline content or a [crate::providers::file::FileProvider]
     async fn try_into_config_with_source<T>(
         self,
+        section: &str,
         tp_source: &SourceDir,
         ctx: &impl ResolutionContext,
-    ) -> Result<(T, Option<SourceDir>)>
+    ) -> Result<LoadedConfig<T>>
     where
-        T: CheckArrayDuplicates + DeserializeOwned,
+        T: CheckArrayDuplicates + DeserializeOwned + Serialize,
     {
         match self {
             Self::Inline { inline } => {
-                let mut t: T = yaml_serde::from_value(inline)?;
+                // Must run before `sort_arrays`: key paths are matched to the original by index.
+                let (mut t, keys): (T, _) = from_value_with_unknown_keys(inline)?;
                 t.ensure_no_duplicate_keys()?;
                 t.sort_arrays();
 
-                Ok((t, None))
+                Ok(LoadedConfig {
+                    config: t,
+                    source: None,
+                    unknown_keys: prefixed(&format!("{section}.inline"), keys).collect(),
+                })
             }
             Self::From {
                 from,
@@ -216,11 +252,15 @@ impl ConfigSpec {
             } => {
                 // When applying overrides we need to make sure that the base config file is valid
                 // before we start and then re-validate following the merge.
+                // Keys in the file are reported as `section[path].key`, because `section.from.key`
+                // already names a key under `from` in the test plan itself.
+                let file_prefix = format!("{section}[{}]", written_path(&from));
                 let (src, file_name) = from.try_into_source_and_filename(tp_source, ctx)?;
                 let file_content = src.try_get_file_content(file_name, ctx).await?;
-                let mut t: T = yaml_serde::from_str(&file_content)?;
+                let (mut t, keys): (T, _) = from_str_with_unknown_keys(&file_content)?;
                 t.ensure_no_duplicate_keys()?;
 
+                let mut override_keys = Vec::new();
                 if overrides != yaml_serde::Value::Null {
                     if let Some(m) = overrides.as_mapping()
                         && m.contains_key("custom_providers")
@@ -231,6 +271,7 @@ impl ConfigSpec {
                     let mut base: yaml_serde::Value = yaml_serde::from_str(&file_content)?;
                     let yaml_src = yaml_serde::to_value(&StableSource::TestPlan)?;
                     set_source_for_relative_paths(&mut overrides, &yaml_src);
+                    let (unmerged_overrides, unmerged_base) = (overrides.clone(), base.clone());
                     merge_yaml(overrides, &mut base);
 
                     // Now that we've merged we need to handle deduplication of arrays in order to
@@ -238,11 +279,20 @@ impl ConfigSpec {
                     // file. try_dedup_and_sort can error at this stage if there were duplicates
                     // within the overrides themselves.
                     let mut merged: T = yaml_serde::from_value(base)?;
+                    // Must run before `try_dedup_and_sort`: key paths are matched by index.
+                    override_keys =
+                        unknown_override_keys(&unmerged_overrides, &unmerged_base, &merged)?;
                     merged.try_dedup_and_sort()?;
                     t = merged;
                 }
 
-                Ok((t, Some(src)))
+                Ok(LoadedConfig {
+                    config: t,
+                    source: Some(src),
+                    unknown_keys: prefixed(&file_prefix, keys)
+                        .chain(prefixed(&format!("{section}.overrides"), override_keys))
+                        .collect(),
+                })
             }
         }
     }
