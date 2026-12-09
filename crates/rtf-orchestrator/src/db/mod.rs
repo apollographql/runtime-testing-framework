@@ -1,4 +1,6 @@
-use rtf_orchestrator_shared::{payload::PreparedPayload, workload_config::WorkloadConfig};
+use rtf_orchestrator_shared::{
+    payload::PreparedPayload, status::as_warning, workload_config::WorkloadConfig,
+};
 use serde::Serialize;
 use sqlx::{AssertSqlSafe, Database, FromRow, PgConnection, Postgres};
 use std::{borrow::Cow, collections::HashMap, fmt};
@@ -251,6 +253,24 @@ pub trait UpdateHandle: Send + Sync {
                 .await
             {
                 error!(id=%tr.uuid(), %err, "Unable to mark Test Run as resolving");
+            }
+        }
+    }
+
+    /// Record a warning against a test run. `status` should be the run's current status so that
+    /// the warning doesn't change it.
+    fn record_run_warning(
+        &mut self,
+        tr: &TestRun,
+        status: Status,
+        message: String,
+    ) -> impl Future<Output = ()> + Send {
+        async move {
+            if let Err(err) = self
+                .update_test_run_status(tr, status, Some(as_warning(message)))
+                .await
+            {
+                error!(id=%tr.uuid(), %err, "Unable to record warning on Test Run");
             }
         }
     }
@@ -762,5 +782,28 @@ mod tests {
 
         assert_eq!(statuses.last(), Some(&expected_status));
         assert_eq!(statuses.len(), expected_num_updates);
+    }
+
+    #[tokio::test]
+    async fn record_run_warning_uses_the_given_status() {
+        let tr = TestRun::create_stub(0, "run");
+        let mut mock = MockUpdateHandle::with_run(tr.clone());
+        mock.status_updates.push(TaggedStatusUpdate::run(
+            tr.id(),
+            Status::Initialising,
+            None::<String>,
+        ));
+
+        mock.record_run_warning(&tr, Status::Initialising, "something to know".into())
+            .await;
+
+        assert_eq!(
+            mock.status_updates.last(),
+            Some(&TaggedStatusUpdate::run(
+                tr.id(),
+                Status::Initialising,
+                Some(as_warning("something to know"))
+            ))
+        );
     }
 }
