@@ -2,7 +2,7 @@
 use axum::{
     Extension, Router,
     extract::DefaultBodyLimit,
-    middleware::from_fn,
+    middleware::{from_fn, from_fn_with_state},
     routing::{get, post, put},
     serve,
 };
@@ -11,6 +11,7 @@ use tracing::info;
 use tracing_subscriber::{EnvFilter, Registry, reload::Handle};
 
 pub mod api;
+pub mod api_version;
 pub mod config;
 pub mod context;
 pub mod db;
@@ -97,13 +98,7 @@ fn build_routes(
         )
         .route("/cluster-summary", get(cluster_summary::handler))
         .route("/event-queue-snapshot", get(event_queue_snapshot::handler))
-        .route(
-            "/graphql",
-            post(graphql::handler)
-                .get(graphql::graphiql)
-                .layer(from_fn(cors)),
-        )
-        .route("/health", get(health::handler))
+        .route("/graphql", post(graphql::handler).layer(from_fn(cors)))
         .route(
             "/test-execution/{id}/generate-upload-urls",
             post(generate_upload_urls::handler),
@@ -153,9 +148,19 @@ fn build_routes(
         );
     }
 
-    router.with_state(state).layer(DefaultBodyLimit::max(
-        cfg.server.body_limit_mb * 1024 * 1024,
-    ))
+    router
+        .route_layer(from_fn_with_state(
+            api_version::MIN_SUPPORTED_API_VERSION,
+            api_version::check,
+        ))
+        // Added after the version check so it doesn't apply: health probes don't send a version,
+        // and the Sandbox page is loaded directly by a browser.
+        .route("/health", get(health::handler))
+        .route("/graphql", get(graphql::graphiql).layer(from_fn(cors)))
+        .with_state(state)
+        .layer(DefaultBodyLimit::max(
+            cfg.server.body_limit_mb * 1024 * 1024,
+        ))
 }
 
 #[cfg(test)]

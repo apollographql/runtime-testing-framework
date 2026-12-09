@@ -81,6 +81,9 @@ pub enum Error {
     #[error("manual file provider volume mounts are not supported. Invalid services: {services:?}")]
     InvalidFileProviderUsage { services: Vec<String> },
 
+    #[error("invalid API version header: {value:?}")]
+    InvalidApiVersion { value: String },
+
     #[error("invalid GraphQL operation: {reason}")]
     InvalidOperation { reason: String },
 
@@ -119,6 +122,11 @@ pub enum Error {
 
     #[error("{pool} is not a configured workload cluster pool")]
     UnknownWorkloadPool { pool: String },
+
+    #[error(
+        "API version {version} is no longer supported, the minimum is {min}: upgrade RTF to continue"
+    )]
+    UnsupportedApiVersion { version: u32, min: u32 },
 }
 
 impl IntoResponse for Error {
@@ -129,6 +137,7 @@ impl IntoResponse for Error {
             Self::FileUploadAlreadyRequested
             | Self::ExecutionNotInFlight { .. }
             | Self::RunNotInFlight { .. }
+            | Self::InvalidApiVersion { .. }
             | Self::InvalidFileProviderUsage { .. }
             | Self::InvalidOperation { .. }
             | Self::ParseGraphQLRequest(_)
@@ -187,6 +196,11 @@ impl IntoResponse for Error {
             Self::UnknownRegisteredVariables { name } => (
                 StatusCode::NOT_FOUND,
                 Json(json!({ "error": "NOT_FOUND", "name": name, "message": msg })),
+            ),
+
+            Self::UnsupportedApiVersion { .. } => (
+                StatusCode::UPGRADE_REQUIRED,
+                Json(json!({ "error": "UPGRADE_REQUIRED", "message": msg })),
             ),
 
             Self::UnknownTestPlan { identifier } => (

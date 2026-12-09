@@ -3,6 +3,7 @@
 use crate::{Error, Result, state::ServerState};
 use async_graphql::http::receive_json;
 use axum::{Json, body::Bytes, extract::State, http::HeaderMap, response::Html};
+use rtf_orchestrator_shared::http::{API_VERSION, API_VERSION_HEADER};
 
 pub async fn handler(
     State(state): State<ServerState>,
@@ -22,9 +23,15 @@ pub async fn handler(
     Ok(Json(state.graphql_schema.execute(req).await))
 }
 
-pub async fn graphiql() -> Html<&'static str> {
+pub async fn graphiql() -> Html<String> {
     Html(
-        r#"<!DOCTYPE html>
+        SANDBOX_HTML
+            .replace("{API_VERSION_HEADER}", API_VERSION_HEADER)
+            .replace("{API_VERSION}", &API_VERSION.to_string()),
+    )
+}
+
+const SANDBOX_HTML: &str = r#"<!DOCTYPE html>
 <html>
 <head><style>body{margin:0}#sandbox{height:100vh;width:100%}</style></head>
 <body>
@@ -39,13 +46,15 @@ pub async fn graphiql() -> Html<&'static str> {
       document: `query WhoAmI {\n  user {\n    email\n    kind\n  }\n}`
     },
     handleRequest: (endpointUrl, options) =>
-      fetch(endpointUrl, { ...options, credentials: 'same-origin' }),
+      fetch(endpointUrl, {
+        ...options,
+        headers: { ...options.headers, '{API_VERSION_HEADER}': '{API_VERSION}' },
+        credentials: 'same-origin',
+      }),
   });
 </script>
 </body>
-</html>"#,
-    )
-}
+</html>"#;
 
 #[cfg(test)]
 mod tests {
