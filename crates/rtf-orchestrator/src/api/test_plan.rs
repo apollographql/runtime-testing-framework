@@ -11,7 +11,7 @@ use crate::{
     state::KnownUser,
 };
 use cached::proc_macro::cached;
-use rtf_config::context::ResolutionContext;
+use rtf_config::{context::ResolutionContext, formats::LoadedTestPlan};
 use rtf_core::variables::{VariableOverride, validate_keys};
 use rtf_integrations::github::Client as _;
 use rtf_orchestrator_shared::{
@@ -69,7 +69,11 @@ async fn test_plan_details_from_github_at_sha(
     mut ctx: impl ResolutionContext,
 ) -> Result<TestPlanDetails> {
     let (org, repo, path) = (known.org(), known.repo(), known.path());
-    let (test_plan, sources) = OrchestratorTestPlan::try_load_and_resolve_from_github(
+    let LoadedTestPlan {
+        test_plan,
+        sources,
+        unknown_keys: _,
+    } = OrchestratorTestPlan::try_load_and_resolve_from_github(
         org,
         repo,
         path,

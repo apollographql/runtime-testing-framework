@@ -3,7 +3,7 @@ use axum::body::Bytes;
 use reqwest::{Client, Response};
 use rtf_config::{
     context::Context,
-    formats::{PrometheusQuery, TestPlan},
+    formats::{LoadedTestPlan, PrometheusQuery, TestPlan},
 };
 use rtf_orchestrator_shared::{
     status::Status,
@@ -101,11 +101,20 @@ impl TestHelper {
         test_plan_dir: &str,
     ) -> anyhow::Result<PreparedPayload> {
         let ctx = Context::new_from_env_vars(&env::vars().collect());
-        let (test_plan, sources) = TestPlan::<Orchestrator>::try_load_and_resolve_from_path(
+        let LoadedTestPlan {
+            test_plan,
+            sources,
+            unknown_keys,
+        } = TestPlan::<Orchestrator>::try_load_and_resolve_from_path(
             format!("{test_plan_dir}/test-plan.yaml"),
             &ctx,
         )
         .await?;
+
+        assert!(
+            unknown_keys.is_empty(),
+            "expected no unknown keys, got {unknown_keys:?}"
+        );
 
         Ok(PreparedPayload::prepare(test_plan, sources, Default::default(), None, ctx).await?)
     }
