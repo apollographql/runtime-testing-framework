@@ -15,8 +15,6 @@ use std::{
     collections::HashMap,
     fs, io,
     path::{Path, PathBuf},
-    sync::mpsc::{self, Receiver},
-    thread,
     time::{Duration, Instant},
 };
 use tracing::{debug, error};
@@ -104,59 +102,14 @@ impl TestSuite {
     pub fn len(&self) -> usize {
         self.0.len()
     }
+}
 
-    pub fn spawn_cases(
-        self,
-        definition: CustomProviderDefinition,
-        source: SourceDir,
-        get_context: fn() -> Context,
-    ) -> Receiver<TestResult> {
-        let (tx, rx) = mpsc::channel();
+impl IntoIterator for TestSuite {
+    type Item = TestCase;
+    type IntoIter = std::vec::IntoIter<TestCase>;
 
-        for case in self.0.into_iter() {
-            let definition = definition.clone();
-            let source = source.clone();
-            let tx = tx.clone();
-
-            thread::spawn(move || {
-                let rt = tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build()
-                    .expect("failed to create tokio runtime");
-
-                rt.block_on(async {
-                    let name = case
-                        .path
-                        .file_name()
-                        .map(|n| n.to_string_lossy().to_string())
-                        .unwrap_or_else(|| "unknown".into());
-
-                    // We need a fresh context for each test to avoid incorrectly trying to use cached
-                    // provider output that was just removed in the temp dir of a previous run
-                    let mut ctx = (get_context)();
-                    ctx.set_sources(Sources::new(source.clone(), None, None));
-                    ctx.enable_output_capture();
-
-                    let start = Instant::now();
-                    let outcome = match case.run(definition, &mut ctx).await {
-                        Ok(outcome) => outcome,
-                        Err(e) => Outcome::Run { err: e.to_string() },
-                    };
-
-                    let _ = tx.send(TestResult {
-                        name,
-                        outcome,
-                        elapsed: start.elapsed(),
-                        captured_stdout: ctx.captured_stdout(),
-                        captured_stderr: ctx.captured_stderr(),
-                    });
-                });
-            });
-        }
-
-        // Dropping the sender when we return ensures that the channel closes when all threads finish
-
-        rx
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
     }
 }
 
@@ -174,6 +127,36 @@ pub struct TestCase {
 }
 
 impl TestCase {
+    pub async fn execute(
+        self,
+        definition: CustomProviderDefinition,
+        source: SourceDir,
+        mut ctx: Context,
+    ) -> TestResult {
+        let name = self
+            .path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| "unknown".into());
+
+        ctx.set_sources(Sources::new(source, None, None));
+        ctx.enable_output_capture();
+
+        let start = Instant::now();
+        let outcome = match self.run(definition, &mut ctx).await {
+            Ok(outcome) => outcome,
+            Err(e) => Outcome::Run { err: e.to_string() },
+        };
+
+        TestResult {
+            name,
+            outcome,
+            elapsed: start.elapsed(),
+            captured_stdout: ctx.captured_stdout(),
+            captured_stderr: ctx.captured_stderr(),
+        }
+    }
+
     fn is_expected_failure(&self) -> bool {
         matches!(self.data, TestCaseData::Failure(_))
     }
@@ -348,7 +331,9 @@ impl TestCase {
             return if self.is_expected_failure() {
                 let stdout = ctx.captured_stdout();
                 let stderr = ctx.captured_stderr();
-                Ok(self.check_expected_failure(stdout, stderr))
+                let outcome = self.check_expected_failure(stdout, stderr);
+
+                Ok(attach_command_error(outcome, &e.to_string()))
             } else {
                 Ok(Outcome::Run { err: e.to_string() })
             };
@@ -493,6 +478,16 @@ impl Outcome {
                 format!("expected:\n{expected}\n\n  actual:\n{actual}")
             }
         }
+    }
+}
+
+fn attach_command_error(outcome: Outcome, err: &str) -> Outcome {
+    match outcome {
+        Outcome::ExpectedError { expected, actual } => Outcome::ExpectedError {
+            expected,
+            actual: format!("{actual}\ncommand error: {err}"),
+        },
+        other => other,
     }
 }
 
@@ -1375,6 +1370,34 @@ mod tests {
             }
             _ => panic!("expected ExpectedError, got {outcome:?}"),
         }
+    }
+
+    #[test]
+    fn attach_command_error_mismatch_appends_error() {
+        let outcome = Outcome::ExpectedError {
+            expected: "stderr: boom".into(),
+            actual: String::new(),
+        };
+
+        let outcome = attach_command_error(outcome, "Text file busy (os error 26)");
+
+        match outcome {
+            Outcome::ExpectedError { expected, actual } => {
+                assert_eq!(expected, "stderr: boom");
+                assert!(
+                    actual.contains("Text file busy (os error 26)"),
+                    "actual should surface the command error, got {actual:?}"
+                );
+            }
+            _ => panic!("expected ExpectedError, got {outcome:?}"),
+        }
+    }
+
+    #[test]
+    fn attach_command_error_success_is_unchanged() {
+        let outcome = attach_command_error(Outcome::Success, "ignored");
+
+        assert!(outcome.is_success());
     }
 
     #[test]

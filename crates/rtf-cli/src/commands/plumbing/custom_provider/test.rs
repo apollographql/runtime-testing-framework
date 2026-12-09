@@ -54,9 +54,12 @@ pub async fn test_custom_provider(
     let is_tty = stdout().is_terminal();
 
     let mut outcomes: Vec<Outcome> = Vec::with_capacity(total);
-    let rx = suite.spawn_cases(definition, source, get_context);
 
-    for result in rx.into_iter() {
+    for case in suite {
+        let result = case
+            .execute(definition.clone(), source.clone(), get_context())
+            .await;
+
         println!(
             "{}",
             format_result_line(&result.name, &result.outcome, result.elapsed, is_tty)
