@@ -3,7 +3,7 @@ source: crates/rtf-orchestrator-ui/src/templates/run.rs
 expression: render_fragment!(cancellable_run().as_run())
 ---
 
-<div id="run"  hx-get="/ui/run/00000000-0000-0000-0000-000000000001?execution_status=FAILED" hx-select="#run" hx-trigger="every 10s"
+<div id="run"  hx-get="/ui/run/00000000-0000-0000-0000-000000000001?execution_status=FAILED" hx-select="#run" hx-select-oob="#warnings" hx-trigger="every 10s"
     hx-swap="outerHTML" >
     <section class="banner">
         <h2>nightly-smoke</h2>
@@ -11,7 +11,7 @@ expression: render_fragment!(cancellable_run().as_run())
         <p class="muted">
             Auto-refreshing every 10s
             &middot; last updated 12:30:00 UTC
-            <button type="button" hx-get="/ui/run/00000000-0000-0000-0000-000000000001?execution_status=FAILED" hx-select="#run" hx-target="#run"
+            <button type="button" hx-get="/ui/run/00000000-0000-0000-0000-000000000001?execution_status=FAILED" hx-select="#run" hx-select-oob="#warnings" hx-target="#run"
                 hx-swap="outerHTML">
                 Refresh now</button>
         </p>

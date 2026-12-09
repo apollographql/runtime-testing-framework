@@ -125,6 +125,18 @@ mod tests {
     }
 
     #[test]
+    fn warnings_container_is_rendered_without_warnings() {
+        // Only the empty `#warnings` element is expected here, which is invisible to users. It
+        // must still exist so polling has a target to swap new warnings into (see run.html).
+        let rendered = terminal_run_without_test_plan()
+            .as_warnings()
+            .render()
+            .unwrap();
+
+        assert!(rendered.contains(r#"id="warnings""#), "{rendered}");
+    }
+
+    #[test]
     fn back_links_snapshot_with_test_plan() {
         insta::assert_snapshot!(render_fragment!(running_run().as_back_links()));
     }

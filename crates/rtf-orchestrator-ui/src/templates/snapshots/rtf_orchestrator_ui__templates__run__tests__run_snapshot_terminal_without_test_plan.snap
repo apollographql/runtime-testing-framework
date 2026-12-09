@@ -10,7 +10,7 @@ expression: render_fragment!(terminal_run_without_test_plan().as_run())
         <p class="muted">
             Auto-refresh stopped
             &middot; last updated 12:30:00 UTC
-            <button type="button" hx-get="/ui/run/00000000-0000-0000-0000-000000000001" hx-select="#run" hx-target="#run"
+            <button type="button" hx-get="/ui/run/00000000-0000-0000-0000-000000000001" hx-select="#run" hx-select-oob="#warnings" hx-target="#run"
                 hx-swap="outerHTML">
                 Refresh now</button>
         </p>
