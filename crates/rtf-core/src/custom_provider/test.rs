@@ -15,8 +15,6 @@ use std::{
     collections::HashMap,
     fs, io,
     path::{Path, PathBuf},
-    sync::mpsc::{self, Receiver},
-    thread,
     time::{Duration, Instant},
 };
 use tracing::{debug, error};
@@ -104,62 +102,14 @@ impl TestSuite {
     pub fn len(&self) -> usize {
         self.0.len()
     }
+}
 
-    /// Cases run one after another on a single thread: they write then exec scripts, and a fork on
-    /// another thread while a script is open for writing makes the exec fail with ETXTBSY.
-    pub fn spawn_cases(
-        self,
-        definition: CustomProviderDefinition,
-        source: SourceDir,
-        get_context: fn() -> Context,
-    ) -> Receiver<TestResult> {
-        let (tx, rx) = mpsc::channel();
+impl IntoIterator for TestSuite {
+    type Item = TestCase;
+    type IntoIter = std::vec::IntoIter<TestCase>;
 
-        thread::spawn(move || {
-            let rt = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .expect("failed to create tokio runtime");
-
-            for case in self.0 {
-                let definition = definition.clone();
-                let source = source.clone();
-
-                let result = rt.block_on(async {
-                    let name = case
-                        .path
-                        .file_name()
-                        .map(|n| n.to_string_lossy().to_string())
-                        .unwrap_or_else(|| "unknown".into());
-
-                    // We need a fresh context for each test to avoid incorrectly trying to use cached
-                    // provider output that was just removed in the temp dir of a previous run
-                    let mut ctx = (get_context)();
-                    ctx.set_sources(Sources::new(source, None, None));
-                    ctx.enable_output_capture();
-
-                    let start = Instant::now();
-                    let outcome = match case.run(definition, &mut ctx).await {
-                        Ok(outcome) => outcome,
-                        Err(e) => Outcome::Run { err: e.to_string() },
-                    };
-
-                    TestResult {
-                        name,
-                        outcome,
-                        elapsed: start.elapsed(),
-                        captured_stdout: ctx.captured_stdout(),
-                        captured_stderr: ctx.captured_stderr(),
-                    }
-                });
-
-                if tx.send(result).is_err() {
-                    break;
-                }
-            }
-        });
-
-        rx
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
     }
 }
 
@@ -177,6 +127,36 @@ pub struct TestCase {
 }
 
 impl TestCase {
+    pub async fn execute(
+        self,
+        definition: CustomProviderDefinition,
+        source: SourceDir,
+        mut ctx: Context,
+    ) -> TestResult {
+        let name = self
+            .path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| "unknown".into());
+
+        ctx.set_sources(Sources::new(source, None, None));
+        ctx.enable_output_capture();
+
+        let start = Instant::now();
+        let outcome = match self.run(definition, &mut ctx).await {
+            Ok(outcome) => outcome,
+            Err(e) => Outcome::Run { err: e.to_string() },
+        };
+
+        TestResult {
+            name,
+            outcome,
+            elapsed: start.elapsed(),
+            captured_stdout: ctx.captured_stdout(),
+            captured_stderr: ctx.captured_stderr(),
+        }
+    }
+
     fn is_expected_failure(&self) -> bool {
         matches!(self.data, TestCaseData::Failure(_))
     }
@@ -501,8 +481,6 @@ impl Outcome {
     }
 }
 
-/// A failure that happens before the command runs (e.g. a failed spawn) leaves no captured output,
-/// so on a mismatch the error is the only clue to why.
 fn attach_command_error(outcome: Outcome, err: &str) -> Outcome {
     match outcome {
         Outcome::ExpectedError { expected, actual } => Outcome::ExpectedError {
@@ -639,7 +617,6 @@ mod tests {
     use super::*;
     use assert_fs::{TempDir, prelude::*};
     use simple_test_case::test_case;
-    use std::sync::Mutex;
 
     #[test]
     fn output_file_results_collects_all_files() {
@@ -1421,40 +1398,6 @@ mod tests {
         let outcome = attach_command_error(Outcome::Success, "ignored");
 
         assert!(outcome.is_success());
-    }
-
-    #[test]
-    fn spawn_cases_runs_every_case_on_one_thread() {
-        // Cases that write then exec scripts must not run concurrently: a fork on another thread
-        // while a script is open for writing makes the exec fail with ETXTBSY.
-        static THREADS: Mutex<Vec<thread::ThreadId>> = Mutex::new(Vec::new());
-        fn get_context() -> Context {
-            THREADS.lock().unwrap().push(thread::current().id());
-            Context::new()
-        }
-
-        let tmp = TempDir::new().unwrap();
-        for i in 0..8 {
-            create_failure_test_case(&tmp, &format!("case-{i}"), "stderr: boom");
-        }
-        let suite = TestSuite::try_load(tmp.path()).unwrap();
-        let definition: CustomProviderDefinition = serde_json::from_value(serde_json::json!({
-            "name": "noop",
-            "description": "noop",
-            "command": {"name": "noop.sh", "kind": "inline", "content": "#!/bin/sh\nexit 1\n"},
-        }))
-        .unwrap();
-
-        let results: Vec<_> = suite
-            .spawn_cases(definition, SourceDir::local(tmp.path()), get_context)
-            .into_iter()
-            .collect();
-
-        assert_eq!(results.len(), 8);
-        let mut threads = THREADS.lock().unwrap().clone();
-        threads.sort_by_key(|id| format!("{id:?}"));
-        threads.dedup();
-        assert_eq!(threads.len(), 1, "cases ran on {} threads", threads.len());
     }
 
     #[test]

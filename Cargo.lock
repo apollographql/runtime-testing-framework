@@ -4482,7 +4482,6 @@ dependencies = [
  "similar 3.2.1",
  "simple_test_case",
  "thiserror 2.0.21",
- "tokio",
  "tracing",
  "walkdir",
  "yaml_serde",
