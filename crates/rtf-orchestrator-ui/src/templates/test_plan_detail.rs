@@ -10,7 +10,7 @@ use rtf_orchestrator_shared::test_plan_details::ManifestEntry;
 #[derive(Debug, Template)]
 #[template(
     path = "test_plan_detail.html",
-    blocks = ["plan_header", "overview", "trigger_form", "runs"]
+    blocks = ["warnings", "plan_header", "overview", "trigger_form", "runs"]
 )]
 pub struct TestPlanDetailTemplate {
     pub plan: KnownTestPlanRowView,
@@ -169,9 +169,9 @@ mod tests {
     }
 
     #[test]
-    fn overview_snapshot_unknown_keys() {
+    fn warnings_snapshot_unknown_keys() {
         insta::assert_snapshot!(render_fragment!(
-            preview::test_plan_detail_unknown_keys().as_overview()
+            preview::test_plan_detail_unknown_keys().as_warnings()
         ));
     }
 

@@ -1,0 +1,13 @@
+---
+source: crates/rtf-orchestrator-ui/src/templates/run.rs
+expression: render_fragment!(running_run().as_warnings())
+---
+
+<div class="warn-box">
+    <p><strong><span aria-hidden="true">⚠</span> Warning</strong></p>
+    <ul>
+        
+        <li>unknown or deprecated keys in test plan org/repo/test-plan.yaml: scenario.typo</li>
+        
+    </ul>
+</div>

@@ -2,7 +2,7 @@ use crate::view::RunView;
 use askama::Template;
 
 #[derive(Debug, Template)]
-#[template(path = "run.html", blocks = ["back_links", "cancel", "run"])]
+#[template(path = "run.html", blocks = ["warnings", "back_links", "cancel", "run"])]
 pub struct RunTemplate {
     pub run: RunView,
 }
@@ -117,6 +117,11 @@ mod tests {
         RunTemplate {
             run: RunView::new(run, fixed_now(), &sample_config(), String::new()),
         }
+    }
+
+    #[test]
+    fn warnings_snapshot() {
+        insta::assert_snapshot!(render_fragment!(running_run().as_warnings()));
     }
 
     #[test]

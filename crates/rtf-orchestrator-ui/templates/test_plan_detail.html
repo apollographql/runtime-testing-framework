@@ -8,6 +8,11 @@
 {% block main_class %}{% if details.is_some() %} class="with-trigger-bar"{% endif %}{% endblock %}
 
 {% block content %}
+{% block warnings %}
+{% if let Some(d) = details %}
+{%- call macros::warning_callout(d.warnings) %}{% endcall %}
+{% endif %}
+{% endblock %}
 <p><a href="/ui/test-plans">&larr; Back to known test plans</a></p>
 
 {% block plan_header %}
@@ -142,7 +147,6 @@
 {% block overview %}
 {% match details %}
 {% when Some with (d) %}
-{%- call macros::warning_callout(d.warnings) %}{% endcall %}
 <div class="detail-grid">
     <div class="detail-main">
 
