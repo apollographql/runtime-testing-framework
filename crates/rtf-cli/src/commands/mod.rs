@@ -16,6 +16,7 @@ use std::{
     env::{self, current_dir},
     path::PathBuf,
 };
+use tracing::warn;
 
 pub mod plumbing;
 pub mod porcelain;
@@ -87,8 +88,12 @@ pub async fn load_and_resolve_test_plan_from_local<E: Prepare>(
         Ok(LoadedTestPlan {
             test_plan,
             sources,
-            unknown_keys: _,
-        }) => Ok((test_plan, sources)),
+            unknown_keys,
+        }) => {
+            log_unknown_keys(path, &unknown_keys);
+
+            Ok((test_plan, sources))
+        }
         Err(e) => match e {
             formats::Error::Io(e) => bail!("Unable to load test plan from {path}: {e}"),
             formats::Error::Yaml(e) => bail!("Unable to parse test plan yaml: {e}"),
@@ -114,9 +119,19 @@ pub async fn load_and_resolve_test_plan_from_github<E: Prepare>(
         Ok(LoadedTestPlan {
             test_plan,
             sources,
-            unknown_keys: _,
-        }) => Ok((test_plan, sources)),
+            unknown_keys,
+        }) => {
+            log_unknown_keys(test_plan_path, &unknown_keys);
+
+            Ok((test_plan, sources))
+        }
         Err(e) => bail!("Unable to load and resolve test plan from GitHub: {e}"),
+    }
+}
+
+fn log_unknown_keys(test_plan_path: &str, unknown_keys: &[String]) {
+    for key in unknown_keys {
+        warn!("Unknown or deprecated key \"{key}\" found in test plan {test_plan_path}");
     }
 }
 

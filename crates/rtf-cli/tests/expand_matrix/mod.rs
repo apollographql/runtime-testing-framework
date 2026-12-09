@@ -1,3 +1,4 @@
+use crate::common::{UNKNOWN_KEYS_IN_FIXTURE, assert_warns_on_unknown_keys};
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::str::contains;
 use serde_json::Value;
@@ -80,4 +81,17 @@ fn duplicate_variant_names_fails() {
     res.failure().stderr(contains(
         "The provided variant_names template produced duplicate names: [\"foo\"]",
     ));
+}
+
+#[test]
+fn warns_on_unknown_keys() {
+    let mut cmd = cargo_bin_cmd!("rtf");
+    let output = cmd
+        .env_clear()
+        .arg("expand-matrix")
+        .arg("resources/test-plans/valid/unknown-keys/test-plan.yaml")
+        .assert()
+        .success();
+
+    assert_warns_on_unknown_keys(output.get_output(), UNKNOWN_KEYS_IN_FIXTURE);
 }

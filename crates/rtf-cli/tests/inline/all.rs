@@ -2,6 +2,7 @@ use super::{
     CUSTOM_PROVIDER, GITHUB_FILE, MERGE_YAML, RELATIVE_PATH, prepare_rtf_inline_all,
     prepare_rtf_inline_all_from_file,
 };
+use crate::common::{UNKNOWN_KEYS_IN_FIXTURE, assert_warns_on_unknown_keys};
 use assert_fs::prelude::*;
 use predicates::str::contains;
 use simple_test_case::test_case;
@@ -258,4 +259,12 @@ fn with_existing_outdir_and_force_succeeds() {
     out_dir.child("existing.txt").write_str("content").unwrap();
 
     cmd.arg("--force").assert().success();
+}
+
+#[test]
+fn warns_on_unknown_keys() {
+    let mut cmd = prepare_rtf_inline_all("resources/test-plans/valid/unknown-keys");
+    let output = cmd.assert().success();
+
+    assert_warns_on_unknown_keys(output.get_output(), UNKNOWN_KEYS_IN_FIXTURE);
 }

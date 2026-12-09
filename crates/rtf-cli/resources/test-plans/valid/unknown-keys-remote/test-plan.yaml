@@ -1,0 +1,18 @@
+name: unknown-keys-remote
+description: Orchestrator compatible test plan containing unknown keys at several levels
+
+custom_provider: []
+
+scenario:
+  from:
+    kind: local
+    relative_path: scenario.yaml
+    git_ref: main
+  override:
+    name: scenario-overridden
+
+environment:
+  from:
+    kind: local
+    relative_path: environment.yaml
+  relative_path: environment.yaml

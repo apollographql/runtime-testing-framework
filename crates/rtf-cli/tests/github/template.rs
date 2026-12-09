@@ -1,3 +1,4 @@
+use crate::common::assert_warns_on_unknown_keys;
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::str::contains;
 use simple_test_case::test_case;
@@ -13,7 +14,8 @@ fn check_completes_with_github_file() {
         .assert();
 
     // Check that a test plan gets printed to stdout
-    res.success().stdout(contains("name:"));
+    let output = res.success().stdout(contains("name:"));
+    assert_warns_on_unknown_keys(output.get_output(), &[]);
 }
 
 #[test]
@@ -29,7 +31,8 @@ fn check_completes_with_github_config_files() {
         .assert();
 
     // Check that a test plan gets printed to stdout
-    res.success().stdout(contains("name:"));
+    let output = res.success().stdout(contains("name:"));
+    assert_warns_on_unknown_keys(output.get_output(), &[]);
 }
 
 #[test]

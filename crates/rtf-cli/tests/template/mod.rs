@@ -1,3 +1,4 @@
+use crate::common::{UNKNOWN_KEYS_IN_FIXTURE, assert_warns_on_unknown_keys};
 use assert_cmd::cargo::cargo_bin_cmd;
 use indoc::indoc;
 use predicates::{
@@ -358,4 +359,58 @@ fn check_fails_for_execution_that_is_not_the_first() {
             "(execution_2.scenario.SUPERGRAPH) The provided string was not a valid graph ref",
         ))
         .stderr(contains("execution_1.").not());
+}
+
+#[test]
+fn warns_on_unknown_keys() {
+    let mut cmd = cargo_bin_cmd!("rtf");
+    let output = cmd
+        .env_clear()
+        .arg("template")
+        .arg("resources/test-plans/valid/unknown-keys/test-plan.yaml")
+        .arg("--check")
+        .assert()
+        .success();
+
+    assert_warns_on_unknown_keys(output.get_output(), UNKNOWN_KEYS_IN_FIXTURE);
+}
+
+#[test_case("all-sections-relative-paths", &[]; "all sections relative paths")]
+#[test_case("allowed-values-variable", &[]; "allowed values variable")]
+#[test_case("backwards-compatible-variable-config", &["values"]; "backwards compatible variable config")]
+#[test_case("command-from-spec", &[]; "command from spec")]
+#[test_case("custom-matrix-variant-names", &[]; "custom matrix variant names")]
+#[test_case("custom-provider-default-value", &[]; "custom provider default value")]
+#[test_case("custom-provider-static-argument", &[]; "custom provider static argument")]
+#[test_case("custom-provider-templated-variable", &[]; "custom provider templated variable")]
+#[test_case("docker-all", &[]; "docker all")]
+#[test_case("docker-compose-environment", &[]; "docker compose environment")]
+#[test_case("docker-compose-environment-with-label", &[]; "docker compose environment with label")]
+#[test_case("docker-compose-environment-with-label-matrix", &[]; "docker compose environment with label matrix")]
+#[test_case("docker-compose-inline-dir", &[]; "docker compose inline dir")]
+#[test_case("docker-scenario", &[]; "docker scenario")]
+#[test_case("from-command-provider-dir", &[]; "from command provider dir")]
+#[test_case("k8s-environment", &[]; "k8s environment")]
+#[test_case("matrix-include", &[]; "matrix include")]
+#[test_case("matrix-variables", &[]; "matrix variables")]
+#[test_case("output-collection", &[]; "output collection")]
+#[test_case("regression-relative-path-from-template-variable", &[]; "regression relative path from template variable")]
+#[test_case("remote-prepare", &[]; "remote prepare")]
+#[test_case("sanity-check", &[]; "sanity check")]
+#[test_case("variable-overrides", &[]; "variable overrides")]
+// GitHub and GraphOS test plans are checked in their respective modules
+#[test]
+fn only_expected_unknown_key_warnings(test_plan_dir: &str, expected: &[&str]) {
+    let mut cmd = cargo_bin_cmd!("rtf");
+    let output = cmd
+        .env_clear()
+        .arg("template")
+        .arg(format!(
+            "resources/test-plans/valid/{test_plan_dir}/test-plan.yaml"
+        ))
+        .arg("--check")
+        .assert()
+        .success();
+
+    assert_warns_on_unknown_keys(output.get_output(), expected);
 }
