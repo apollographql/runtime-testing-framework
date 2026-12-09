@@ -6,7 +6,7 @@ use crate::{
         CustomProviderDeclaration, EnvironmentConfig, Error, Matrix, Result, ScenarioConfig,
         TestPlan,
         test_plan::{LoadedTestPlan, Sources},
-        unknown_keys::from_value_with_unknown_keys,
+        unknown_keys::{from_str_with_unknown_keys, from_value_with_unknown_keys},
     },
     merge_yaml,
     providers::file::{RawSource, SourceDir, StableSource},
@@ -51,7 +51,11 @@ impl RawTestPlanConfig {
     ) -> Result<LoadedTestPlan<P>> {
         let res = self
             .environment
-            .try_into_config_with_source::<EnvironmentConfig<P::Environment>>(&tp_source, ctx)
+            .try_into_config_with_source::<EnvironmentConfig<P::Environment>>(
+                "environment",
+                &tp_source,
+                ctx,
+            )
             .await;
         let environment = match res {
             Ok(data) => data,
@@ -63,7 +67,7 @@ impl RawTestPlanConfig {
 
         let res = self
             .scenario
-            .try_into_config_with_source::<ScenarioConfig<P::Scenario>>(&tp_source, ctx)
+            .try_into_config_with_source::<ScenarioConfig<P::Scenario>>("scenario", &tp_source, ctx)
             .await;
         let scenario = match res {
             Ok(data) => data,
@@ -94,9 +98,7 @@ impl RawTestPlanConfig {
                 environment: environment.config,
             },
             sources,
-            unknown_keys: prefixed("environment", environment.unknown_keys)
-                .chain(prefixed("scenario", scenario.unknown_keys))
-                .collect(),
+            unknown_keys: [environment.unknown_keys, scenario.unknown_keys].concat(),
         })
     }
 }
@@ -106,12 +108,20 @@ struct LoadedConfig<T> {
     config: T,
     /// Where `config` was read from, or `None` if it was inline in the test plan.
     source: Option<SourceDir>,
-    /// Dotted paths of ignored keys, relative to the section in the test plan.
+    /// Paths of ignored keys, starting with the name of the test plan section.
     unknown_keys: Vec<String>,
 }
 
 fn prefixed(prefix: &str, keys: Vec<String>) -> impl Iterator<Item = String> {
     keys.into_iter().map(move |k| format!("{prefix}.{k}"))
+}
+
+/// The config file path as the user wrote it in the test plan.
+fn written_path(from: &RawSource) -> String {
+    match from {
+        RawSource::Local { relative_path } => relative_path.display().to_string(),
+        RawSource::Github { path, .. } => path.display().to_string(),
+    }
 }
 
 /// We support only providing dimensions at the top level if the user doesn't care about
@@ -214,6 +224,7 @@ impl ConfigSpec {
     /// directly from inline content or a [crate::providers::file::FileProvider]
     async fn try_into_config_with_source<T>(
         self,
+        section: &str,
         tp_source: &SourceDir,
         ctx: &impl ResolutionContext,
     ) -> Result<LoadedConfig<T>>
@@ -230,7 +241,7 @@ impl ConfigSpec {
                 Ok(LoadedConfig {
                     config: t,
                     source: None,
-                    unknown_keys: prefixed("inline", keys).collect(),
+                    unknown_keys: prefixed(&format!("{section}.inline"), keys).collect(),
                 })
             }
             Self::From {
@@ -239,9 +250,12 @@ impl ConfigSpec {
             } => {
                 // When applying overrides we need to make sure that the base config file is valid
                 // before we start and then re-validate following the merge.
+                // Keys in the file are reported as `section[path].key`, because `section.from.key`
+                // already names a key under `from` in the test plan itself.
+                let file_prefix = format!("{section}[{}]", written_path(&from));
                 let (src, file_name) = from.try_into_source_and_filename(tp_source, ctx)?;
                 let file_content = src.try_get_file_content(file_name, ctx).await?;
-                let mut t: T = yaml_serde::from_str(&file_content)?;
+                let (mut t, keys): (T, _) = from_str_with_unknown_keys(&file_content)?;
                 t.ensure_no_duplicate_keys()?;
 
                 if overrides != yaml_serde::Value::Null {
@@ -268,7 +282,7 @@ impl ConfigSpec {
                 Ok(LoadedConfig {
                     config: t,
                     source: Some(src),
-                    unknown_keys: Vec::new(),
+                    unknown_keys: prefixed(&file_prefix, keys).collect(),
                 })
             }
         }

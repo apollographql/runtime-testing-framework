@@ -13,8 +13,17 @@ use walkdir::WalkDir;
 
 const UNKNOWN_KEY_WARNING: &str = "Unknown or deprecated key";
 
-/// Unknown keys in the `unknown-keys` and `unknown-keys-remote` test plans.
+/// Unknown keys in the `unknown-keys` test plan.
 pub const UNKNOWN_KEYS_IN_FIXTURE: &[&str] = &[
+    "custom_provider",
+    "scenario.from.git_ref",
+    "scenario.override",
+    "environment.relative_path",
+    "scenario[nested/scenario.yaml].env_var",
+];
+
+/// Unknown keys in the `unknown-keys-remote` test plan.
+pub const UNKNOWN_KEYS_IN_REMOTE_FIXTURE: &[&str] = &[
     "custom_provider",
     "scenario.from.git_ref",
     "scenario.override",

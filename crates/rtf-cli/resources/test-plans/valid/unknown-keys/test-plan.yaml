@@ -1,7 +1,7 @@
 name: unknown-keys
 description: |
-  Contains unknown keys at several levels of the test plan. Only keys in this file are reported;
-  the typos in nested/scenario.yaml and environment overrides are out of scope.
+  Contains unknown keys at several levels of the test plan and in nested/scenario.yaml. The typo
+  in the environment overrides is not yet reported.
 
 variables:
   message: "hello, world!"

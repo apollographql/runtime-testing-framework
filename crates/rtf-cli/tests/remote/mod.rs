@@ -1,5 +1,5 @@
 use crate::common::{
-    UNKNOWN_KEYS_IN_FIXTURE, assert_warns_on_unknown_keys, prepare_for_test,
+    UNKNOWN_KEYS_IN_REMOTE_FIXTURE, assert_warns_on_unknown_keys, prepare_for_test,
     prepare_rtf_remote_prepare,
 };
 use assert_cmd::cargo::cargo_bin_cmd;
@@ -186,5 +186,5 @@ fn remote_prepare_warns_on_unknown_keys() {
     let mut cmd = prepare_rtf_remote_prepare("resources/test-plans/valid/unknown-keys-remote");
     let output = cmd.assert().success();
 
-    assert_warns_on_unknown_keys(output.get_output(), UNKNOWN_KEYS_IN_FIXTURE);
+    assert_warns_on_unknown_keys(output.get_output(), UNKNOWN_KEYS_IN_REMOTE_FIXTURE);
 }

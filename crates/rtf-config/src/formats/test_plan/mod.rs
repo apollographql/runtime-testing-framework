@@ -318,7 +318,8 @@ pub struct LoadedTestPlan<P: Prepare> {
     pub sources: Sources,
     /// Dotted paths of keys in the test plan file that were ignored when
     /// parsing it, including inside inline `scenario` and `environment`
-    /// sections. Files referenced by `from` and `overrides` are not checked.
+    /// sections and the files they reference with `from`. `overrides` are not
+    /// checked.
     pub unknown_keys: Vec<String>,
 }
 
@@ -1897,6 +1898,7 @@ mod tests {
     }
 
     const FROM_SCENARIO: &str = "from:\n  kind: local\n  relative_path: scenario.yaml\n";
+    const FROM_ENVIRONMENT: &str = "from:\n  kind: local\n  relative_path: environment.yaml\n";
 
     #[tokio::test]
     async fn unknown_keys_in_inline_sections_are_reported() {
@@ -1916,6 +1918,28 @@ mod tests {
         let keys = unknown_keys_for(&inline(VALID_SCENARIO), &environment, "", "").await;
 
         assert_eq!(keys, ["environment.inline.setup.typo"]);
+    }
+
+    #[tokio::test]
+    async fn unknown_keys_in_from_files_are_reported() {
+        let scenario_file = format!("{VALID_SCENARIO}typo: 1\n");
+        let environment_file = format!("{VALID_ENVIRONMENT}typo: 1\n");
+
+        let keys = unknown_keys_for(
+            FROM_SCENARIO,
+            FROM_ENVIRONMENT,
+            &scenario_file,
+            &environment_file,
+        )
+        .await;
+
+        assert_eq!(
+            keys,
+            [
+                "environment[environment.yaml].typo",
+                "scenario[scenario.yaml].typo"
+            ]
+        );
     }
 
     #[tokio::test]
