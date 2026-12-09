@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Status","StatusCategory"],"struct":["StatusUpdate"]};
+window.SIDEBAR_ITEMS = {"constant":["WARNING_PREFIX"],"enum":["Status","StatusCategory"],"fn":["as_warning"],"struct":["StatusUpdate"]};

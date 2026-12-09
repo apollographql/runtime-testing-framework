@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["PrepareError","TriggerPayload"],"struct":["GenerateUploadUrlsPayload","GitHubPayload","KnownTestPlanNamePayload","KnownTestPlanUuidPayload","PreparedPayload","SetStatusPayload","SourceKey","SourceKeyedArrayMap"]};
+window.SIDEBAR_ITEMS = {"enum":["PrepareError","TriggerPayload"],"struct":["GenerateUploadUrlsPayload","GitHubPayload","KnownTestPlanNamePayload","KnownTestPlanUuidPayload","PreparedGitHubPayload","PreparedPayload","SetStatusPayload","SourceKey","SourceKeyedArrayMap"]};

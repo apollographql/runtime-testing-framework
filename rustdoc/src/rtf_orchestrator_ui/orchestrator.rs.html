@@ -911,381 +911,382 @@
 <a href=#911 id=911 data-nosnippet>911</a>                    VariableOverride::Scalar(Scalar::from(<span class="string">"my-graph@current"</span>)),
 <a href=#912 id=912 data-nosnippet>912</a>                )]),
 <a href=#913 id=913 data-nosnippet>913</a>            )]),
-<a href=#914 id=914 data-nosnippet>914</a>        }
-<a href=#915 id=915 data-nosnippet>915</a>    }
-<a href=#916 id=916 data-nosnippet>916</a>
-<a href=#917 id=917 data-nosnippet>917</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sample_k8s_test_plan_details(uuid: Uuid) -&gt; TestPlanDetails {
-<a href=#918 id=918 data-nosnippet>918</a>        TestPlanDetails {
-<a href=#919 id=919 data-nosnippet>919</a>            environment: <span class="prelude-val">Some</span>(EnvironmentSummary::K8s(ManifestEnvironmentSummary {
-<a href=#920 id=920 data-nosnippet>920</a>                manifests: <span class="macro">vec!</span>[
-<a href=#921 id=921 data-nosnippet>921</a>                    ManifestEntry::Resolved(ManifestLocation::gh(
-<a href=#922 id=922 data-nosnippet>922</a>                        <span class="string">"deployment.yaml"</span>,
-<a href=#923 id=923 data-nosnippet>923</a>                        <span class="string">"https://github.com/apollographql/runtime-testing-framework/blob/main/k8s/deployment.yaml"</span>,
-<a href=#924 id=924 data-nosnippet>924</a>                    )),
-<a href=#925 id=925 data-nosnippet>925</a>                    ManifestEntry::Unresolved(UnresolvedManifest {
-<a href=#926 id=926 data-nosnippet>926</a>                        name: <span class="string">"worker.yaml"</span>.to_owned(),
-<a href=#927 id=927 data-nosnippet>927</a>                        required_variables: <span class="macro">vec!</span>[<span class="string">"worker_overlay"</span>.to_owned()],
-<a href=#928 id=928 data-nosnippet>928</a>                    }),
-<a href=#929 id=929 data-nosnippet>929</a>                    ManifestEntry::Resolved(ManifestLocation::gh(
-<a href=#930 id=930 data-nosnippet>930</a>                        <span class="string">"service.yaml"</span>,
-<a href=#931 id=931 data-nosnippet>931</a>                        <span class="string">"https://github.com/apollographql/runtime-testing-framework/blob/main/k8s/service.yaml"</span>,
-<a href=#932 id=932 data-nosnippet>932</a>                    )),
-<a href=#933 id=933 data-nosnippet>933</a>                    ManifestEntry::Resolved(ManifestLocation::inline(
-<a href=#934 id=934 data-nosnippet>934</a>                        <span class="string">"kustomization.yaml"</span>,
-<a href=#935 id=935 data-nosnippet>935</a>                        <span class="string">"https://github.com/apollographql/runtime-testing-framework/blob/main/test-plans/example.yaml"</span>,
-<a href=#936 id=936 data-nosnippet>936</a>                    )),
-<a href=#937 id=937 data-nosnippet>937</a>                ],
-<a href=#938 id=938 data-nosnippet>938</a>                manifests_vary_by_matrix: <span class="bool-val">true</span>,
-<a href=#939 id=939 data-nosnippet>939</a>                resolved_for_variant: <span class="prelude-val">Some</span>(<span class="string">"region_us-east-1"</span>.to_owned()),
-<a href=#940 id=940 data-nosnippet>940</a>            })),
-<a href=#941 id=941 data-nosnippet>941</a>            ..sample_test_plan_details(uuid)
-<a href=#942 id=942 data-nosnippet>942</a>        }
-<a href=#943 id=943 data-nosnippet>943</a>    }
-<a href=#944 id=944 data-nosnippet>944</a>
-<a href=#945 id=945 data-nosnippet>945</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sample_event_queue_snapshot() -&gt; EventQueueSnapshot {
-<a href=#946 id=946 data-nosnippet>946</a>        <span class="kw">let </span>event = |n: u128, event: <span class="kw-2">&amp;</span>str| EventSummary {
-<a href=#947 id=947 data-nosnippet>947</a>            execution_id: Uuid::from_u128(n),
-<a href=#948 id=948 data-nosnippet>948</a>            event: event.to_owned(),
-<a href=#949 id=949 data-nosnippet>949</a>        };
-<a href=#950 id=950 data-nosnippet>950</a>
-<a href=#951 id=951 data-nosnippet>951</a>        <span class="kw">let </span>pending = |ex: u128, run: u128, requires_dedicated| PendingProvisionSummary {
-<a href=#952 id=952 data-nosnippet>952</a>            execution_id: Uuid::from_u128(ex),
-<a href=#953 id=953 data-nosnippet>953</a>            run_id: Uuid::from_u128(run),
-<a href=#954 id=954 data-nosnippet>954</a>            requires_dedicated,
-<a href=#955 id=955 data-nosnippet>955</a>        };
-<a href=#956 id=956 data-nosnippet>956</a>
-<a href=#957 id=957 data-nosnippet>957</a>        EventQueueSnapshot {
-<a href=#958 id=958 data-nosnippet>958</a>            summary: SnapshotSummary {
-<a href=#959 id=959 data-nosnippet>959</a>                running: <span class="number">3</span>,
-<a href=#960 id=960 data-nosnippet>960</a>                queued: <span class="number">4</span>,
-<a href=#961 id=961 data-nosnippet>961</a>                pending_non_provisions: <span class="number">1</span>,
-<a href=#962 id=962 data-nosnippet>962</a>            },
-<a href=#963 id=963 data-nosnippet>963</a>            pools: BTreeMap::from([
-<a href=#964 id=964 data-nosnippet>964</a>                (
-<a href=#965 id=965 data-nosnippet>965</a>                    <span class="string">"default"</span>.to_owned(),
-<a href=#966 id=966 data-nosnippet>966</a>                    PoolQueueState {
-<a href=#967 id=967 data-nosnippet>967</a>                        pending_provisions: <span class="macro">vec!</span>[pending(<span class="number">3</span>, <span class="number">100</span>, <span class="bool-val">false</span>), pending(<span class="number">4</span>, <span class="number">100</span>, <span class="bool-val">false</span>)],
-<a href=#968 id=968 data-nosnippet>968</a>                    },
-<a href=#969 id=969 data-nosnippet>969</a>                ),
-<a href=#970 id=970 data-nosnippet>970</a>                (
-<a href=#971 id=971 data-nosnippet>971</a>                    <span class="string">"dedicated"</span>.to_owned(),
-<a href=#972 id=972 data-nosnippet>972</a>                    PoolQueueState {
-<a href=#973 id=973 data-nosnippet>973</a>                        pending_provisions: <span class="macro">vec!</span>[pending(<span class="number">6</span>, <span class="number">200</span>, <span class="bool-val">true</span>)],
-<a href=#974 id=974 data-nosnippet>974</a>                    },
-<a href=#975 id=975 data-nosnippet>975</a>                ),
-<a href=#976 id=976 data-nosnippet>976</a>            ]),
-<a href=#977 id=977 data-nosnippet>977</a>            clusters: BTreeMap::from([
-<a href=#978 id=978 data-nosnippet>978</a>                (
-<a href=#979 id=979 data-nosnippet>979</a>                    <span class="string">"alpha"</span>.to_owned(),
-<a href=#980 id=980 data-nosnippet>980</a>                    ClusterQueueState {
-<a href=#981 id=981 data-nosnippet>981</a>                        running_executions: <span class="macro">vec!</span>[Uuid::from_u128(<span class="number">1</span>), Uuid::from_u128(<span class="number">2</span>)],
-<a href=#982 id=982 data-nosnippet>982</a>                        pending_non_provisions: <span class="macro">vec!</span>[event(<span class="number">1</span>, <span class="string">"WaitForScenarioJob"</span>)],
-<a href=#983 id=983 data-nosnippet>983</a>                        claim: <span class="prelude-val">None</span>,
-<a href=#984 id=984 data-nosnippet>984</a>                    },
-<a href=#985 id=985 data-nosnippet>985</a>                ),
-<a href=#986 id=986 data-nosnippet>986</a>                (
-<a href=#987 id=987 data-nosnippet>987</a>                    <span class="string">"beta"</span>.to_owned(),
-<a href=#988 id=988 data-nosnippet>988</a>                    ClusterQueueState {
-<a href=#989 id=989 data-nosnippet>989</a>                        running_executions: <span class="macro">vec!</span>[Uuid::from_u128(<span class="number">5</span>)],
-<a href=#990 id=990 data-nosnippet>990</a>                        claim: <span class="prelude-val">Some</span>(ClusterClaimSummary::Reserved {
-<a href=#991 id=991 data-nosnippet>991</a>                            run_id: Uuid::from_u128(<span class="number">200</span>),
-<a href=#992 id=992 data-nosnippet>992</a>                            initiated_by: <span class="prelude-val">Some</span>(<span class="string">"alice"</span>.to_owned()),
-<a href=#993 id=993 data-nosnippet>993</a>                            executions_to_wait_for: <span class="number">1</span>,
-<a href=#994 id=994 data-nosnippet>994</a>                        }),
-<a href=#995 id=995 data-nosnippet>995</a>                        ..Default::default()
-<a href=#996 id=996 data-nosnippet>996</a>                    },
-<a href=#997 id=997 data-nosnippet>997</a>                ),
-<a href=#998 id=998 data-nosnippet>998</a>            ]),
-<a href=#999 id=999 data-nosnippet>999</a>            ..Default::default()
-<a href=#1000 id=1000 data-nosnippet>1000</a>        }
-<a href=#1001 id=1001 data-nosnippet>1001</a>    }
-<a href=#1002 id=1002 data-nosnippet>1002</a>
-<a href=#1003 id=1003 data-nosnippet>1003</a>    <span class="doccomment">/// Nodes given as `(name, instance type, zone)` all in the region `us-east-1`.
-<a href=#1004 id=1004 data-nosnippet>1004</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sample_nodes(nodes: <span class="kw-2">&amp;</span>[(<span class="kw-2">&amp;</span>str, <span class="kw-2">&amp;</span>str, <span class="kw-2">&amp;</span>str)]) -&gt; NodesSummary {
-<a href=#1005 id=1005 data-nosnippet>1005</a>        <span class="kw">let </span><span class="kw-2">mut </span>by_instance_type = BTreeMap::new();
-<a href=#1006 id=1006 data-nosnippet>1006</a>        <span class="kw">for </span>(<span class="kw">_</span>, instance_type, <span class="kw">_</span>) <span class="kw">in </span>nodes {
-<a href=#1007 id=1007 data-nosnippet>1007</a>            <span class="kw-2">*</span>by_instance_type
-<a href=#1008 id=1008 data-nosnippet>1008</a>                .entry(instance_type.to_string())
-<a href=#1009 id=1009 data-nosnippet>1009</a>                .or_insert(<span class="number">0</span>) += <span class="number">1</span>;
-<a href=#1010 id=1010 data-nosnippet>1010</a>        }
-<a href=#1011 id=1011 data-nosnippet>1011</a>
-<a href=#1012 id=1012 data-nosnippet>1012</a>        NodesSummary {
-<a href=#1013 id=1013 data-nosnippet>1013</a>            by_instance_type,
-<a href=#1014 id=1014 data-nosnippet>1014</a>            nodes: nodes
-<a href=#1015 id=1015 data-nosnippet>1015</a>                .iter()
-<a href=#1016 id=1016 data-nosnippet>1016</a>                .map(|(name, instance_type, zone)| NodeMeta {
-<a href=#1017 id=1017 data-nosnippet>1017</a>                    name: name.to_string(),
-<a href=#1018 id=1018 data-nosnippet>1018</a>                    instance_type: instance_type.to_string(),
-<a href=#1019 id=1019 data-nosnippet>1019</a>                    region: <span class="string">"us-east-1"</span>.to_owned(),
-<a href=#1020 id=1020 data-nosnippet>1020</a>                    zone: zone.to_string(),
-<a href=#1021 id=1021 data-nosnippet>1021</a>                })
-<a href=#1022 id=1022 data-nosnippet>1022</a>                .collect(),
-<a href=#1023 id=1023 data-nosnippet>1023</a>        }
-<a href=#1024 id=1024 data-nosnippet>1024</a>    }
-<a href=#1025 id=1025 data-nosnippet>1025</a>
-<a href=#1026 id=1026 data-nosnippet>1026</a>    <span class="doccomment">/// Hourly counts are for the 24 hours up to a fixed time so rendered output is stable.
-<a href=#1027 id=1027 data-nosnippet>1027</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sample_cluster_summary() -&gt; ClusterSummaryResponse {
-<a href=#1028 id=1028 data-nosnippet>1028</a>        <span class="kw">let </span>last_hour = DateTime::parse_from_rfc3339(<span class="string">"2026-01-01T12:00:00Z"</span>)
-<a href=#1029 id=1029 data-nosnippet>1029</a>            .unwrap()
-<a href=#1030 id=1030 data-nosnippet>1030</a>            .to_utc();
-<a href=#1031 id=1031 data-nosnippet>1031</a>        <span class="kw">let </span>hourly = |counts: [u64; <span class="number">24</span>]| {
-<a href=#1032 id=1032 data-nosnippet>1032</a>            counts
-<a href=#1033 id=1033 data-nosnippet>1033</a>                .into_iter()
-<a href=#1034 id=1034 data-nosnippet>1034</a>                .enumerate()
-<a href=#1035 id=1035 data-nosnippet>1035</a>                .map(|(i, count)| HourlyCount {
-<a href=#1036 id=1036 data-nosnippet>1036</a>                    hour: last_hour - TimeDelta::hours(<span class="number">23 </span>- i <span class="kw">as </span>i64),
-<a href=#1037 id=1037 data-nosnippet>1037</a>                    count,
-<a href=#1038 id=1038 data-nosnippet>1038</a>                })
-<a href=#1039 id=1039 data-nosnippet>1039</a>                .collect()
-<a href=#1040 id=1040 data-nosnippet>1040</a>        };
-<a href=#1041 id=1041 data-nosnippet>1041</a>        <span class="kw">let </span>cluster = |name: <span class="kw-2">&amp;</span>str, max_concurrent, counts| WorkloadClusterSummary {
-<a href=#1042 id=1042 data-nosnippet>1042</a>            name: name.to_owned(),
-<a href=#1043 id=1043 data-nosnippet>1043</a>            execution: ClusterExecutionSummary {
-<a href=#1044 id=1044 data-nosnippet>1044</a>                max_concurrent,
-<a href=#1045 id=1045 data-nosnippet>1045</a>                failed_execution_ttl_secs: <span class="number">3600</span>,
-<a href=#1046 id=1046 data-nosnippet>1046</a>                retry_window_secs: <span class="number">300</span>,
-<a href=#1047 id=1047 data-nosnippet>1047</a>                poll_interval_secs: <span class="number">5</span>,
-<a href=#1048 id=1048 data-nosnippet>1048</a>                exclusive_nodes: <span class="bool-val">false</span>,
-<a href=#1049 id=1049 data-nosnippet>1049</a>                scenario_node_selector: BTreeMap::new(),
-<a href=#1050 id=1050 data-nosnippet>1050</a>                namespace_cleanup_timeout_secs: <span class="number">90</span>,
-<a href=#1051 id=1051 data-nosnippet>1051</a>            },
-<a href=#1052 id=1052 data-nosnippet>1052</a>            hourly_executions: hourly(counts),
-<a href=#1053 id=1053 data-nosnippet>1053</a>            nodes: <span class="prelude-val">None</span>,
-<a href=#1054 id=1054 data-nosnippet>1054</a>        };
-<a href=#1055 id=1055 data-nosnippet>1055</a>        <span class="kw">let </span>per_user = PerUserExecutionSummary {
-<a href=#1056 id=1056 data-nosnippet>1056</a>            max_concurrent_runs: <span class="number">1</span>,
-<a href=#1057 id=1057 data-nosnippet>1057</a>            max_queued_runs: <span class="number">5</span>,
-<a href=#1058 id=1058 data-nosnippet>1058</a>            max_queued_executions: <span class="number">100</span>,
-<a href=#1059 id=1059 data-nosnippet>1059</a>            max_runs_per_hour: <span class="number">10</span>,
-<a href=#1060 id=1060 data-nosnippet>1060</a>        };
-<a href=#1061 id=1061 data-nosnippet>1061</a>
-<a href=#1062 id=1062 data-nosnippet>1062</a>        ClusterSummaryResponse {
-<a href=#1063 id=1063 data-nosnippet>1063</a>            max_queued_executions: <span class="number">20</span>,
-<a href=#1064 id=1064 data-nosnippet>1064</a>            pools: <span class="macro">vec!</span>[
-<a href=#1065 id=1065 data-nosnippet>1065</a>                WorkloadPoolSummary {
-<a href=#1066 id=1066 data-nosnippet>1066</a>                    name: <span class="string">"default"</span>.to_owned(),
-<a href=#1067 id=1067 data-nosnippet>1067</a>                    supports_dedicated: <span class="bool-val">false</span>,
-<a href=#1068 id=1068 data-nosnippet>1068</a>                    per_user: per_user.clone(),
-<a href=#1069 id=1069 data-nosnippet>1069</a>                    clusters: <span class="macro">vec!</span>[WorkloadClusterSummary {
-<a href=#1070 id=1070 data-nosnippet>1070</a>                        nodes: <span class="prelude-val">Some</span>(sample_nodes(<span class="kw-2">&amp;</span>[
-<a href=#1071 id=1071 data-nosnippet>1071</a>                            (<span class="string">"node-a1"</span>, <span class="string">"m5.large"</span>, <span class="string">"us-east-1a"</span>),
-<a href=#1072 id=1072 data-nosnippet>1072</a>                            (<span class="string">"node-a2"</span>, <span class="string">"m5.large"</span>, <span class="string">"us-east-1b"</span>),
-<a href=#1073 id=1073 data-nosnippet>1073</a>                            (<span class="string">"node-a3"</span>, <span class="string">"c5.xlarge"</span>, <span class="string">"us-east-1a"</span>),
-<a href=#1074 id=1074 data-nosnippet>1074</a>                        ])),
-<a href=#1075 id=1075 data-nosnippet>1075</a>                        ..cluster(
-<a href=#1076 id=1076 data-nosnippet>1076</a>                            <span class="string">"alpha"</span>,
-<a href=#1077 id=1077 data-nosnippet>1077</a>                            <span class="number">10</span>,
-<a href=#1078 id=1078 data-nosnippet>1078</a>                            [
-<a href=#1079 id=1079 data-nosnippet>1079</a>                                <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">4</span>, <span class="number">3</span>, <span class="number">5</span>, <span class="number">8</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">9</span>, <span class="number">10</span>, <span class="number">8</span>, <span class="number">6</span>, <span class="number">5</span>, <span class="number">4</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">5</span>, <span class="number">3</span>, <span class="number">2</span>, <span class="number">1</span>,
-<a href=#1080 id=1080 data-nosnippet>1080</a>                                <span class="number">0</span>, <span class="number">2</span>,
-<a href=#1081 id=1081 data-nosnippet>1081</a>                            ],
-<a href=#1082 id=1082 data-nosnippet>1082</a>                        )
-<a href=#1083 id=1083 data-nosnippet>1083</a>                    }],
-<a href=#1084 id=1084 data-nosnippet>1084</a>                },
-<a href=#1085 id=1085 data-nosnippet>1085</a>                WorkloadPoolSummary {
-<a href=#1086 id=1086 data-nosnippet>1086</a>                    name: <span class="string">"dedicated"</span>.to_owned(),
-<a href=#1087 id=1087 data-nosnippet>1087</a>                    supports_dedicated: <span class="bool-val">true</span>,
-<a href=#1088 id=1088 data-nosnippet>1088</a>                    per_user,
-<a href=#1089 id=1089 data-nosnippet>1089</a>                    clusters: <span class="macro">vec!</span>[WorkloadClusterSummary {
-<a href=#1090 id=1090 data-nosnippet>1090</a>                        execution: ClusterExecutionSummary {
-<a href=#1091 id=1091 data-nosnippet>1091</a>                            exclusive_nodes: <span class="bool-val">true</span>,
-<a href=#1092 id=1092 data-nosnippet>1092</a>                            scenario_node_selector: BTreeMap::from([(
-<a href=#1093 id=1093 data-nosnippet>1093</a>                                <span class="string">"rtf.io/node-pool"</span>.to_owned(),
-<a href=#1094 id=1094 data-nosnippet>1094</a>                                <span class="string">"beta"</span>.to_owned(),
-<a href=#1095 id=1095 data-nosnippet>1095</a>                            )]),
-<a href=#1096 id=1096 data-nosnippet>1096</a>                            ..cluster(<span class="string">"beta"</span>, <span class="number">2</span>, [<span class="number">0</span>; <span class="number">24</span>]).execution
-<a href=#1097 id=1097 data-nosnippet>1097</a>                        },
-<a href=#1098 id=1098 data-nosnippet>1098</a>                        ..cluster(
-<a href=#1099 id=1099 data-nosnippet>1099</a>                            <span class="string">"beta"</span>,
-<a href=#1100 id=1100 data-nosnippet>1100</a>                            <span class="number">2</span>,
-<a href=#1101 id=1101 data-nosnippet>1101</a>                            [
-<a href=#1102 id=1102 data-nosnippet>1102</a>                                <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>,
-<a href=#1103 id=1103 data-nosnippet>1103</a>                                <span class="number">0</span>, <span class="number">0</span>,
-<a href=#1104 id=1104 data-nosnippet>1104</a>                            ],
-<a href=#1105 id=1105 data-nosnippet>1105</a>                        )
-<a href=#1106 id=1106 data-nosnippet>1106</a>                    }],
-<a href=#1107 id=1107 data-nosnippet>1107</a>                },
-<a href=#1108 id=1108 data-nosnippet>1108</a>            ],
-<a href=#1109 id=1109 data-nosnippet>1109</a>        }
-<a href=#1110 id=1110 data-nosnippet>1110</a>    }
-<a href=#1111 id=1111 data-nosnippet>1111</a>
-<a href=#1112 id=1112 data-nosnippet>1112</a>    <span class="doccomment">/// Always succeeds with canned data.
-<a href=#1113 id=1113 data-nosnippet>1113</a>    </span><span class="attr">#[cfg(test)]
-<a href=#1114 id=1114 data-nosnippet>1114</a>    #[derive(Debug, Clone)]
-<a href=#1115 id=1115 data-nosnippet>1115</a>    </span><span class="kw">pub struct </span>MockClient {
-<a href=#1116 id=1116 data-nosnippet>1116</a>        test_run_summary: TestRunSummary,
-<a href=#1117 id=1117 data-nosnippet>1117</a>        test_execution_summary: TestExecutionSummary,
-<a href=#1118 id=1118 data-nosnippet>1118</a>        service_status_fails: bool,
-<a href=#1119 id=1119 data-nosnippet>1119</a>        cancel_fails: bool,
-<a href=#1120 id=1120 data-nosnippet>1120</a>        whoami: WhoAmIResponse,
-<a href=#1121 id=1121 data-nosnippet>1121</a>    }
-<a href=#1122 id=1122 data-nosnippet>1122</a>
-<a href=#1123 id=1123 data-nosnippet>1123</a>    <span class="attr">#[cfg(test)]
-<a href=#1124 id=1124 data-nosnippet>1124</a>    </span><span class="kw">impl </span>MockClient {
-<a href=#1125 id=1125 data-nosnippet>1125</a>        <span class="kw">pub fn </span>with_test_run(run_id: Uuid, ex_id: Uuid, status: Status) -&gt; <span class="self">Self </span>{
-<a href=#1126 id=1126 data-nosnippet>1126</a>            <span class="self">Self </span>{
-<a href=#1127 id=1127 data-nosnippet>1127</a>                test_run_summary: sample_summary(run_id, ex_id, status),
-<a href=#1128 id=1128 data-nosnippet>1128</a>                test_execution_summary: sample_execution(run_id, ex_id),
-<a href=#1129 id=1129 data-nosnippet>1129</a>                service_status_fails: <span class="bool-val">false</span>,
-<a href=#1130 id=1130 data-nosnippet>1130</a>                cancel_fails: <span class="bool-val">false</span>,
-<a href=#1131 id=1131 data-nosnippet>1131</a>                whoami: WhoAmIResponse::Unknown,
-<a href=#1132 id=1132 data-nosnippet>1132</a>            }
-<a href=#1133 id=1133 data-nosnippet>1133</a>        }
-<a href=#1134 id=1134 data-nosnippet>1134</a>
-<a href=#1135 id=1135 data-nosnippet>1135</a>        <span class="kw">pub fn </span>with_whoami(<span class="self">self</span>, whoami: WhoAmIResponse) -&gt; <span class="self">Self </span>{
-<a href=#1136 id=1136 data-nosnippet>1136</a>            <span class="self">Self </span>{ whoami, ..<span class="self">self </span>}
-<a href=#1137 id=1137 data-nosnippet>1137</a>        }
-<a href=#1138 id=1138 data-nosnippet>1138</a>
-<a href=#1139 id=1139 data-nosnippet>1139</a>        <span class="doccomment">/// Fails the event queue snapshot and cluster summary requests.
-<a href=#1140 id=1140 data-nosnippet>1140</a>        </span><span class="kw">pub fn </span>with_failing_service_status(<span class="self">self</span>) -&gt; <span class="self">Self </span>{
-<a href=#1141 id=1141 data-nosnippet>1141</a>            <span class="self">Self </span>{
-<a href=#1142 id=1142 data-nosnippet>1142</a>                service_status_fails: <span class="bool-val">true</span>,
-<a href=#1143 id=1143 data-nosnippet>1143</a>                ..<span class="self">self
-<a href=#1144 id=1144 data-nosnippet>1144</a>            </span>}
-<a href=#1145 id=1145 data-nosnippet>1145</a>        }
-<a href=#1146 id=1146 data-nosnippet>1146</a>
-<a href=#1147 id=1147 data-nosnippet>1147</a>        <span class="doccomment">/// Fails requests to cancel a run.
-<a href=#1148 id=1148 data-nosnippet>1148</a>        </span><span class="kw">pub fn </span>with_failing_cancel(<span class="self">self</span>) -&gt; <span class="self">Self </span>{
-<a href=#1149 id=1149 data-nosnippet>1149</a>            <span class="self">Self </span>{
-<a href=#1150 id=1150 data-nosnippet>1150</a>                cancel_fails: <span class="bool-val">true</span>,
-<a href=#1151 id=1151 data-nosnippet>1151</a>                ..<span class="self">self
-<a href=#1152 id=1152 data-nosnippet>1152</a>            </span>}
-<a href=#1153 id=1153 data-nosnippet>1153</a>        }
-<a href=#1154 id=1154 data-nosnippet>1154</a>    }
-<a href=#1155 id=1155 data-nosnippet>1155</a>
-<a href=#1156 id=1156 data-nosnippet>1156</a>    <span class="attr">#[cfg(test)]
-<a href=#1157 id=1157 data-nosnippet>1157</a>    </span><span class="kw">impl </span>Client <span class="kw">for </span>MockClient {
-<a href=#1158 id=1158 data-nosnippet>1158</a>        <span class="kw">fn </span>with_identity(<span class="kw-2">&amp;</span><span class="self">self</span>, _iap_user_email: <span class="prelude-ty">Option</span>&lt;HeaderValue&gt;) -&gt; <span class="self">Self </span>{
-<a href=#1159 id=1159 data-nosnippet>1159</a>            <span class="self">self</span>.clone()
-<a href=#1160 id=1160 data-nosnippet>1160</a>        }
-<a href=#1161 id=1161 data-nosnippet>1161</a>
-<a href=#1162 id=1162 data-nosnippet>1162</a>        <span class="kw">async fn </span>run_summary(<span class="kw-2">&amp;</span><span class="self">self</span>, _id: Uuid) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;TestRunSummary&gt;, Error&gt; {
-<a href=#1163 id=1163 data-nosnippet>1163</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="self">self</span>.test_run_summary.clone()))
-<a href=#1164 id=1164 data-nosnippet>1164</a>        }
-<a href=#1165 id=1165 data-nosnippet>1165</a>
-<a href=#1166 id=1166 data-nosnippet>1166</a>        <span class="kw">async fn </span>execution_summary(
-<a href=#1167 id=1167 data-nosnippet>1167</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#1168 id=1168 data-nosnippet>1168</a>            _id: Uuid,
-<a href=#1169 id=1169 data-nosnippet>1169</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;TestExecutionSummary&gt;, Error&gt; {
-<a href=#1170 id=1170 data-nosnippet>1170</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="self">self</span>.test_execution_summary.clone()))
-<a href=#1171 id=1171 data-nosnippet>1171</a>        }
-<a href=#1172 id=1172 data-nosnippet>1172</a>
-<a href=#1173 id=1173 data-nosnippet>1173</a>        <span class="kw">async fn </span>execution_log(<span class="kw-2">&amp;</span><span class="self">self</span>, _id: Uuid) -&gt; <span class="prelude-ty">Result</span>&lt;Download, Error&gt; {
-<a href=#1174 id=1174 data-nosnippet>1174</a>            <span class="prelude-val">Ok</span>(Download::Ready(<span class="string">b"log contents"</span>.to_vec()))
-<a href=#1175 id=1175 data-nosnippet>1175</a>        }
-<a href=#1176 id=1176 data-nosnippet>1176</a>
-<a href=#1177 id=1177 data-nosnippet>1177</a>        <span class="kw">async fn </span>execution_output_zip(<span class="kw-2">&amp;</span><span class="self">self</span>, _id: Uuid) -&gt; <span class="prelude-ty">Result</span>&lt;Download, Error&gt; {
-<a href=#1178 id=1178 data-nosnippet>1178</a>            <span class="prelude-val">Ok</span>(Download::Ready(<span class="string">b"output zip contents"</span>.to_vec()))
-<a href=#1179 id=1179 data-nosnippet>1179</a>        }
-<a href=#1180 id=1180 data-nosnippet>1180</a>
-<a href=#1181 id=1181 data-nosnippet>1181</a>        <span class="kw">async fn </span>list_runs(<span class="kw-2">&amp;</span><span class="self">self</span>, _filter: <span class="kw-2">&amp;</span>RunListFilter) -&gt; <span class="prelude-ty">Result</span>&lt;TestRunListResponse, Error&gt; {
-<a href=#1182 id=1182 data-nosnippet>1182</a>            <span class="prelude-val">Ok</span>(TestRunListResponse {
-<a href=#1183 id=1183 data-nosnippet>1183</a>                runs: <span class="macro">vec!</span>[<span class="self">self</span>.test_run_summary.clone()],
-<a href=#1184 id=1184 data-nosnippet>1184</a>                total: <span class="number">1</span>,
-<a href=#1185 id=1185 data-nosnippet>1185</a>            })
-<a href=#1186 id=1186 data-nosnippet>1186</a>        }
-<a href=#1187 id=1187 data-nosnippet>1187</a>
-<a href=#1188 id=1188 data-nosnippet>1188</a>        <span class="kw">async fn </span>list_known_test_plans(
-<a href=#1189 id=1189 data-nosnippet>1189</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#1190 id=1190 data-nosnippet>1190</a>            _filter: <span class="kw-2">&amp;</span>KnownTestPlanListParams,
-<a href=#1191 id=1191 data-nosnippet>1191</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;KnownTestPlanListResponse, Error&gt; {
-<a href=#1192 id=1192 data-nosnippet>1192</a>            <span class="prelude-val">Ok</span>(KnownTestPlanListResponse {
-<a href=#1193 id=1193 data-nosnippet>1193</a>                test_plans: <span class="macro">vec!</span>[sample_known_test_plan(Uuid::new_v4())],
-<a href=#1194 id=1194 data-nosnippet>1194</a>                total: <span class="number">1</span>,
-<a href=#1195 id=1195 data-nosnippet>1195</a>            })
-<a href=#1196 id=1196 data-nosnippet>1196</a>        }
-<a href=#1197 id=1197 data-nosnippet>1197</a>
-<a href=#1198 id=1198 data-nosnippet>1198</a>        <span class="kw">async fn </span>known_test_plan_summary(
-<a href=#1199 id=1199 data-nosnippet>1199</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#1200 id=1200 data-nosnippet>1200</a>            uuid: Uuid,
-<a href=#1201 id=1201 data-nosnippet>1201</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;KnownTestPlanSummary&gt;, Error&gt; {
-<a href=#1202 id=1202 data-nosnippet>1202</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sample_known_test_plan(uuid)))
-<a href=#1203 id=1203 data-nosnippet>1203</a>        }
-<a href=#1204 id=1204 data-nosnippet>1204</a>
-<a href=#1205 id=1205 data-nosnippet>1205</a>        <span class="kw">async fn </span>test_plan_details(
-<a href=#1206 id=1206 data-nosnippet>1206</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#1207 id=1207 data-nosnippet>1207</a>            uuid: Uuid,
-<a href=#1208 id=1208 data-nosnippet>1208</a>            _params: <span class="kw-2">&amp;</span>TestPlanDetailsParams,
-<a href=#1209 id=1209 data-nosnippet>1209</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;TestPlanDetails&gt;, Error&gt; {
-<a href=#1210 id=1210 data-nosnippet>1210</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sample_test_plan_details(uuid)))
-<a href=#1211 id=1211 data-nosnippet>1211</a>        }
-<a href=#1212 id=1212 data-nosnippet>1212</a>
-<a href=#1213 id=1213 data-nosnippet>1213</a>        <span class="kw">async fn </span>list_known_test_plan_runs(
-<a href=#1214 id=1214 data-nosnippet>1214</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#1215 id=1215 data-nosnippet>1215</a>            _uuid: Uuid,
-<a href=#1216 id=1216 data-nosnippet>1216</a>            _filter: <span class="kw-2">&amp;</span>KnownTestPlanRunsParams,
-<a href=#1217 id=1217 data-nosnippet>1217</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;TestRunListResponse, Error&gt; {
-<a href=#1218 id=1218 data-nosnippet>1218</a>            <span class="prelude-val">Ok</span>(TestRunListResponse {
-<a href=#1219 id=1219 data-nosnippet>1219</a>                runs: <span class="macro">vec!</span>[<span class="self">self</span>.test_run_summary.clone()],
-<a href=#1220 id=1220 data-nosnippet>1220</a>                total: <span class="number">1</span>,
-<a href=#1221 id=1221 data-nosnippet>1221</a>            })
-<a href=#1222 id=1222 data-nosnippet>1222</a>        }
-<a href=#1223 id=1223 data-nosnippet>1223</a>
-<a href=#1224 id=1224 data-nosnippet>1224</a>        <span class="kw">async fn </span>event_queue_snapshot(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;EventQueueSnapshot, Error&gt; {
-<a href=#1225 id=1225 data-nosnippet>1225</a>            <span class="kw">if </span><span class="self">self</span>.service_status_fails {
-<a href=#1226 id=1226 data-nosnippet>1226</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Error::EventQueueSnapshot {
-<a href=#1227 id=1227 data-nosnippet>1227</a>                    status: StatusCode::BAD_GATEWAY,
-<a href=#1228 id=1228 data-nosnippet>1228</a>                    message: <span class="string">"bad gateway"</span>.to_owned(),
-<a href=#1229 id=1229 data-nosnippet>1229</a>                });
-<a href=#1230 id=1230 data-nosnippet>1230</a>            }
-<a href=#1231 id=1231 data-nosnippet>1231</a>
-<a href=#1232 id=1232 data-nosnippet>1232</a>            <span class="prelude-val">Ok</span>(sample_event_queue_snapshot())
-<a href=#1233 id=1233 data-nosnippet>1233</a>        }
-<a href=#1234 id=1234 data-nosnippet>1234</a>
-<a href=#1235 id=1235 data-nosnippet>1235</a>        <span class="kw">async fn </span>cluster_summary(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;ClusterSummaryResponse, Error&gt; {
-<a href=#1236 id=1236 data-nosnippet>1236</a>            <span class="kw">if </span><span class="self">self</span>.service_status_fails {
-<a href=#1237 id=1237 data-nosnippet>1237</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Error::ClusterSummary {
-<a href=#1238 id=1238 data-nosnippet>1238</a>                    status: StatusCode::BAD_GATEWAY,
-<a href=#1239 id=1239 data-nosnippet>1239</a>                    message: <span class="string">"bad gateway"</span>.to_owned(),
-<a href=#1240 id=1240 data-nosnippet>1240</a>                });
-<a href=#1241 id=1241 data-nosnippet>1241</a>            }
-<a href=#1242 id=1242 data-nosnippet>1242</a>
-<a href=#1243 id=1243 data-nosnippet>1243</a>            <span class="prelude-val">Ok</span>(sample_cluster_summary())
-<a href=#1244 id=1244 data-nosnippet>1244</a>        }
-<a href=#1245 id=1245 data-nosnippet>1245</a>
-<a href=#1246 id=1246 data-nosnippet>1246</a>        <span class="kw">async fn </span>trigger(<span class="kw-2">&amp;</span><span class="self">self</span>, _payload: <span class="kw-2">&amp;</span>TriggerPayload) -&gt; <span class="prelude-ty">Result</span>&lt;TestRunSummary, Error&gt; {
-<a href=#1247 id=1247 data-nosnippet>1247</a>            <span class="prelude-val">Ok</span>(<span class="self">self</span>.test_run_summary.clone())
-<a href=#1248 id=1248 data-nosnippet>1248</a>        }
-<a href=#1249 id=1249 data-nosnippet>1249</a>
-<a href=#1250 id=1250 data-nosnippet>1250</a>        <span class="kw">async fn </span>whoami(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;WhoAmIResponse, Error&gt; {
-<a href=#1251 id=1251 data-nosnippet>1251</a>            <span class="prelude-val">Ok</span>(<span class="self">self</span>.whoami.clone())
-<a href=#1252 id=1252 data-nosnippet>1252</a>        }
-<a href=#1253 id=1253 data-nosnippet>1253</a>
-<a href=#1254 id=1254 data-nosnippet>1254</a>        <span class="kw">async fn </span>update_known_test_plan(
-<a href=#1255 id=1255 data-nosnippet>1255</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#1256 id=1256 data-nosnippet>1256</a>            uuid: Uuid,
-<a href=#1257 id=1257 data-nosnippet>1257</a>            _req: <span class="kw-2">&amp;</span>UpdateKnownTestPlanRequest,
-<a href=#1258 id=1258 data-nosnippet>1258</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;KnownTestPlanSummary, Error&gt; {
-<a href=#1259 id=1259 data-nosnippet>1259</a>            <span class="prelude-val">Ok</span>(sample_known_test_plan(uuid))
-<a href=#1260 id=1260 data-nosnippet>1260</a>        }
-<a href=#1261 id=1261 data-nosnippet>1261</a>
-<a href=#1262 id=1262 data-nosnippet>1262</a>        <span class="kw">async fn </span>put_registered_variables(
-<a href=#1263 id=1263 data-nosnippet>1263</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#1264 id=1264 data-nosnippet>1264</a>            _uuid: Uuid,
-<a href=#1265 id=1265 data-nosnippet>1265</a>            _name: <span class="kw-2">&amp;</span>str,
-<a href=#1266 id=1266 data-nosnippet>1266</a>            _vars: <span class="kw-2">&amp;</span>HashMap&lt;String, VariableOverride&gt;,
-<a href=#1267 id=1267 data-nosnippet>1267</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
-<a href=#1268 id=1268 data-nosnippet>1268</a>            <span class="prelude-val">Ok</span>(())
-<a href=#1269 id=1269 data-nosnippet>1269</a>        }
-<a href=#1270 id=1270 data-nosnippet>1270</a>
-<a href=#1271 id=1271 data-nosnippet>1271</a>        <span class="kw">async fn </span>delete_registered_variables(<span class="kw-2">&amp;</span><span class="self">self</span>, _uuid: Uuid, _name: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
-<a href=#1272 id=1272 data-nosnippet>1272</a>            <span class="prelude-val">Ok</span>(())
-<a href=#1273 id=1273 data-nosnippet>1273</a>        }
-<a href=#1274 id=1274 data-nosnippet>1274</a>
-<a href=#1275 id=1275 data-nosnippet>1275</a>        <span class="kw">async fn </span>cancel_run(<span class="kw-2">&amp;</span><span class="self">self</span>, id: Uuid) -&gt; <span class="prelude-ty">Result</span>&lt;TestRunSummary, Error&gt; {
-<a href=#1276 id=1276 data-nosnippet>1276</a>            <span class="kw">if </span><span class="self">self</span>.cancel_fails {
-<a href=#1277 id=1277 data-nosnippet>1277</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Error::CancelRun {
-<a href=#1278 id=1278 data-nosnippet>1278</a>                    status: StatusCode::BAD_REQUEST,
-<a href=#1279 id=1279 data-nosnippet>1279</a>                    id,
-<a href=#1280 id=1280 data-nosnippet>1280</a>                    message: <span class="string">"run is no longer in flight"</span>.to_owned(),
-<a href=#1281 id=1281 data-nosnippet>1281</a>                });
-<a href=#1282 id=1282 data-nosnippet>1282</a>            }
-<a href=#1283 id=1283 data-nosnippet>1283</a>
-<a href=#1284 id=1284 data-nosnippet>1284</a>            <span class="prelude-val">Ok</span>(TestRunSummary {
-<a href=#1285 id=1285 data-nosnippet>1285</a>                current_status: Status::Cancelled,
-<a href=#1286 id=1286 data-nosnippet>1286</a>                ..<span class="self">self</span>.test_run_summary.clone()
-<a href=#1287 id=1287 data-nosnippet>1287</a>            })
-<a href=#1288 id=1288 data-nosnippet>1288</a>        }
-<a href=#1289 id=1289 data-nosnippet>1289</a>    }
-<a href=#1290 id=1290 data-nosnippet>1290</a>}
+<a href=#914 id=914 data-nosnippet>914</a>            unknown_keys: Vec::new(),
+<a href=#915 id=915 data-nosnippet>915</a>        }
+<a href=#916 id=916 data-nosnippet>916</a>    }
+<a href=#917 id=917 data-nosnippet>917</a>
+<a href=#918 id=918 data-nosnippet>918</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sample_k8s_test_plan_details(uuid: Uuid) -&gt; TestPlanDetails {
+<a href=#919 id=919 data-nosnippet>919</a>        TestPlanDetails {
+<a href=#920 id=920 data-nosnippet>920</a>            environment: <span class="prelude-val">Some</span>(EnvironmentSummary::K8s(ManifestEnvironmentSummary {
+<a href=#921 id=921 data-nosnippet>921</a>                manifests: <span class="macro">vec!</span>[
+<a href=#922 id=922 data-nosnippet>922</a>                    ManifestEntry::Resolved(ManifestLocation::gh(
+<a href=#923 id=923 data-nosnippet>923</a>                        <span class="string">"deployment.yaml"</span>,
+<a href=#924 id=924 data-nosnippet>924</a>                        <span class="string">"https://github.com/apollographql/runtime-testing-framework/blob/main/k8s/deployment.yaml"</span>,
+<a href=#925 id=925 data-nosnippet>925</a>                    )),
+<a href=#926 id=926 data-nosnippet>926</a>                    ManifestEntry::Unresolved(UnresolvedManifest {
+<a href=#927 id=927 data-nosnippet>927</a>                        name: <span class="string">"worker.yaml"</span>.to_owned(),
+<a href=#928 id=928 data-nosnippet>928</a>                        required_variables: <span class="macro">vec!</span>[<span class="string">"worker_overlay"</span>.to_owned()],
+<a href=#929 id=929 data-nosnippet>929</a>                    }),
+<a href=#930 id=930 data-nosnippet>930</a>                    ManifestEntry::Resolved(ManifestLocation::gh(
+<a href=#931 id=931 data-nosnippet>931</a>                        <span class="string">"service.yaml"</span>,
+<a href=#932 id=932 data-nosnippet>932</a>                        <span class="string">"https://github.com/apollographql/runtime-testing-framework/blob/main/k8s/service.yaml"</span>,
+<a href=#933 id=933 data-nosnippet>933</a>                    )),
+<a href=#934 id=934 data-nosnippet>934</a>                    ManifestEntry::Resolved(ManifestLocation::inline(
+<a href=#935 id=935 data-nosnippet>935</a>                        <span class="string">"kustomization.yaml"</span>,
+<a href=#936 id=936 data-nosnippet>936</a>                        <span class="string">"https://github.com/apollographql/runtime-testing-framework/blob/main/test-plans/example.yaml"</span>,
+<a href=#937 id=937 data-nosnippet>937</a>                    )),
+<a href=#938 id=938 data-nosnippet>938</a>                ],
+<a href=#939 id=939 data-nosnippet>939</a>                manifests_vary_by_matrix: <span class="bool-val">true</span>,
+<a href=#940 id=940 data-nosnippet>940</a>                resolved_for_variant: <span class="prelude-val">Some</span>(<span class="string">"region_us-east-1"</span>.to_owned()),
+<a href=#941 id=941 data-nosnippet>941</a>            })),
+<a href=#942 id=942 data-nosnippet>942</a>            ..sample_test_plan_details(uuid)
+<a href=#943 id=943 data-nosnippet>943</a>        }
+<a href=#944 id=944 data-nosnippet>944</a>    }
+<a href=#945 id=945 data-nosnippet>945</a>
+<a href=#946 id=946 data-nosnippet>946</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sample_event_queue_snapshot() -&gt; EventQueueSnapshot {
+<a href=#947 id=947 data-nosnippet>947</a>        <span class="kw">let </span>event = |n: u128, event: <span class="kw-2">&amp;</span>str| EventSummary {
+<a href=#948 id=948 data-nosnippet>948</a>            execution_id: Uuid::from_u128(n),
+<a href=#949 id=949 data-nosnippet>949</a>            event: event.to_owned(),
+<a href=#950 id=950 data-nosnippet>950</a>        };
+<a href=#951 id=951 data-nosnippet>951</a>
+<a href=#952 id=952 data-nosnippet>952</a>        <span class="kw">let </span>pending = |ex: u128, run: u128, requires_dedicated| PendingProvisionSummary {
+<a href=#953 id=953 data-nosnippet>953</a>            execution_id: Uuid::from_u128(ex),
+<a href=#954 id=954 data-nosnippet>954</a>            run_id: Uuid::from_u128(run),
+<a href=#955 id=955 data-nosnippet>955</a>            requires_dedicated,
+<a href=#956 id=956 data-nosnippet>956</a>        };
+<a href=#957 id=957 data-nosnippet>957</a>
+<a href=#958 id=958 data-nosnippet>958</a>        EventQueueSnapshot {
+<a href=#959 id=959 data-nosnippet>959</a>            summary: SnapshotSummary {
+<a href=#960 id=960 data-nosnippet>960</a>                running: <span class="number">3</span>,
+<a href=#961 id=961 data-nosnippet>961</a>                queued: <span class="number">4</span>,
+<a href=#962 id=962 data-nosnippet>962</a>                pending_non_provisions: <span class="number">1</span>,
+<a href=#963 id=963 data-nosnippet>963</a>            },
+<a href=#964 id=964 data-nosnippet>964</a>            pools: BTreeMap::from([
+<a href=#965 id=965 data-nosnippet>965</a>                (
+<a href=#966 id=966 data-nosnippet>966</a>                    <span class="string">"default"</span>.to_owned(),
+<a href=#967 id=967 data-nosnippet>967</a>                    PoolQueueState {
+<a href=#968 id=968 data-nosnippet>968</a>                        pending_provisions: <span class="macro">vec!</span>[pending(<span class="number">3</span>, <span class="number">100</span>, <span class="bool-val">false</span>), pending(<span class="number">4</span>, <span class="number">100</span>, <span class="bool-val">false</span>)],
+<a href=#969 id=969 data-nosnippet>969</a>                    },
+<a href=#970 id=970 data-nosnippet>970</a>                ),
+<a href=#971 id=971 data-nosnippet>971</a>                (
+<a href=#972 id=972 data-nosnippet>972</a>                    <span class="string">"dedicated"</span>.to_owned(),
+<a href=#973 id=973 data-nosnippet>973</a>                    PoolQueueState {
+<a href=#974 id=974 data-nosnippet>974</a>                        pending_provisions: <span class="macro">vec!</span>[pending(<span class="number">6</span>, <span class="number">200</span>, <span class="bool-val">true</span>)],
+<a href=#975 id=975 data-nosnippet>975</a>                    },
+<a href=#976 id=976 data-nosnippet>976</a>                ),
+<a href=#977 id=977 data-nosnippet>977</a>            ]),
+<a href=#978 id=978 data-nosnippet>978</a>            clusters: BTreeMap::from([
+<a href=#979 id=979 data-nosnippet>979</a>                (
+<a href=#980 id=980 data-nosnippet>980</a>                    <span class="string">"alpha"</span>.to_owned(),
+<a href=#981 id=981 data-nosnippet>981</a>                    ClusterQueueState {
+<a href=#982 id=982 data-nosnippet>982</a>                        running_executions: <span class="macro">vec!</span>[Uuid::from_u128(<span class="number">1</span>), Uuid::from_u128(<span class="number">2</span>)],
+<a href=#983 id=983 data-nosnippet>983</a>                        pending_non_provisions: <span class="macro">vec!</span>[event(<span class="number">1</span>, <span class="string">"WaitForScenarioJob"</span>)],
+<a href=#984 id=984 data-nosnippet>984</a>                        claim: <span class="prelude-val">None</span>,
+<a href=#985 id=985 data-nosnippet>985</a>                    },
+<a href=#986 id=986 data-nosnippet>986</a>                ),
+<a href=#987 id=987 data-nosnippet>987</a>                (
+<a href=#988 id=988 data-nosnippet>988</a>                    <span class="string">"beta"</span>.to_owned(),
+<a href=#989 id=989 data-nosnippet>989</a>                    ClusterQueueState {
+<a href=#990 id=990 data-nosnippet>990</a>                        running_executions: <span class="macro">vec!</span>[Uuid::from_u128(<span class="number">5</span>)],
+<a href=#991 id=991 data-nosnippet>991</a>                        claim: <span class="prelude-val">Some</span>(ClusterClaimSummary::Reserved {
+<a href=#992 id=992 data-nosnippet>992</a>                            run_id: Uuid::from_u128(<span class="number">200</span>),
+<a href=#993 id=993 data-nosnippet>993</a>                            initiated_by: <span class="prelude-val">Some</span>(<span class="string">"alice"</span>.to_owned()),
+<a href=#994 id=994 data-nosnippet>994</a>                            executions_to_wait_for: <span class="number">1</span>,
+<a href=#995 id=995 data-nosnippet>995</a>                        }),
+<a href=#996 id=996 data-nosnippet>996</a>                        ..Default::default()
+<a href=#997 id=997 data-nosnippet>997</a>                    },
+<a href=#998 id=998 data-nosnippet>998</a>                ),
+<a href=#999 id=999 data-nosnippet>999</a>            ]),
+<a href=#1000 id=1000 data-nosnippet>1000</a>            ..Default::default()
+<a href=#1001 id=1001 data-nosnippet>1001</a>        }
+<a href=#1002 id=1002 data-nosnippet>1002</a>    }
+<a href=#1003 id=1003 data-nosnippet>1003</a>
+<a href=#1004 id=1004 data-nosnippet>1004</a>    <span class="doccomment">/// Nodes given as `(name, instance type, zone)` all in the region `us-east-1`.
+<a href=#1005 id=1005 data-nosnippet>1005</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sample_nodes(nodes: <span class="kw-2">&amp;</span>[(<span class="kw-2">&amp;</span>str, <span class="kw-2">&amp;</span>str, <span class="kw-2">&amp;</span>str)]) -&gt; NodesSummary {
+<a href=#1006 id=1006 data-nosnippet>1006</a>        <span class="kw">let </span><span class="kw-2">mut </span>by_instance_type = BTreeMap::new();
+<a href=#1007 id=1007 data-nosnippet>1007</a>        <span class="kw">for </span>(<span class="kw">_</span>, instance_type, <span class="kw">_</span>) <span class="kw">in </span>nodes {
+<a href=#1008 id=1008 data-nosnippet>1008</a>            <span class="kw-2">*</span>by_instance_type
+<a href=#1009 id=1009 data-nosnippet>1009</a>                .entry(instance_type.to_string())
+<a href=#1010 id=1010 data-nosnippet>1010</a>                .or_insert(<span class="number">0</span>) += <span class="number">1</span>;
+<a href=#1011 id=1011 data-nosnippet>1011</a>        }
+<a href=#1012 id=1012 data-nosnippet>1012</a>
+<a href=#1013 id=1013 data-nosnippet>1013</a>        NodesSummary {
+<a href=#1014 id=1014 data-nosnippet>1014</a>            by_instance_type,
+<a href=#1015 id=1015 data-nosnippet>1015</a>            nodes: nodes
+<a href=#1016 id=1016 data-nosnippet>1016</a>                .iter()
+<a href=#1017 id=1017 data-nosnippet>1017</a>                .map(|(name, instance_type, zone)| NodeMeta {
+<a href=#1018 id=1018 data-nosnippet>1018</a>                    name: name.to_string(),
+<a href=#1019 id=1019 data-nosnippet>1019</a>                    instance_type: instance_type.to_string(),
+<a href=#1020 id=1020 data-nosnippet>1020</a>                    region: <span class="string">"us-east-1"</span>.to_owned(),
+<a href=#1021 id=1021 data-nosnippet>1021</a>                    zone: zone.to_string(),
+<a href=#1022 id=1022 data-nosnippet>1022</a>                })
+<a href=#1023 id=1023 data-nosnippet>1023</a>                .collect(),
+<a href=#1024 id=1024 data-nosnippet>1024</a>        }
+<a href=#1025 id=1025 data-nosnippet>1025</a>    }
+<a href=#1026 id=1026 data-nosnippet>1026</a>
+<a href=#1027 id=1027 data-nosnippet>1027</a>    <span class="doccomment">/// Hourly counts are for the 24 hours up to a fixed time so rendered output is stable.
+<a href=#1028 id=1028 data-nosnippet>1028</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sample_cluster_summary() -&gt; ClusterSummaryResponse {
+<a href=#1029 id=1029 data-nosnippet>1029</a>        <span class="kw">let </span>last_hour = DateTime::parse_from_rfc3339(<span class="string">"2026-01-01T12:00:00Z"</span>)
+<a href=#1030 id=1030 data-nosnippet>1030</a>            .unwrap()
+<a href=#1031 id=1031 data-nosnippet>1031</a>            .to_utc();
+<a href=#1032 id=1032 data-nosnippet>1032</a>        <span class="kw">let </span>hourly = |counts: [u64; <span class="number">24</span>]| {
+<a href=#1033 id=1033 data-nosnippet>1033</a>            counts
+<a href=#1034 id=1034 data-nosnippet>1034</a>                .into_iter()
+<a href=#1035 id=1035 data-nosnippet>1035</a>                .enumerate()
+<a href=#1036 id=1036 data-nosnippet>1036</a>                .map(|(i, count)| HourlyCount {
+<a href=#1037 id=1037 data-nosnippet>1037</a>                    hour: last_hour - TimeDelta::hours(<span class="number">23 </span>- i <span class="kw">as </span>i64),
+<a href=#1038 id=1038 data-nosnippet>1038</a>                    count,
+<a href=#1039 id=1039 data-nosnippet>1039</a>                })
+<a href=#1040 id=1040 data-nosnippet>1040</a>                .collect()
+<a href=#1041 id=1041 data-nosnippet>1041</a>        };
+<a href=#1042 id=1042 data-nosnippet>1042</a>        <span class="kw">let </span>cluster = |name: <span class="kw-2">&amp;</span>str, max_concurrent, counts| WorkloadClusterSummary {
+<a href=#1043 id=1043 data-nosnippet>1043</a>            name: name.to_owned(),
+<a href=#1044 id=1044 data-nosnippet>1044</a>            execution: ClusterExecutionSummary {
+<a href=#1045 id=1045 data-nosnippet>1045</a>                max_concurrent,
+<a href=#1046 id=1046 data-nosnippet>1046</a>                failed_execution_ttl_secs: <span class="number">3600</span>,
+<a href=#1047 id=1047 data-nosnippet>1047</a>                retry_window_secs: <span class="number">300</span>,
+<a href=#1048 id=1048 data-nosnippet>1048</a>                poll_interval_secs: <span class="number">5</span>,
+<a href=#1049 id=1049 data-nosnippet>1049</a>                exclusive_nodes: <span class="bool-val">false</span>,
+<a href=#1050 id=1050 data-nosnippet>1050</a>                scenario_node_selector: BTreeMap::new(),
+<a href=#1051 id=1051 data-nosnippet>1051</a>                namespace_cleanup_timeout_secs: <span class="number">90</span>,
+<a href=#1052 id=1052 data-nosnippet>1052</a>            },
+<a href=#1053 id=1053 data-nosnippet>1053</a>            hourly_executions: hourly(counts),
+<a href=#1054 id=1054 data-nosnippet>1054</a>            nodes: <span class="prelude-val">None</span>,
+<a href=#1055 id=1055 data-nosnippet>1055</a>        };
+<a href=#1056 id=1056 data-nosnippet>1056</a>        <span class="kw">let </span>per_user = PerUserExecutionSummary {
+<a href=#1057 id=1057 data-nosnippet>1057</a>            max_concurrent_runs: <span class="number">1</span>,
+<a href=#1058 id=1058 data-nosnippet>1058</a>            max_queued_runs: <span class="number">5</span>,
+<a href=#1059 id=1059 data-nosnippet>1059</a>            max_queued_executions: <span class="number">100</span>,
+<a href=#1060 id=1060 data-nosnippet>1060</a>            max_runs_per_hour: <span class="number">10</span>,
+<a href=#1061 id=1061 data-nosnippet>1061</a>        };
+<a href=#1062 id=1062 data-nosnippet>1062</a>
+<a href=#1063 id=1063 data-nosnippet>1063</a>        ClusterSummaryResponse {
+<a href=#1064 id=1064 data-nosnippet>1064</a>            max_queued_executions: <span class="number">20</span>,
+<a href=#1065 id=1065 data-nosnippet>1065</a>            pools: <span class="macro">vec!</span>[
+<a href=#1066 id=1066 data-nosnippet>1066</a>                WorkloadPoolSummary {
+<a href=#1067 id=1067 data-nosnippet>1067</a>                    name: <span class="string">"default"</span>.to_owned(),
+<a href=#1068 id=1068 data-nosnippet>1068</a>                    supports_dedicated: <span class="bool-val">false</span>,
+<a href=#1069 id=1069 data-nosnippet>1069</a>                    per_user: per_user.clone(),
+<a href=#1070 id=1070 data-nosnippet>1070</a>                    clusters: <span class="macro">vec!</span>[WorkloadClusterSummary {
+<a href=#1071 id=1071 data-nosnippet>1071</a>                        nodes: <span class="prelude-val">Some</span>(sample_nodes(<span class="kw-2">&amp;</span>[
+<a href=#1072 id=1072 data-nosnippet>1072</a>                            (<span class="string">"node-a1"</span>, <span class="string">"m5.large"</span>, <span class="string">"us-east-1a"</span>),
+<a href=#1073 id=1073 data-nosnippet>1073</a>                            (<span class="string">"node-a2"</span>, <span class="string">"m5.large"</span>, <span class="string">"us-east-1b"</span>),
+<a href=#1074 id=1074 data-nosnippet>1074</a>                            (<span class="string">"node-a3"</span>, <span class="string">"c5.xlarge"</span>, <span class="string">"us-east-1a"</span>),
+<a href=#1075 id=1075 data-nosnippet>1075</a>                        ])),
+<a href=#1076 id=1076 data-nosnippet>1076</a>                        ..cluster(
+<a href=#1077 id=1077 data-nosnippet>1077</a>                            <span class="string">"alpha"</span>,
+<a href=#1078 id=1078 data-nosnippet>1078</a>                            <span class="number">10</span>,
+<a href=#1079 id=1079 data-nosnippet>1079</a>                            [
+<a href=#1080 id=1080 data-nosnippet>1080</a>                                <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">4</span>, <span class="number">3</span>, <span class="number">5</span>, <span class="number">8</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">9</span>, <span class="number">10</span>, <span class="number">8</span>, <span class="number">6</span>, <span class="number">5</span>, <span class="number">4</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">5</span>, <span class="number">3</span>, <span class="number">2</span>, <span class="number">1</span>,
+<a href=#1081 id=1081 data-nosnippet>1081</a>                                <span class="number">0</span>, <span class="number">2</span>,
+<a href=#1082 id=1082 data-nosnippet>1082</a>                            ],
+<a href=#1083 id=1083 data-nosnippet>1083</a>                        )
+<a href=#1084 id=1084 data-nosnippet>1084</a>                    }],
+<a href=#1085 id=1085 data-nosnippet>1085</a>                },
+<a href=#1086 id=1086 data-nosnippet>1086</a>                WorkloadPoolSummary {
+<a href=#1087 id=1087 data-nosnippet>1087</a>                    name: <span class="string">"dedicated"</span>.to_owned(),
+<a href=#1088 id=1088 data-nosnippet>1088</a>                    supports_dedicated: <span class="bool-val">true</span>,
+<a href=#1089 id=1089 data-nosnippet>1089</a>                    per_user,
+<a href=#1090 id=1090 data-nosnippet>1090</a>                    clusters: <span class="macro">vec!</span>[WorkloadClusterSummary {
+<a href=#1091 id=1091 data-nosnippet>1091</a>                        execution: ClusterExecutionSummary {
+<a href=#1092 id=1092 data-nosnippet>1092</a>                            exclusive_nodes: <span class="bool-val">true</span>,
+<a href=#1093 id=1093 data-nosnippet>1093</a>                            scenario_node_selector: BTreeMap::from([(
+<a href=#1094 id=1094 data-nosnippet>1094</a>                                <span class="string">"rtf.io/node-pool"</span>.to_owned(),
+<a href=#1095 id=1095 data-nosnippet>1095</a>                                <span class="string">"beta"</span>.to_owned(),
+<a href=#1096 id=1096 data-nosnippet>1096</a>                            )]),
+<a href=#1097 id=1097 data-nosnippet>1097</a>                            ..cluster(<span class="string">"beta"</span>, <span class="number">2</span>, [<span class="number">0</span>; <span class="number">24</span>]).execution
+<a href=#1098 id=1098 data-nosnippet>1098</a>                        },
+<a href=#1099 id=1099 data-nosnippet>1099</a>                        ..cluster(
+<a href=#1100 id=1100 data-nosnippet>1100</a>                            <span class="string">"beta"</span>,
+<a href=#1101 id=1101 data-nosnippet>1101</a>                            <span class="number">2</span>,
+<a href=#1102 id=1102 data-nosnippet>1102</a>                            [
+<a href=#1103 id=1103 data-nosnippet>1103</a>                                <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>,
+<a href=#1104 id=1104 data-nosnippet>1104</a>                                <span class="number">0</span>, <span class="number">0</span>,
+<a href=#1105 id=1105 data-nosnippet>1105</a>                            ],
+<a href=#1106 id=1106 data-nosnippet>1106</a>                        )
+<a href=#1107 id=1107 data-nosnippet>1107</a>                    }],
+<a href=#1108 id=1108 data-nosnippet>1108</a>                },
+<a href=#1109 id=1109 data-nosnippet>1109</a>            ],
+<a href=#1110 id=1110 data-nosnippet>1110</a>        }
+<a href=#1111 id=1111 data-nosnippet>1111</a>    }
+<a href=#1112 id=1112 data-nosnippet>1112</a>
+<a href=#1113 id=1113 data-nosnippet>1113</a>    <span class="doccomment">/// Always succeeds with canned data.
+<a href=#1114 id=1114 data-nosnippet>1114</a>    </span><span class="attr">#[cfg(test)]
+<a href=#1115 id=1115 data-nosnippet>1115</a>    #[derive(Debug, Clone)]
+<a href=#1116 id=1116 data-nosnippet>1116</a>    </span><span class="kw">pub struct </span>MockClient {
+<a href=#1117 id=1117 data-nosnippet>1117</a>        test_run_summary: TestRunSummary,
+<a href=#1118 id=1118 data-nosnippet>1118</a>        test_execution_summary: TestExecutionSummary,
+<a href=#1119 id=1119 data-nosnippet>1119</a>        service_status_fails: bool,
+<a href=#1120 id=1120 data-nosnippet>1120</a>        cancel_fails: bool,
+<a href=#1121 id=1121 data-nosnippet>1121</a>        whoami: WhoAmIResponse,
+<a href=#1122 id=1122 data-nosnippet>1122</a>    }
+<a href=#1123 id=1123 data-nosnippet>1123</a>
+<a href=#1124 id=1124 data-nosnippet>1124</a>    <span class="attr">#[cfg(test)]
+<a href=#1125 id=1125 data-nosnippet>1125</a>    </span><span class="kw">impl </span>MockClient {
+<a href=#1126 id=1126 data-nosnippet>1126</a>        <span class="kw">pub fn </span>with_test_run(run_id: Uuid, ex_id: Uuid, status: Status) -&gt; <span class="self">Self </span>{
+<a href=#1127 id=1127 data-nosnippet>1127</a>            <span class="self">Self </span>{
+<a href=#1128 id=1128 data-nosnippet>1128</a>                test_run_summary: sample_summary(run_id, ex_id, status),
+<a href=#1129 id=1129 data-nosnippet>1129</a>                test_execution_summary: sample_execution(run_id, ex_id),
+<a href=#1130 id=1130 data-nosnippet>1130</a>                service_status_fails: <span class="bool-val">false</span>,
+<a href=#1131 id=1131 data-nosnippet>1131</a>                cancel_fails: <span class="bool-val">false</span>,
+<a href=#1132 id=1132 data-nosnippet>1132</a>                whoami: WhoAmIResponse::Unknown,
+<a href=#1133 id=1133 data-nosnippet>1133</a>            }
+<a href=#1134 id=1134 data-nosnippet>1134</a>        }
+<a href=#1135 id=1135 data-nosnippet>1135</a>
+<a href=#1136 id=1136 data-nosnippet>1136</a>        <span class="kw">pub fn </span>with_whoami(<span class="self">self</span>, whoami: WhoAmIResponse) -&gt; <span class="self">Self </span>{
+<a href=#1137 id=1137 data-nosnippet>1137</a>            <span class="self">Self </span>{ whoami, ..<span class="self">self </span>}
+<a href=#1138 id=1138 data-nosnippet>1138</a>        }
+<a href=#1139 id=1139 data-nosnippet>1139</a>
+<a href=#1140 id=1140 data-nosnippet>1140</a>        <span class="doccomment">/// Fails the event queue snapshot and cluster summary requests.
+<a href=#1141 id=1141 data-nosnippet>1141</a>        </span><span class="kw">pub fn </span>with_failing_service_status(<span class="self">self</span>) -&gt; <span class="self">Self </span>{
+<a href=#1142 id=1142 data-nosnippet>1142</a>            <span class="self">Self </span>{
+<a href=#1143 id=1143 data-nosnippet>1143</a>                service_status_fails: <span class="bool-val">true</span>,
+<a href=#1144 id=1144 data-nosnippet>1144</a>                ..<span class="self">self
+<a href=#1145 id=1145 data-nosnippet>1145</a>            </span>}
+<a href=#1146 id=1146 data-nosnippet>1146</a>        }
+<a href=#1147 id=1147 data-nosnippet>1147</a>
+<a href=#1148 id=1148 data-nosnippet>1148</a>        <span class="doccomment">/// Fails requests to cancel a run.
+<a href=#1149 id=1149 data-nosnippet>1149</a>        </span><span class="kw">pub fn </span>with_failing_cancel(<span class="self">self</span>) -&gt; <span class="self">Self </span>{
+<a href=#1150 id=1150 data-nosnippet>1150</a>            <span class="self">Self </span>{
+<a href=#1151 id=1151 data-nosnippet>1151</a>                cancel_fails: <span class="bool-val">true</span>,
+<a href=#1152 id=1152 data-nosnippet>1152</a>                ..<span class="self">self
+<a href=#1153 id=1153 data-nosnippet>1153</a>            </span>}
+<a href=#1154 id=1154 data-nosnippet>1154</a>        }
+<a href=#1155 id=1155 data-nosnippet>1155</a>    }
+<a href=#1156 id=1156 data-nosnippet>1156</a>
+<a href=#1157 id=1157 data-nosnippet>1157</a>    <span class="attr">#[cfg(test)]
+<a href=#1158 id=1158 data-nosnippet>1158</a>    </span><span class="kw">impl </span>Client <span class="kw">for </span>MockClient {
+<a href=#1159 id=1159 data-nosnippet>1159</a>        <span class="kw">fn </span>with_identity(<span class="kw-2">&amp;</span><span class="self">self</span>, _iap_user_email: <span class="prelude-ty">Option</span>&lt;HeaderValue&gt;) -&gt; <span class="self">Self </span>{
+<a href=#1160 id=1160 data-nosnippet>1160</a>            <span class="self">self</span>.clone()
+<a href=#1161 id=1161 data-nosnippet>1161</a>        }
+<a href=#1162 id=1162 data-nosnippet>1162</a>
+<a href=#1163 id=1163 data-nosnippet>1163</a>        <span class="kw">async fn </span>run_summary(<span class="kw-2">&amp;</span><span class="self">self</span>, _id: Uuid) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;TestRunSummary&gt;, Error&gt; {
+<a href=#1164 id=1164 data-nosnippet>1164</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="self">self</span>.test_run_summary.clone()))
+<a href=#1165 id=1165 data-nosnippet>1165</a>        }
+<a href=#1166 id=1166 data-nosnippet>1166</a>
+<a href=#1167 id=1167 data-nosnippet>1167</a>        <span class="kw">async fn </span>execution_summary(
+<a href=#1168 id=1168 data-nosnippet>1168</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1169 id=1169 data-nosnippet>1169</a>            _id: Uuid,
+<a href=#1170 id=1170 data-nosnippet>1170</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;TestExecutionSummary&gt;, Error&gt; {
+<a href=#1171 id=1171 data-nosnippet>1171</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="self">self</span>.test_execution_summary.clone()))
+<a href=#1172 id=1172 data-nosnippet>1172</a>        }
+<a href=#1173 id=1173 data-nosnippet>1173</a>
+<a href=#1174 id=1174 data-nosnippet>1174</a>        <span class="kw">async fn </span>execution_log(<span class="kw-2">&amp;</span><span class="self">self</span>, _id: Uuid) -&gt; <span class="prelude-ty">Result</span>&lt;Download, Error&gt; {
+<a href=#1175 id=1175 data-nosnippet>1175</a>            <span class="prelude-val">Ok</span>(Download::Ready(<span class="string">b"log contents"</span>.to_vec()))
+<a href=#1176 id=1176 data-nosnippet>1176</a>        }
+<a href=#1177 id=1177 data-nosnippet>1177</a>
+<a href=#1178 id=1178 data-nosnippet>1178</a>        <span class="kw">async fn </span>execution_output_zip(<span class="kw-2">&amp;</span><span class="self">self</span>, _id: Uuid) -&gt; <span class="prelude-ty">Result</span>&lt;Download, Error&gt; {
+<a href=#1179 id=1179 data-nosnippet>1179</a>            <span class="prelude-val">Ok</span>(Download::Ready(<span class="string">b"output zip contents"</span>.to_vec()))
+<a href=#1180 id=1180 data-nosnippet>1180</a>        }
+<a href=#1181 id=1181 data-nosnippet>1181</a>
+<a href=#1182 id=1182 data-nosnippet>1182</a>        <span class="kw">async fn </span>list_runs(<span class="kw-2">&amp;</span><span class="self">self</span>, _filter: <span class="kw-2">&amp;</span>RunListFilter) -&gt; <span class="prelude-ty">Result</span>&lt;TestRunListResponse, Error&gt; {
+<a href=#1183 id=1183 data-nosnippet>1183</a>            <span class="prelude-val">Ok</span>(TestRunListResponse {
+<a href=#1184 id=1184 data-nosnippet>1184</a>                runs: <span class="macro">vec!</span>[<span class="self">self</span>.test_run_summary.clone()],
+<a href=#1185 id=1185 data-nosnippet>1185</a>                total: <span class="number">1</span>,
+<a href=#1186 id=1186 data-nosnippet>1186</a>            })
+<a href=#1187 id=1187 data-nosnippet>1187</a>        }
+<a href=#1188 id=1188 data-nosnippet>1188</a>
+<a href=#1189 id=1189 data-nosnippet>1189</a>        <span class="kw">async fn </span>list_known_test_plans(
+<a href=#1190 id=1190 data-nosnippet>1190</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1191 id=1191 data-nosnippet>1191</a>            _filter: <span class="kw-2">&amp;</span>KnownTestPlanListParams,
+<a href=#1192 id=1192 data-nosnippet>1192</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;KnownTestPlanListResponse, Error&gt; {
+<a href=#1193 id=1193 data-nosnippet>1193</a>            <span class="prelude-val">Ok</span>(KnownTestPlanListResponse {
+<a href=#1194 id=1194 data-nosnippet>1194</a>                test_plans: <span class="macro">vec!</span>[sample_known_test_plan(Uuid::new_v4())],
+<a href=#1195 id=1195 data-nosnippet>1195</a>                total: <span class="number">1</span>,
+<a href=#1196 id=1196 data-nosnippet>1196</a>            })
+<a href=#1197 id=1197 data-nosnippet>1197</a>        }
+<a href=#1198 id=1198 data-nosnippet>1198</a>
+<a href=#1199 id=1199 data-nosnippet>1199</a>        <span class="kw">async fn </span>known_test_plan_summary(
+<a href=#1200 id=1200 data-nosnippet>1200</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1201 id=1201 data-nosnippet>1201</a>            uuid: Uuid,
+<a href=#1202 id=1202 data-nosnippet>1202</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;KnownTestPlanSummary&gt;, Error&gt; {
+<a href=#1203 id=1203 data-nosnippet>1203</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sample_known_test_plan(uuid)))
+<a href=#1204 id=1204 data-nosnippet>1204</a>        }
+<a href=#1205 id=1205 data-nosnippet>1205</a>
+<a href=#1206 id=1206 data-nosnippet>1206</a>        <span class="kw">async fn </span>test_plan_details(
+<a href=#1207 id=1207 data-nosnippet>1207</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1208 id=1208 data-nosnippet>1208</a>            uuid: Uuid,
+<a href=#1209 id=1209 data-nosnippet>1209</a>            _params: <span class="kw-2">&amp;</span>TestPlanDetailsParams,
+<a href=#1210 id=1210 data-nosnippet>1210</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;TestPlanDetails&gt;, Error&gt; {
+<a href=#1211 id=1211 data-nosnippet>1211</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sample_test_plan_details(uuid)))
+<a href=#1212 id=1212 data-nosnippet>1212</a>        }
+<a href=#1213 id=1213 data-nosnippet>1213</a>
+<a href=#1214 id=1214 data-nosnippet>1214</a>        <span class="kw">async fn </span>list_known_test_plan_runs(
+<a href=#1215 id=1215 data-nosnippet>1215</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1216 id=1216 data-nosnippet>1216</a>            _uuid: Uuid,
+<a href=#1217 id=1217 data-nosnippet>1217</a>            _filter: <span class="kw-2">&amp;</span>KnownTestPlanRunsParams,
+<a href=#1218 id=1218 data-nosnippet>1218</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;TestRunListResponse, Error&gt; {
+<a href=#1219 id=1219 data-nosnippet>1219</a>            <span class="prelude-val">Ok</span>(TestRunListResponse {
+<a href=#1220 id=1220 data-nosnippet>1220</a>                runs: <span class="macro">vec!</span>[<span class="self">self</span>.test_run_summary.clone()],
+<a href=#1221 id=1221 data-nosnippet>1221</a>                total: <span class="number">1</span>,
+<a href=#1222 id=1222 data-nosnippet>1222</a>            })
+<a href=#1223 id=1223 data-nosnippet>1223</a>        }
+<a href=#1224 id=1224 data-nosnippet>1224</a>
+<a href=#1225 id=1225 data-nosnippet>1225</a>        <span class="kw">async fn </span>event_queue_snapshot(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;EventQueueSnapshot, Error&gt; {
+<a href=#1226 id=1226 data-nosnippet>1226</a>            <span class="kw">if </span><span class="self">self</span>.service_status_fails {
+<a href=#1227 id=1227 data-nosnippet>1227</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Error::EventQueueSnapshot {
+<a href=#1228 id=1228 data-nosnippet>1228</a>                    status: StatusCode::BAD_GATEWAY,
+<a href=#1229 id=1229 data-nosnippet>1229</a>                    message: <span class="string">"bad gateway"</span>.to_owned(),
+<a href=#1230 id=1230 data-nosnippet>1230</a>                });
+<a href=#1231 id=1231 data-nosnippet>1231</a>            }
+<a href=#1232 id=1232 data-nosnippet>1232</a>
+<a href=#1233 id=1233 data-nosnippet>1233</a>            <span class="prelude-val">Ok</span>(sample_event_queue_snapshot())
+<a href=#1234 id=1234 data-nosnippet>1234</a>        }
+<a href=#1235 id=1235 data-nosnippet>1235</a>
+<a href=#1236 id=1236 data-nosnippet>1236</a>        <span class="kw">async fn </span>cluster_summary(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;ClusterSummaryResponse, Error&gt; {
+<a href=#1237 id=1237 data-nosnippet>1237</a>            <span class="kw">if </span><span class="self">self</span>.service_status_fails {
+<a href=#1238 id=1238 data-nosnippet>1238</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Error::ClusterSummary {
+<a href=#1239 id=1239 data-nosnippet>1239</a>                    status: StatusCode::BAD_GATEWAY,
+<a href=#1240 id=1240 data-nosnippet>1240</a>                    message: <span class="string">"bad gateway"</span>.to_owned(),
+<a href=#1241 id=1241 data-nosnippet>1241</a>                });
+<a href=#1242 id=1242 data-nosnippet>1242</a>            }
+<a href=#1243 id=1243 data-nosnippet>1243</a>
+<a href=#1244 id=1244 data-nosnippet>1244</a>            <span class="prelude-val">Ok</span>(sample_cluster_summary())
+<a href=#1245 id=1245 data-nosnippet>1245</a>        }
+<a href=#1246 id=1246 data-nosnippet>1246</a>
+<a href=#1247 id=1247 data-nosnippet>1247</a>        <span class="kw">async fn </span>trigger(<span class="kw-2">&amp;</span><span class="self">self</span>, _payload: <span class="kw-2">&amp;</span>TriggerPayload) -&gt; <span class="prelude-ty">Result</span>&lt;TestRunSummary, Error&gt; {
+<a href=#1248 id=1248 data-nosnippet>1248</a>            <span class="prelude-val">Ok</span>(<span class="self">self</span>.test_run_summary.clone())
+<a href=#1249 id=1249 data-nosnippet>1249</a>        }
+<a href=#1250 id=1250 data-nosnippet>1250</a>
+<a href=#1251 id=1251 data-nosnippet>1251</a>        <span class="kw">async fn </span>whoami(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;WhoAmIResponse, Error&gt; {
+<a href=#1252 id=1252 data-nosnippet>1252</a>            <span class="prelude-val">Ok</span>(<span class="self">self</span>.whoami.clone())
+<a href=#1253 id=1253 data-nosnippet>1253</a>        }
+<a href=#1254 id=1254 data-nosnippet>1254</a>
+<a href=#1255 id=1255 data-nosnippet>1255</a>        <span class="kw">async fn </span>update_known_test_plan(
+<a href=#1256 id=1256 data-nosnippet>1256</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1257 id=1257 data-nosnippet>1257</a>            uuid: Uuid,
+<a href=#1258 id=1258 data-nosnippet>1258</a>            _req: <span class="kw-2">&amp;</span>UpdateKnownTestPlanRequest,
+<a href=#1259 id=1259 data-nosnippet>1259</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;KnownTestPlanSummary, Error&gt; {
+<a href=#1260 id=1260 data-nosnippet>1260</a>            <span class="prelude-val">Ok</span>(sample_known_test_plan(uuid))
+<a href=#1261 id=1261 data-nosnippet>1261</a>        }
+<a href=#1262 id=1262 data-nosnippet>1262</a>
+<a href=#1263 id=1263 data-nosnippet>1263</a>        <span class="kw">async fn </span>put_registered_variables(
+<a href=#1264 id=1264 data-nosnippet>1264</a>            <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1265 id=1265 data-nosnippet>1265</a>            _uuid: Uuid,
+<a href=#1266 id=1266 data-nosnippet>1266</a>            _name: <span class="kw-2">&amp;</span>str,
+<a href=#1267 id=1267 data-nosnippet>1267</a>            _vars: <span class="kw-2">&amp;</span>HashMap&lt;String, VariableOverride&gt;,
+<a href=#1268 id=1268 data-nosnippet>1268</a>        ) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#1269 id=1269 data-nosnippet>1269</a>            <span class="prelude-val">Ok</span>(())
+<a href=#1270 id=1270 data-nosnippet>1270</a>        }
+<a href=#1271 id=1271 data-nosnippet>1271</a>
+<a href=#1272 id=1272 data-nosnippet>1272</a>        <span class="kw">async fn </span>delete_registered_variables(<span class="kw-2">&amp;</span><span class="self">self</span>, _uuid: Uuid, _name: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#1273 id=1273 data-nosnippet>1273</a>            <span class="prelude-val">Ok</span>(())
+<a href=#1274 id=1274 data-nosnippet>1274</a>        }
+<a href=#1275 id=1275 data-nosnippet>1275</a>
+<a href=#1276 id=1276 data-nosnippet>1276</a>        <span class="kw">async fn </span>cancel_run(<span class="kw-2">&amp;</span><span class="self">self</span>, id: Uuid) -&gt; <span class="prelude-ty">Result</span>&lt;TestRunSummary, Error&gt; {
+<a href=#1277 id=1277 data-nosnippet>1277</a>            <span class="kw">if </span><span class="self">self</span>.cancel_fails {
+<a href=#1278 id=1278 data-nosnippet>1278</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Error::CancelRun {
+<a href=#1279 id=1279 data-nosnippet>1279</a>                    status: StatusCode::BAD_REQUEST,
+<a href=#1280 id=1280 data-nosnippet>1280</a>                    id,
+<a href=#1281 id=1281 data-nosnippet>1281</a>                    message: <span class="string">"run is no longer in flight"</span>.to_owned(),
+<a href=#1282 id=1282 data-nosnippet>1282</a>                });
+<a href=#1283 id=1283 data-nosnippet>1283</a>            }
+<a href=#1284 id=1284 data-nosnippet>1284</a>
+<a href=#1285 id=1285 data-nosnippet>1285</a>            <span class="prelude-val">Ok</span>(TestRunSummary {
+<a href=#1286 id=1286 data-nosnippet>1286</a>                current_status: Status::Cancelled,
+<a href=#1287 id=1287 data-nosnippet>1287</a>                ..<span class="self">self</span>.test_run_summary.clone()
+<a href=#1288 id=1288 data-nosnippet>1288</a>            })
+<a href=#1289 id=1289 data-nosnippet>1289</a>        }
+<a href=#1290 id=1290 data-nosnippet>1290</a>    }
+<a href=#1291 id=1291 data-nosnippet>1291</a>}
 </code></pre></div></section></main></body></html>
