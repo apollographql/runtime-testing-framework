@@ -10,6 +10,19 @@ use thiserror::Error;
 /// Identifies the repo that known automation users are submitting workloads from.
 pub const TRIGGER_REPO_HEADER: &str = "x-rtf-trigger-repo";
 
+/// The Orchestrator API version for this build of RTF.
+///
+/// Starts at 1 so that clients that predate versioning, which send no header and are treated as
+/// version 0, can be told apart from current ones. Bump only for changes that break clients.
+pub const API_VERSION: u32 = 1;
+
+/// Carries the client's [API_VERSION] on every request to the Orchestrator.
+pub const API_VERSION_HEADER: &str = "x-rtf-api-version";
+
+/// Set by the Orchestrator on responses to clients whose API version is still accepted but older
+/// than its own, so they can warn the user to upgrade.
+pub const API_DEPRECATED_HEADER: &str = "x-rtf-api-deprecated";
+
 /// Authenticates a request to the Orchestrator.
 pub trait Auth: Send + Sync {
     type Error;
@@ -69,10 +82,10 @@ impl<A: Auth> OrchestratorHttp<A> {
     ) -> Result<OrchestratorRequest, RequestError<A::Error>> {
         let url = self.base_url.join(path)?;
         let builder = self
-            .auth
-            .apply(self.client.request(method, url))
-            .await
-            .map_err(RequestError::Auth)?;
+            .client
+            .request(method, url)
+            .header(API_VERSION_HEADER, API_VERSION);
+        let builder = self.auth.apply(builder).await.map_err(RequestError::Auth)?;
 
         Ok(OrchestratorRequest(builder))
     }
@@ -127,5 +140,24 @@ mod tests {
             .unwrap();
 
         assert_eq!(req.headers()[AUTHORIZATION], "Bearer token");
+    }
+
+    #[tokio::test]
+    async fn request_sends_api_version() {
+        let http = OrchestratorHttp::new(
+            reqwest::Client::new(),
+            Url::parse("http://orchestrator.test").unwrap(),
+            BearerAuth,
+        );
+
+        let req = http
+            .request(Method::GET, "whoami")
+            .await
+            .unwrap()
+            .0
+            .build()
+            .unwrap();
+
+        assert_eq!(req.headers()[API_VERSION_HEADER], API_VERSION.to_string());
     }
 }
