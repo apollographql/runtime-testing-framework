@@ -21,12 +21,28 @@ where
     // line and column.
     let parsed: T = yaml_serde::from_str(content)?;
     let original: Value = yaml_serde::from_str(content)?;
-    let round_trip = yaml_serde::to_value(&parsed)?;
-
-    let mut unknown = Vec::new();
-    collect_unknown_keys(&original, &round_trip, "", &mut unknown);
+    let unknown = diff_against(&original, &parsed)?;
 
     Ok((parsed, unknown))
+}
+
+/// As [from_str_with_unknown_keys], for YAML that has already been parsed into a [Value].
+pub(crate) fn from_value_with_unknown_keys<T>(value: Value) -> Result<(T, Vec<String>)>
+where
+    T: DeserializeOwned + Serialize,
+{
+    let parsed: T = yaml_serde::from_value(value.clone())?;
+    let unknown = diff_against(&value, &parsed)?;
+
+    Ok((parsed, unknown))
+}
+
+fn diff_against<T: Serialize>(original: &Value, parsed: &T) -> Result<Vec<String>> {
+    let round_trip = yaml_serde::to_value(parsed)?;
+    let mut unknown = Vec::new();
+    collect_unknown_keys(original, &round_trip, "", &mut unknown);
+
+    Ok(unknown)
 }
 
 /// Push the path of every key in `original` that is missing from `round_trip`. Children of an

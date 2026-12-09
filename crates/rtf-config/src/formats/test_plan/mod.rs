@@ -136,13 +136,12 @@ impl<P: Prepare> TestPlan<P> {
         let abs_path = ctx.canonicalize_path(p.as_ref())?;
         let tp_source = SourceDir::local(abs_path.parent().unwrap());
 
-        let (test_plan, sources) = raw.try_into_test_plan(tp_source, ctx).await?;
+        let mut loaded = raw.try_into_test_plan(tp_source, ctx).await?;
+        // Insert the test plan's own keys at the front so warnings follow the order of the test
+        // plan, rather than appending them after the environment and scenario keys.
+        loaded.unknown_keys.splice(0..0, unknown_keys);
 
-        Ok(LoadedTestPlan {
-            test_plan,
-            sources,
-            unknown_keys,
-        })
+        Ok(loaded)
     }
 
     pub async fn try_load_and_resolve_from_github(
@@ -166,13 +165,11 @@ impl<P: Prepare> TestPlan<P> {
         let tp_source =
             SourceDir::github(org, repo, PathBuf::from(path).parent().unwrap(), git_ref);
 
-        let (test_plan, sources) = raw.try_into_test_plan(tp_source, ctx).await?;
+        let mut loaded = raw.try_into_test_plan(tp_source, ctx).await?;
+        // Prepend the test plan's own keys: see `try_load_and_resolve_from_path`.
+        loaded.unknown_keys.splice(0..0, unknown_keys);
 
-        Ok(LoadedTestPlan {
-            test_plan,
-            sources,
-            unknown_keys,
-        })
+        Ok(loaded)
     }
 
     /// Create an empty [TestPlanConfig] for tests
@@ -320,7 +317,8 @@ pub struct LoadedTestPlan<P: Prepare> {
     pub test_plan: TestPlan<P>,
     pub sources: Sources,
     /// Dotted paths of keys in the test plan file that were ignored when
-    /// parsing it. Scenario and environment files are not checked.
+    /// parsing it, including inside inline `scenario` and `environment`
+    /// sections. Files referenced by `from` and `overrides` are not checked.
     pub unknown_keys: Vec<String>,
 }
 
@@ -512,7 +510,9 @@ mod tests {
             .await;
         assert!(res.is_ok(), "expected TestPlanConfig, got {res:?}");
 
-        let (test_plan, sources) = res.unwrap();
+        let LoadedTestPlan {
+            test_plan, sources, ..
+        } = res.unwrap();
         assert_eq!(
             sources, expected_sources,
             "test that sources are set correctly"
@@ -1824,5 +1824,107 @@ mod tests {
         let ctx = Context::new();
 
         assert_check_errors(test_plan, &ctx, expected_err_kinds);
+    }
+
+    const VALID_SCENARIO: &str = indoc!(
+        r#"
+            name: scenario
+            description: a scenario
+            command:
+              name: scenario.sh
+              kind: inline
+              content: "echo hi"
+        "#
+    );
+
+    const VALID_ENVIRONMENT: &str = indoc!(
+        r#"
+            name: environment
+            description: an environment
+            setup:
+              command:
+                name: setup.sh
+                kind: inline
+                content: "echo up"
+            teardown:
+              command:
+                name: teardown.sh
+                kind: inline
+                content: "echo down"
+        "#
+    );
+
+    fn indent(s: &str) -> String {
+        s.lines().map(|l| format!("    {l}\n")).collect::<String>()
+    }
+
+    /// Load a test plan whose scenario and environment sections are the given YAML snippets,
+    /// writing `scenario.yaml` and `environment.yaml` alongside it for `from` sections.
+    async fn unknown_keys_for(
+        scenario_section: &str,
+        environment_section: &str,
+        scenario_file: &str,
+        environment_file: &str,
+    ) -> Vec<String> {
+        let temp = TempDir::new().unwrap();
+        let tp = format!(
+            "name: tp\ndescription: tp\nscenario:\n{}environment:\n{}",
+            indent(scenario_section),
+            indent(environment_section),
+        );
+        temp.child("test-plan.yaml").write_str(&tp).unwrap();
+        temp.child("scenario.yaml")
+            .write_str(scenario_file)
+            .unwrap();
+        temp.child("environment.yaml")
+            .write_str(environment_file)
+            .unwrap();
+
+        let loaded = TestPlanConfig::try_load_and_resolve_from_path(
+            temp.child("test-plan.yaml").to_path_buf(),
+            &Context::new(),
+        )
+        .await
+        .unwrap_or_else(|e| panic!("test plan failed to load: {e}\n{tp}"));
+
+        let mut keys = loaded.unknown_keys;
+        keys.sort();
+        keys
+    }
+
+    fn inline(content: &str) -> String {
+        format!("inline:\n{}", indent(content))
+    }
+
+    const FROM_SCENARIO: &str = "from:\n  kind: local\n  relative_path: scenario.yaml\n";
+
+    #[tokio::test]
+    async fn unknown_keys_in_inline_sections_are_reported() {
+        let scenario = inline(&format!("{VALID_SCENARIO}typo: 1\n"));
+        let environment = inline(&format!("{VALID_ENVIRONMENT}typo: 1\n"));
+
+        let keys = unknown_keys_for(&scenario, &environment, "", "").await;
+
+        assert_eq!(keys, ["environment.inline.typo", "scenario.inline.typo"]);
+    }
+
+    #[tokio::test]
+    async fn unknown_keys_in_nested_inline_section_are_reported() {
+        let environment =
+            inline(&VALID_ENVIRONMENT.replacen("  command:", "  typo: 1\n  command:", 1));
+
+        let keys = unknown_keys_for(&inline(VALID_SCENARIO), &environment, "", "").await;
+
+        assert_eq!(keys, ["environment.inline.setup.typo"]);
+    }
+
+    #[tokio::test]
+    async fn valid_overrides_report_no_unknown_keys() {
+        let scenario = format!("{FROM_SCENARIO}overrides:\n  name: renamed\n");
+
+        let keys =
+            unknown_keys_for(&scenario, &inline(VALID_ENVIRONMENT), VALID_SCENARIO, "").await;
+
+        assert!(keys.is_empty(), "got {keys:?}");
     }
 }

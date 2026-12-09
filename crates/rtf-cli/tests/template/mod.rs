@@ -377,7 +377,7 @@ fn warns_on_unknown_keys() {
 
 #[test_case("all-sections-relative-paths", &[]; "all sections relative paths")]
 #[test_case("allowed-values-variable", &[]; "allowed values variable")]
-#[test_case("backwards-compatible-variable-config", &["values"]; "backwards compatible variable config")]
+#[test_case("backwards-compatible-variable-config", &["values", "scenario.inline.values"]; "backwards compatible variable config")]
 #[test_case("command-from-spec", &[]; "command from spec")]
 #[test_case("custom-matrix-variant-names", &[]; "custom matrix variant names")]
 #[test_case("custom-provider-default-value", &[]; "custom provider default value")]

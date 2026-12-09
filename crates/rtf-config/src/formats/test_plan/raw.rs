@@ -4,7 +4,9 @@ use crate::{
     context::ResolutionContext,
     formats::{
         CustomProviderDeclaration, EnvironmentConfig, Error, Matrix, Result, ScenarioConfig,
-        TestPlan, test_plan::Sources,
+        TestPlan,
+        test_plan::{LoadedTestPlan, Sources},
+        unknown_keys::from_value_with_unknown_keys,
     },
     merge_yaml,
     providers::file::{RawSource, SourceDir, StableSource},
@@ -46,12 +48,12 @@ impl RawTestPlanConfig {
         self,
         tp_source: SourceDir,
         ctx: &impl ResolutionContext,
-    ) -> Result<(TestPlan<P>, Sources)> {
+    ) -> Result<LoadedTestPlan<P>> {
         let res = self
             .environment
             .try_into_config_with_source::<EnvironmentConfig<P::Environment>>(&tp_source, ctx)
             .await;
-        let (environment, environment_source) = match res {
+        let environment = match res {
             Ok(data) => data,
             Err(err) => {
                 error!("malformed environment config section");
@@ -63,7 +65,7 @@ impl RawTestPlanConfig {
             .scenario
             .try_into_config_with_source::<ScenarioConfig<P::Scenario>>(&tp_source, ctx)
             .await;
-        let (scenario, scenario_source) = match res {
+        let scenario = match res {
             Ok(data) => data,
             Err(err) => {
                 error!("malformed scenario config section");
@@ -71,29 +73,45 @@ impl RawTestPlanConfig {
             }
         };
 
-        let mut sources = Sources::new(tp_source, scenario_source, environment_source);
+        let mut sources = Sources::new(tp_source, scenario.source, environment.source);
         sources
             .try_load_custom_providers(
                 &self.custom_providers,
-                &scenario.custom_providers,
-                &environment.custom_providers,
+                &scenario.config.custom_providers,
+                &environment.config.custom_providers,
                 ctx,
             )
             .await?;
 
-        Ok((
-            TestPlan {
+        Ok(LoadedTestPlan {
+            test_plan: TestPlan {
                 name: self.name,
                 description: self.description,
                 variables: self.variables,
                 matrix: self.matrix.into(),
                 custom_providers: self.custom_providers,
-                scenario,
-                environment,
+                scenario: scenario.config,
+                environment: environment.config,
             },
             sources,
-        ))
+            unknown_keys: prefixed("environment", environment.unknown_keys)
+                .chain(prefixed("scenario", scenario.unknown_keys))
+                .collect(),
+        })
     }
+}
+
+/// A scenario or environment config resolved from a [ConfigSpec].
+struct LoadedConfig<T> {
+    config: T,
+    /// Where `config` was read from, or `None` if it was inline in the test plan.
+    source: Option<SourceDir>,
+    /// Dotted paths of ignored keys, relative to the section in the test plan.
+    unknown_keys: Vec<String>,
+}
+
+fn prefixed(prefix: &str, keys: Vec<String>) -> impl Iterator<Item = String> {
+    keys.into_iter().map(move |k| format!("{prefix}.{k}"))
 }
 
 /// We support only providing dimensions at the top level if the user doesn't care about
@@ -198,17 +216,22 @@ impl ConfigSpec {
         self,
         tp_source: &SourceDir,
         ctx: &impl ResolutionContext,
-    ) -> Result<(T, Option<SourceDir>)>
+    ) -> Result<LoadedConfig<T>>
     where
-        T: CheckArrayDuplicates + DeserializeOwned,
+        T: CheckArrayDuplicates + DeserializeOwned + Serialize,
     {
         match self {
             Self::Inline { inline } => {
-                let mut t: T = yaml_serde::from_value(inline)?;
+                // Must run before `sort_arrays`: key paths are matched to the original by index.
+                let (mut t, keys): (T, _) = from_value_with_unknown_keys(inline)?;
                 t.ensure_no_duplicate_keys()?;
                 t.sort_arrays();
 
-                Ok((t, None))
+                Ok(LoadedConfig {
+                    config: t,
+                    source: None,
+                    unknown_keys: prefixed("inline", keys).collect(),
+                })
             }
             Self::From {
                 from,
@@ -242,7 +265,11 @@ impl ConfigSpec {
                     t = merged;
                 }
 
-                Ok((t, Some(src)))
+                Ok(LoadedConfig {
+                    config: t,
+                    source: Some(src),
+                    unknown_keys: Vec::new(),
+                })
             }
         }
     }
