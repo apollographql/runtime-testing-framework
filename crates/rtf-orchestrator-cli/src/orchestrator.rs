@@ -1,14 +1,15 @@
 use crate::retry::{Failure, RetryConfig};
-use reqwest::Url;
+use reqwest::{Method, RequestBuilder, Url};
 use rtf_orchestrator_shared::{
     FILE_PROVIDERS_LABEL, LOG_COLLECTION_LABEL, OTEL_LABEL, OtelConfig, OutputCollectionResponse,
     REQUIRED_NODE_LABEL_KEY, REQUIRED_NODE_LABEL_VALUE, RTF_OTEL_COLLECTOR_GRPC_VAR,
     RTF_OTEL_COLLECTOR_HTTP_VAR,
+    http::{Auth, OrchestratorHttp},
     payload::{GenerateUploadUrlsPayload, SetStatusPayload},
     status::Status,
     upload_urls::UploadUrls,
 };
-use std::{path::Path, process::ExitStatus};
+use std::{convert::Infallible, path::Path, process::ExitStatus};
 use thiserror::Error;
 use tracing::info;
 use uuid::Uuid;
@@ -83,8 +84,19 @@ pub trait Client: Send + Sync {
     ) -> impl Future<Output = Result<OutputCollectionResponse, Error>> + Send;
 }
 
+/// Authenticates as the test execution this toolbox is running for.
+struct ExecutionToken(Uuid);
+
+impl Auth for ExecutionToken {
+    type Error = Infallible;
+
+    async fn apply(&self, req: RequestBuilder) -> Result<RequestBuilder, Self::Error> {
+        Ok(req.bearer_auth(self.0))
+    }
+}
+
 pub struct HttpClient {
-    orchestrator_url: Url,
+    http: OrchestratorHttp<ExecutionToken>,
     execution_id: Uuid,
     execution_token: Uuid,
     retry: RetryConfig,
@@ -100,7 +112,11 @@ impl HttpClient {
         retry: RetryConfig,
     ) -> anyhow::Result<Self> {
         Ok(Self {
-            orchestrator_url: Url::parse(&orchestrator_url)?,
+            http: OrchestratorHttp::new(
+                reqwest::Client::new(),
+                Url::parse(&orchestrator_url)?,
+                ExecutionToken(execution_token),
+            ),
             execution_id,
             execution_token,
             retry,
@@ -108,26 +124,19 @@ impl HttpClient {
     }
 
     async fn fetch_config(&self, kind: &'static str) -> Result<Vec<u8>, Error> {
-        let url = self
-            .orchestrator_url
-            .join(&format!(
-                "test-execution/{}/{kind}-config",
-                self.execution_id
-            ))
-            .map_err(|e| Error::FetchConfig {
-                kind,
-                message: e.to_string(),
-            })?;
+        let path = format!("test-execution/{}/{kind}-config", self.execution_id);
 
         info!(id=%self.execution_id, "fetching {kind} config");
-        let url = &url;
+        let path = &path;
         self.retry
             .run(|| async move {
                 let err = |message| Error::FetchConfig { kind, message };
 
-                let resp = reqwest::Client::new()
-                    .get(url.clone())
-                    .bearer_auth(self.execution_token)
+                let resp = self
+                    .http
+                    .request(Method::GET, path)
+                    .await
+                    .map_err(|e| Failure::permanent(err(e.to_string())))?
                     .send()
                     .await
                     .map_err(|e| Failure::from_reqwest(err(e.to_string()), &e))?;
@@ -179,7 +188,7 @@ impl Client for HttpClient {
                     ""
                 },
             )
-            .replace("__ORCHESTRATOR_URL__", self.orchestrator_url.as_str())
+            .replace("__ORCHESTRATOR_URL__", self.http.base_url().as_str())
             .replace("__EXECUTION_ID__", &self.execution_id.to_string())
             .replace("__EXECUTION_TOKEN__", &self.execution_token.to_string())
             .replace("__OUTDIR__", &outdir.to_string_lossy())
@@ -215,12 +224,7 @@ impl Client for HttpClient {
         exit_status: Option<ExitStatus>,
         message: Option<String>,
     ) -> Result<(), Error> {
-        let url = self
-            .orchestrator_url
-            .join(&format!("test-execution/{}/status", self.execution_id))
-            .map_err(|e| Error::UpdateStatus {
-                message: e.to_string(),
-            })?;
+        let path = format!("test-execution/{}/status", self.execution_id);
 
         let payload = SetStatusPayload {
             status,
@@ -231,15 +235,17 @@ impl Client for HttpClient {
         };
 
         info!(id=%self.execution_id, %status, "updating execution status");
-        let (url, payload) = (&url, &payload);
+        let (path, payload) = (&path, &payload);
         self.retry
             .run(|| async move {
                 let err = |message| Error::UpdateStatus { message };
 
-                let resp = reqwest::Client::new()
-                    .post(url.clone())
-                    .bearer_auth(self.execution_token)
-                    .json(payload)
+                let resp = self
+                    .http
+                    .request(Method::POST, path)
+                    .await
+                    .map_err(|e| Failure::permanent(err(e.to_string())))?
+                    .map(|b| b.json(payload))
                     .send()
                     .await
                     .map_err(|e| Failure::from_reqwest(err(e.to_string()), &e))?;
@@ -266,26 +272,20 @@ impl Client for HttpClient {
     }
 
     async fn generate_upload_urls(&self) -> Result<UploadUrls, Error> {
-        let url = self
-            .orchestrator_url
-            .join(&format!(
-                "test-execution/{}/generate-upload-urls",
-                self.execution_id
-            ))
-            .map_err(|e| Error::GenerateUploadUrls {
-                message: e.to_string(),
-            })?;
+        let path = format!("test-execution/{}/generate-upload-urls", self.execution_id);
 
         info!(id=%self.execution_id, "requesting upload URLs");
-        let url = &url;
+        let path = &path;
         self.retry
             .run(|| async move {
                 let err = |message| Error::GenerateUploadUrls { message };
 
-                let resp = reqwest::Client::new()
-                    .post(url.clone())
-                    .bearer_auth(self.execution_token)
-                    .json(&GenerateUploadUrlsPayload {})
+                let resp = self
+                    .http
+                    .request(Method::POST, path)
+                    .await
+                    .map_err(|e| Failure::permanent(err(e.to_string())))?
+                    .map(|b| b.json(&GenerateUploadUrlsPayload {}))
                     .send()
                     .await
                     .map_err(|e| Failure::from_reqwest(err(e.to_string()), &e))?;
@@ -346,25 +346,19 @@ impl Client for HttpClient {
     }
 
     async fn fetch_output_collection(&self) -> Result<OutputCollectionResponse, Error> {
-        let url = self
-            .orchestrator_url
-            .join(&format!(
-                "test-execution/{}/output-config",
-                self.execution_id
-            ))
-            .map_err(|e| Error::FetchPrometheusQueries {
-                message: e.to_string(),
-            })?;
+        let path = format!("test-execution/{}/output-config", self.execution_id);
 
         info!(id=%self.execution_id, "fetching prometheus queries");
-        let url = &url;
+        let path = &path;
         self.retry
             .run(|| async move {
                 let err = |message| Error::FetchPrometheusQueries { message };
 
-                let resp = reqwest::Client::new()
-                    .get(url.clone())
-                    .bearer_auth(self.execution_token)
+                let resp = self
+                    .http
+                    .request(Method::GET, path)
+                    .await
+                    .map_err(|e| Failure::permanent(err(e.to_string())))?
                     .send()
                     .await
                     .map_err(|e| Failure::from_reqwest(err(e.to_string()), &e))?;
