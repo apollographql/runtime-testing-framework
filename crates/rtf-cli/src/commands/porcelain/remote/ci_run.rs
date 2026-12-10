@@ -65,7 +65,7 @@ async fn trigger_and_poll(
     let poll_interval = Duration::from_secs(poll_interval_seconds);
 
     println!("Triggering test run...\n");
-    let mut summary: TestRunSummary = client.post_json("test-run/trigger", &payload).await?;
+    let mut summary: TestRunSummary = client.post_json(&["test-run", "trigger"], &payload).await?;
     let id = summary.id;
     println!("Test run id: {id}\n");
 
@@ -77,7 +77,10 @@ async fn trigger_and_poll(
 
     // Fetch and print the next line of the table at our poll interval
     while any_execution_ongoing(&summary) {
-        match client.get_json(&format!("test-run/{id}/status")).await {
+        match client
+            .get_json(&["test-run", &id.to_string(), "status"])
+            .await
+        {
             Ok(new) => {
                 summary = new;
                 lines.push(UpdateLine::from_summary(&mut summary));

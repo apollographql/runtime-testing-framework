@@ -15,7 +15,7 @@ pub async fn pull_run_output(run_id: Uuid, out_dir: &str, force: bool) -> anyhow
     let client = OrchestratorClient::new_from_env().await?;
 
     let tr: TestRunSummary = client
-        .get_json(&format!("test-run/{run_id}/status"))
+        .get_json(&["test-run", &run_id.to_string(), "status"])
         .await?;
 
     info!("creating output directory");
@@ -54,7 +54,7 @@ pub async fn pull_execution_output(ex_id: Uuid, out_dir: &str, force: bool) -> a
     let client = OrchestratorClient::new_from_env().await?;
 
     let ex: TestExecutionSummary = client
-        .get_json(&format!("test-execution/{ex_id}/status"))
+        .get_json(&["test-execution", &ex_id.to_string(), "status"])
         .await?;
 
     info!("creating output directory");
@@ -96,8 +96,14 @@ async fn fetch_execution_file(
     out_dir: &Path,
     ctx: &impl ResolutionContext,
 ) -> anyhow::Result<()> {
-    let endpoint = format!("test-execution/{ex_id}/{file_name}");
-    let resp = client.request(Method::GET, &endpoint).await?.send().await?;
+    let resp = client
+        .request(
+            Method::GET,
+            &["test-execution", &ex_id.to_string(), file_name],
+        )
+        .await?
+        .send()
+        .await?;
 
     if resp.status() == StatusCode::NOT_FOUND {
         let body = resp.text().await?;

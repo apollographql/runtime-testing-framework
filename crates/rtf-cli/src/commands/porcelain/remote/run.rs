@@ -27,7 +27,7 @@ pub async fn remote_run(
     let client = OrchestratorClient::new_from_env().await?;
 
     println!("Triggering test run...\n");
-    let summary: TestRunSummary = client.post_json("test-run/trigger", &payload).await?;
+    let summary: TestRunSummary = client.post_json(&["test-run", "trigger"], &payload).await?;
     let id = summary.id;
     println!("Test run id: {id}\n");
     println!(
@@ -62,7 +62,7 @@ pub async fn remote_run_known(
     });
 
     println!("Triggering test run...\n");
-    let summary: TestRunSummary = client.post_json("test-run/trigger", &payload).await?;
+    let summary: TestRunSummary = client.post_json(&["test-run", "trigger"], &payload).await?;
     let id = summary.id;
     println!("Test run id: {id}\n");
     println!(
@@ -79,7 +79,7 @@ pub async fn remote_run_cancel(test_run_uuid: Uuid) -> anyhow::Result<()> {
 
     let payload = PurgeRequest { id: test_run_uuid };
     let summary: TestRunSummary = client
-        .post_json("admin/purge-run", &payload)
+        .post_json(&["admin", "purge-run"], &payload)
         .await
         .map_err(|e| cancel_error(e, test_run_uuid))?;
     let id = summary.id;

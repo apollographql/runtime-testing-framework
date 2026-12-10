@@ -256,25 +256,26 @@ impl HttpClient {
             .redirect(Policy::none())
             .build()?;
 
-        Ok(Self {
-            http: OrchestratorHttp::new(
-                client,
-                Url::parse(&orchestrator_url)?,
-                IapPassthrough::default(),
-            ),
-        })
+        let http = OrchestratorHttp::new(
+            client,
+            Url::parse(&orchestrator_url)?,
+            IapPassthrough::default(),
+        )?;
+
+        Ok(Self { http })
     }
 
-    async fn request(&self, method: Method, path: &str) -> OrchestratorRequest {
+    async fn request(&self, method: Method, segments: &[&str]) -> OrchestratorRequest {
         self.http
-            .request(method, path)
+            .request(method, segments)
             .await
-            .expect("base url should be valid")
+            .expect("segment paths are always valid and IapPassthrough cannot fail")
     }
 
-    async fn fetch_download(&self, path: &str) -> Result<Download, Error> {
-        let response = self.request(Method::GET, path).await.send().await?;
+    async fn fetch_download(&self, segments: &[&str]) -> Result<Download, Error> {
+        let response = self.request(Method::GET, segments).await.send().await?;
         let status = response.status();
+        let path = response.url().path().to_owned();
 
         if status.is_redirection() {
             let location = response
@@ -284,7 +285,7 @@ impl HttpClient {
                 .map(str::to_owned)
                 .ok_or_else(|| Error::Download {
                     status,
-                    path: path.to_owned(),
+                    path: path.clone(),
                     message: "redirect response had no usable Location header".to_owned(),
                 })?;
 
@@ -297,7 +298,7 @@ impl HttpClient {
             StatusCode::CONFLICT => Ok(Download::NotReady),
             status => Err(Error::Download {
                 status,
-                path: path.to_owned(),
+                path,
                 message: error_message(response).await,
             }),
         }
@@ -312,8 +313,11 @@ impl Client for HttpClient {
     }
 
     async fn run_summary(&self, id: Uuid) -> Result<Option<TestRunSummary>, Error> {
-        let path = format!("/test-run/{id}/status");
-        let response = self.request(Method::GET, &path).await.send().await?;
+        let response = self
+            .request(Method::GET, &["test-run", &id.to_string(), "status"])
+            .await
+            .send()
+            .await?;
 
         match response.status() {
             StatusCode::OK => Ok(Some(response.json().await?)),
@@ -327,8 +331,11 @@ impl Client for HttpClient {
     }
 
     async fn execution_summary(&self, id: Uuid) -> Result<Option<TestExecutionSummary>, Error> {
-        let path = format!("/test-execution/{id}/status");
-        let response = self.request(Method::GET, &path).await.send().await?;
+        let response = self
+            .request(Method::GET, &["test-execution", &id.to_string(), "status"])
+            .await
+            .send()
+            .await?;
 
         match response.status() {
             StatusCode::OK => Ok(Some(response.json().await?)),
@@ -342,20 +349,18 @@ impl Client for HttpClient {
     }
 
     async fn execution_log(&self, id: Uuid) -> Result<Download, Error> {
-        let path = format!("/test-execution/{id}/log.txt");
-
-        self.fetch_download(&path).await
+        self.fetch_download(&["test-execution", &id.to_string(), "log.txt"])
+            .await
     }
 
     async fn execution_output_zip(&self, id: Uuid) -> Result<Download, Error> {
-        let path = format!("/test-execution/{id}/output.zip");
-
-        self.fetch_download(&path).await
+        self.fetch_download(&["test-execution", &id.to_string(), "output.zip"])
+            .await
     }
 
     async fn list_runs(&self, filter: &RunListFilter) -> Result<TestRunListResponse, Error> {
         let response = self
-            .request(Method::GET, "/test-run")
+            .request(Method::GET, &["test-run"])
             .await
             .map(|b| b.query(filter))
             .send()
@@ -375,7 +380,7 @@ impl Client for HttpClient {
         filter: &KnownTestPlanListParams,
     ) -> Result<KnownTestPlanListResponse, Error> {
         let response = self
-            .request(Method::GET, "/test-plan")
+            .request(Method::GET, &["test-plan"])
             .await
             .map(|b| b.query(filter))
             .send()
@@ -394,8 +399,11 @@ impl Client for HttpClient {
         &self,
         uuid: Uuid,
     ) -> Result<Option<KnownTestPlanSummary>, Error> {
-        let path = format!("/test-plan/{uuid}");
-        let response = self.request(Method::GET, &path).await.send().await?;
+        let response = self
+            .request(Method::GET, &["test-plan", &uuid.to_string()])
+            .await
+            .send()
+            .await?;
 
         match response.status() {
             StatusCode::OK => Ok(Some(response.json().await?)),
@@ -413,9 +421,11 @@ impl Client for HttpClient {
         uuid: Uuid,
         params: &TestPlanDetailsParams,
     ) -> Result<Option<TestPlanDetails>, Error> {
-        let path = format!("/test-plan/{uuid}/details");
+        let request = self
+            .request(Method::GET, &["test-plan", &uuid.to_string(), "details"])
+            .await;
 
-        fetch_test_plan_details(self.request(Method::GET, &path).await, uuid, params.clone()).await
+        fetch_test_plan_details(request, uuid, params.clone()).await
     }
 
     async fn list_known_test_plan_runs(
@@ -423,9 +433,8 @@ impl Client for HttpClient {
         uuid: Uuid,
         filter: &KnownTestPlanRunsParams,
     ) -> Result<TestRunListResponse, Error> {
-        let path = format!("/test-plan/{uuid}/runs");
         let response = self
-            .request(Method::GET, &path)
+            .request(Method::GET, &["test-plan", &uuid.to_string(), "runs"])
             .await
             .map(|b| b.query(filter))
             .send()
@@ -443,7 +452,7 @@ impl Client for HttpClient {
 
     async fn event_queue_snapshot(&self) -> Result<EventQueueSnapshot, Error> {
         let response = self
-            .request(Method::GET, "/event-queue-snapshot")
+            .request(Method::GET, &["event-queue-snapshot"])
             .await
             .send()
             .await?;
@@ -459,7 +468,7 @@ impl Client for HttpClient {
 
     async fn cluster_summary(&self) -> Result<ClusterSummaryResponse, Error> {
         let response = self
-            .request(Method::GET, "/cluster-summary")
+            .request(Method::GET, &["cluster-summary"])
             .await
             .send()
             .await?;
@@ -475,7 +484,7 @@ impl Client for HttpClient {
 
     async fn trigger(&self, payload: &TriggerPayload) -> Result<TestRunSummary, Error> {
         let response = self
-            .request(Method::POST, "/test-run/trigger")
+            .request(Method::POST, &["test-run", "trigger"])
             .await
             .map(|b| b.json(payload))
             .send()
@@ -493,7 +502,7 @@ impl Client for HttpClient {
     }
 
     async fn whoami(&self) -> Result<WhoAmIResponse, Error> {
-        let response = self.request(Method::GET, "/whoami").await.send().await?;
+        let response = self.request(Method::GET, &["whoami"]).await.send().await?;
 
         match response.status() {
             StatusCode::OK => Ok(response.json().await?),
@@ -510,7 +519,7 @@ impl Client for HttpClient {
         req: &UpdateKnownTestPlanRequest,
     ) -> Result<KnownTestPlanSummary, Error> {
         let response = self
-            .request(Method::PUT, &format!("/admin/test-plan/{uuid}"))
+            .request(Method::PUT, &["admin", "test-plan", &uuid.to_string()])
             .await
             .map(|b| b.json(req))
             .send()
@@ -537,9 +546,11 @@ impl Client for HttpClient {
         name: &str,
         vars: &HashMap<String, VariableOverride>,
     ) -> Result<(), Error> {
-        let path = registered_variables_path(uuid, name);
         let resp = self
-            .request(Method::PUT, &path)
+            .request(
+                Method::PUT,
+                &registered_variables_path(&uuid.to_string(), name),
+            )
             .await
             .map(|b| b.json(vars))
             .send()
@@ -549,15 +560,21 @@ impl Client for HttpClient {
     }
 
     async fn delete_registered_variables(&self, uuid: Uuid, name: &str) -> Result<(), Error> {
-        let path = registered_variables_path(uuid, name);
-        let response = self.request(Method::DELETE, &path).await.send().await?;
+        let response = self
+            .request(
+                Method::DELETE,
+                &registered_variables_path(&uuid.to_string(), name),
+            )
+            .await
+            .send()
+            .await?;
 
         handle_registered_variables_change(uuid, response).await
     }
 
     async fn cancel_run(&self, id: Uuid) -> Result<TestRunSummary, Error> {
         let response = self
-            .request(Method::POST, "/admin/purge-run")
+            .request(Method::POST, &["admin", "purge-run"])
             .await
             .map(|b| b.json(&PurgeRequest { id }))
             .send()
@@ -667,17 +684,8 @@ async fn error_message(resp: reqwest::Response) -> String {
     }
 }
 
-fn registered_variables_path(uuid: Uuid, name: &str) -> String {
-    // Built as a URL so that `name` is percent-encoded as a single path segment.
-    let mut url = Url::parse(&format!(
-        "http://orchestrator/admin/test-plan/{uuid}/variables"
-    ))
-    .expect("url should be valid");
-    url.path_segments_mut()
-        .expect("url should be valid")
-        .push(name);
-
-    url.path().to_owned()
+fn registered_variables_path<'a>(uuid: &'a str, name: &'a str) -> [&'a str; 5] {
+    ["admin", "test-plan", uuid, "variables", name]
 }
 
 pub(crate) mod mocks {
@@ -1295,17 +1303,8 @@ pub(crate) mod mocks {
 mod tests {
     use super::*;
 
-    // The core joins paths onto its base URL, which must not decode the escaped segment.
     #[test]
-    fn registered_variables_path_keeps_name_as_one_segment_once_joined() {
-        let base = Url::parse("http://orchestrator.test").unwrap();
-        let url = base
-            .join(&registered_variables_path(Uuid::nil(), "a/b c"))
-            .unwrap();
-
-        assert_eq!(
-            url.path(),
-            format!("/admin/test-plan/{}/variables/a%2Fb%20c", Uuid::nil())
-        );
+    fn try_new_rejects_a_url_that_cannot_have_a_path() {
+        assert!(HttpClient::try_new("localhost:8035".to_string()).is_err());
     }
 }
