@@ -1,15 +1,20 @@
 //! Trigger a new test run.
-use crate::{api::trigger::trigger_test_run, conn, error::Result, state::ServerState};
-use axum::{Json, extract::State, http::HeaderMap};
+use crate::{
+    api::trigger::trigger_test_run, api_version::ClientApiVersion, conn, error::Result,
+    state::ServerState,
+};
+use axum::{Extension, Json, extract::State, http::HeaderMap};
 use rtf_orchestrator_shared::{payload::TriggerPayload, summary::TestRunSummary};
 
 pub async fn handler(
     State(state): State<ServerState>,
+    Extension(client_api_version): Extension<ClientApiVersion>,
     headers: HeaderMap,
     Json(trigger_payload): Json<TriggerPayload>,
 ) -> Result<Json<TestRunSummary>> {
     let user = state.user_classifier.identify_user(&headers).await?;
-    let test_run = trigger_test_run(user, trigger_payload, &state.eq_state).await?;
+    let test_run =
+        trigger_test_run(user, trigger_payload, client_api_version, &state.eq_state).await?;
 
     Ok(Json(
         test_run.try_into_summary_with_executions(conn!()).await?,

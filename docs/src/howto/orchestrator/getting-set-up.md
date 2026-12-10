@@ -42,7 +42,8 @@ Very occasionally, changes to the Orchestrator API will require you to install a
 CLI. The Orchestrator tells the CLI when this is coming:
 
 - A warning that the Orchestrator will stop supporting your version of RTF means your CLI still
-  works, but you should upgrade soon.
+  works, but you should upgrade soon. Runs you trigger also show this warning in the Orchestrator
+  UI.
 - An error that the Orchestrator no longer supports your version of RTF means `rtf remote` commands
   will fail until you upgrade.
 

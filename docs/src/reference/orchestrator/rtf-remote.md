@@ -22,11 +22,11 @@ Every request the CLI sends includes an `x-rtf-api-version` header, including re
 `rtf remote request`. The Orchestrator uses it to decide whether it still supports your version of
 RTF:
 
-| Your version is...  | The CLI...                                                         |
-| ------------------- | ------------------------------------------------------------------ |
-| Current             | Works as normal.                                                   |
-| Deprecated          | Works, and logs a warning once per command telling you to upgrade. |
-| No longer supported | Fails with an error telling you to upgrade.                        |
+| Your version is...  | The CLI...                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Current             | Works as normal.                                                                                            |
+| Deprecated          | Works, and logs a warning once per command telling you to upgrade. Runs it triggers carry the same warning. |
+| No longer supported | Fails with an error telling you to upgrade.                                                                 |
 
 See [Keeping the CLI up to date][15] for how to upgrade.
 
