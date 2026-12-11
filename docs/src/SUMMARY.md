@@ -62,6 +62,7 @@
     - [Plumbing vs Porcelain](developer/explanation/cli-design/plumbing-vs-porcelain.md)
     - [No Built-in Magic](developer/explanation/cli-design/no-built-in-magic.md)
   - [Orchestrator Helm Chart Versioning](developer/explanation/orchestrator-versioning.md)
+  - [Orchestrator API Versioning](developer/explanation/orchestrator-api-versioning.md)
 
 - [How-to Guides](developer/howto/index.md)
   - [PR Checks](developer/howto/pr-checks.md)

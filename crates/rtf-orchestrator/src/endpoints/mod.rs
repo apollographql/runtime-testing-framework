@@ -14,6 +14,7 @@ use axum_extra::{
     TypedHeader,
     headers::{Authorization, authorization::Bearer},
 };
+use rtf_orchestrator_shared::http::API_VERSION_HEADER;
 use tracing::warn;
 use uuid::Uuid;
 
@@ -98,10 +99,10 @@ pub(crate) async fn cors(req: Request<Body>, next: Next) -> Response {
     let mut resp = next.run(req).await;
     resp.headers_mut()
         .insert("Access-Control-Allow-Origin", HeaderValue::from_static("*"));
-    resp.headers_mut().insert(
-        "Access-Control-Allow-Headers",
-        HeaderValue::from_static("Content-Type"),
-    );
+    let allowed_headers = HeaderValue::try_from(format!("Content-Type, {API_VERSION_HEADER}"))
+        .expect("header names are valid header values");
+    resp.headers_mut()
+        .insert("Access-Control-Allow-Headers", allowed_headers);
 
     if set_allowed_methods {
         resp.headers_mut().insert(

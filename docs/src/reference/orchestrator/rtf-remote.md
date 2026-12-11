@@ -16,6 +16,20 @@ All subcommands except `prepare` authenticate with the Orchestrator through Goog
 
 On first use, the CLI opens a browser window to complete sign-in and caches the resulting token.
 
+## API version
+
+Every request the CLI sends includes an `x-rtf-api-version` header, including requests made with
+`rtf remote request`. The Orchestrator uses it to decide whether it still supports your version of
+RTF:
+
+| Your version is...  | The CLI...                                                         |
+| ------------------- | ------------------------------------------------------------------ |
+| Current             | Works as normal.                                                   |
+| Deprecated          | Works, and logs a warning once per command telling you to upgrade. |
+| No longer supported | Fails with an error telling you to upgrade.                        |
+
+See [Keeping the CLI up to date][15] for how to upgrade.
+
 ## Environment variables
 
 | Variable               | Description                                                          |
@@ -111,3 +125,4 @@ See [Limits, permissions, and concepts][5] for who is able to cancel a run.
 [12]: ../glossary.md#test-run-summary
 [13]: limits-permissions-and-concepts.md#output-storage
 [14]: ../glossary.md#registered-variables
+[15]: ../../howto/orchestrator/getting-set-up.md#keeping-the-cli-up-to-date
