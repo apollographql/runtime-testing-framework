@@ -1,6 +1,6 @@
 //! A lightweight GitHub API client
 use bytes::Bytes;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -266,12 +266,12 @@ struct AppInstallationAuth {
 #[derive(Clone, Debug)]
 struct CachedToken {
     token: Arc<str>,
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
 }
 
 impl AppInstallationAuth {
     pub(crate) fn sign_jwt(&self) -> Result<String, Error> {
-        let now = Utc::now().timestamp();
+        let now = Timestamp::now().as_second();
         let claims = Claims {
             iat: now - 60,  // 60s in the past to absorb clock skew
             exp: now + 600, // 10 minutes, the GitHub maximum
@@ -296,11 +296,11 @@ impl AppInstallationAuth {
         let cache = self.cache.lock().expect("cache lock poisoned");
         cache
             .get(&installation_id)
-            .filter(|c| c.expires_at > Utc::now())
+            .filter(|c| c.expires_at > Timestamp::now())
             .map(|c| Arc::clone(&c.token))
     }
 
-    fn store_token(&self, installation_id: u64, token: Arc<str>, expires_at: DateTime<Utc>) {
+    fn store_token(&self, installation_id: u64, token: Arc<str>, expires_at: Timestamp) {
         self.cache
             .lock()
             .expect("cache lock poisoned")
@@ -402,7 +402,7 @@ impl AppInstallationAuth {
         #[derive(Deserialize)]
         struct TokenResponse {
             token: String,
-            expires_at: DateTime<Utc>,
+            expires_at: Timestamp,
         }
     }
 }
@@ -410,7 +410,7 @@ impl AppInstallationAuth {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Duration;
+    use jiff::SignedDuration;
     use jsonwebtoken::{dangerous::insecure_decode, decode_header};
     use rand::{SeedableRng, rngs::ChaCha8Rng};
     use rsa::{PrivateKey, pkcs1::EncodeRsaPrivateKey};
@@ -457,7 +457,7 @@ mod tests {
 
         let data = insecure_decode::<serde_json::Value>(&jwt).unwrap();
 
-        let now = Utc::now().timestamp();
+        let now = Timestamp::now().as_second();
         let iss = data.claims["iss"].as_str().unwrap();
         let iat = data.claims["iat"].as_i64().unwrap();
         let exp = data.claims["exp"].as_i64().unwrap();
@@ -477,7 +477,7 @@ mod tests {
     async fn get_token_cache_hit_success() {
         let auth = make_auth(Some(CachedToken {
             token: "ghs_cached".into(),
-            expires_at: Utc::now() + Duration::hours(1),
+            expires_at: Timestamp::now() + SignedDuration::from_hours(1),
         }));
 
         let token = auth
@@ -494,7 +494,7 @@ mod tests {
     async fn get_token_token_cache_miss_attempts_fetch() {
         let auth = make_auth(Some(CachedToken {
             token: "ghs_expired".into(),
-            expires_at: Utc::now() - Duration::hours(1),
+            expires_at: Timestamp::now() - SignedDuration::from_hours(1),
         }));
 
         let result = auth
@@ -553,7 +553,7 @@ mod tests {
         auth.store_token(
             INSTALLATION_ID,
             "ghs_from_original".into(),
-            Utc::now() + Duration::hours(1),
+            Timestamp::now() + SignedDuration::from_hours(1),
         );
 
         let token = clone
@@ -579,14 +579,14 @@ mod tests {
             INSTALLATION_ID,
             CachedToken {
                 token: "ghs_org_a".into(),
-                expires_at: Utc::now() + Duration::hours(1),
+                expires_at: Timestamp::now() + SignedDuration::from_hours(1),
             },
         );
         cache.insert(
             OTHER_INSTALLATION_ID,
             CachedToken {
                 token: "ghs_org_b".into(),
-                expires_at: Utc::now() + Duration::hours(1),
+                expires_at: Timestamp::now() + SignedDuration::from_hours(1),
             },
         );
 

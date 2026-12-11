@@ -1,6 +1,6 @@
 use crate::iap::{AdcError, Error, OauthError, Result};
-use chrono::{DateTime, Utc};
 use google_cloud_auth::credentials::{external_account, idtoken};
+use jiff::Timestamp;
 use oauth2::{
     AuthUrl, AuthorizationCode, Client, ClientId, ClientSecret, CsrfToken, EndpointNotSet,
     EndpointSet, ExtraTokenFields, PkceCodeChallenge, RedirectUrl, RefreshToken, Scope,
@@ -131,7 +131,7 @@ impl AdcCredentials {
 struct CachedTokens {
     client_id: String,
     id_token: String,
-    id_token_expires_at: DateTime<Utc>,
+    id_token_expires_at: Timestamp,
     refresh_token: String,
 }
 
@@ -223,7 +223,9 @@ pub(super) async fn id_token(
     }
 
     if let Some(cache) = CachedTokens::load()? {
-        if cache.id_token_expires_at > Utc::now() + Duration::from_secs(ID_TOKEN_EXPIRY_SKEW_SECS) {
+        if cache.id_token_expires_at
+            > Timestamp::now() + Duration::from_secs(ID_TOKEN_EXPIRY_SKEW_SECS)
+        {
             return Ok(cache.id_token);
         }
 
@@ -541,10 +543,10 @@ fn parse_loopback_request(
 /// Convert the SDK's `expires_in` into an absolute UTC timestamp, defaulting to
 /// one hour out when Google omits the field (per RFC 6749 §5.1 it's only
 /// RECOMMENDED, not REQUIRED).
-fn expires_at(response: &GoogleTokenResponse) -> DateTime<Utc> {
+fn expires_at(response: &GoogleTokenResponse) -> Timestamp {
     let expires_in = response.expires_in().map(|d| d.as_secs()).unwrap_or(3600);
 
-    Utc::now() + Duration::from_secs(expires_in)
+    Timestamp::now() + Duration::from_secs(expires_in)
 }
 
 fn html_escape(s: &str) -> String {

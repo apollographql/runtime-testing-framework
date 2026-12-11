@@ -11,8 +11,8 @@ rtf-integrations = { path = "../rtf-integrations" }
 rtf-orchestrator-shared = { path = "../rtf-orchestrator-shared" }
 
 anyhow.workspace = true
-chrono.workspace = true
 clap.workspace = true
+jiff.workspace = true
 reqwest.workspace = true
 k8s-openapi.workspace = true
 kube.workspace = true

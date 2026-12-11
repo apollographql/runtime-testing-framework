@@ -4,7 +4,7 @@ use crate::{
     kubernetes::Client as KubeClient,
     orchestrator::Client as _,
 };
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use rtf_config::formats::PrometheusQuery;
 use rtf_integrations::prometheus::{Client as PrometheusClientTrait, PrometheusClient};
 use rtf_orchestrator_shared::{PrometheusQueries, status::Status};
@@ -254,8 +254,8 @@ fn read_exit_code(ctx: &impl CliContext, exit_status_file: &Path) -> crate::Resu
 async fn execute_prometheus_queries(
     queries: &[PrometheusQuery],
     source: &str,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
+    start: Timestamp,
+    end: Timestamp,
     output_dir: &Path,
     client: &impl PrometheusClientTrait,
     ctx: &impl CliContext,
@@ -283,8 +283,8 @@ async fn execute_prometheus_queries(
 /// Builds the JSON written for a single prometheus query's result: the time window it was
 /// queried over, plus either the raw `result` data or an `error` message.
 fn prometheus_result_envelope(
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
+    start: Timestamp,
+    end: Timestamp,
     outcome: Result<&serde_json::Value, &str>,
 ) -> serde_json::Value {
     let window = serde_json::json!({ "start": start, "end": end });
@@ -458,8 +458,8 @@ mod tests {
             &self,
             query: &str,
             step: &str,
-            _start: DateTime<Utc>,
-            _end: DateTime<Utc>,
+            _start: Timestamp,
+            _end: Timestamp,
         ) -> prometheus::Result<Value> {
             let (should_fail, result) = {
                 let state = self.state.read().unwrap();
@@ -508,14 +508,10 @@ mod tests {
         }
     }
 
-    fn window() -> (DateTime<Utc>, DateTime<Utc>) {
+    fn window() -> (Timestamp, Timestamp) {
         (
-            DateTime::parse_from_rfc3339("2024-01-01T00:00:00Z")
-                .unwrap()
-                .with_timezone(&Utc),
-            DateTime::parse_from_rfc3339("2024-01-01T01:00:00Z")
-                .unwrap()
-                .with_timezone(&Utc),
+            "2024-01-01T00:00:00Z".parse().unwrap(),
+            "2024-01-01T01:00:00Z".parse().unwrap(),
         )
     }
 

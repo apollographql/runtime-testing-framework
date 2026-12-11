@@ -16,7 +16,7 @@
 //!   one side"). `on()` matches on the empty label set, so both sides of the `+` collapse
 //!   into a single match group; this errors as soon as `up` has 2+ series, which holds for
 //!   any Prometheus scraping more than one target
-use chrono::{Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use rtf_integrations::prometheus::{Client, Error, PrometheusClient};
 
 #[tokio::main]
@@ -40,8 +40,8 @@ async fn main() {
 }
 
 async fn run_query(client: &PrometheusClient, label: &str, query: &str) {
-    let end = Utc::now();
-    let start = end - Duration::minutes(5);
+    let end = Timestamp::now();
+    let start = end - SignedDuration::from_mins(5);
 
     println!("--- {label} ---");
     println!("query: {query}");
