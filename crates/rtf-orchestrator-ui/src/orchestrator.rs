@@ -10,6 +10,7 @@ use rtf_orchestrator_shared::{
     PurgeRequest,
     cluster_summary::ClusterSummaryResponse,
     event_queue::EventQueueSnapshot,
+    http::{Auth, OrchestratorHttp, OrchestratorRequest},
     known_test_plan::{
         KnownTestPlanListParams, KnownTestPlanListResponse, KnownTestPlanRunsParams,
         KnownTestPlanSummary, UpdateKnownTestPlanRequest,
@@ -216,40 +217,51 @@ pub trait Client: Send + Sync + Clone + 'static {
     fn cancel_run(&self, id: Uuid) -> impl Future<Output = Result<TestRunSummary, Error>> + Send;
 }
 
+/// Forwards the IAP identity of the browser user the UI is acting for.
+#[derive(Debug, Clone, Default)]
+struct IapPassthrough(Option<HeaderValue>);
+
+impl Auth for IapPassthrough {
+    type Error = Infallible;
+
+    async fn apply(&self, req: RequestBuilder) -> Result<RequestBuilder, Self::Error> {
+        Ok(match &self.0 {
+            Some(value) => req.header(IAP_USER_EMAIL_HEADER, value.clone()),
+            None => req,
+        })
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct HttpClient {
-    client: reqwest::Client,
-    orchestrator_url: Url,
-    iap_user_email: Option<HeaderValue>,
+    http: OrchestratorHttp<IapPassthrough>,
 }
 
 impl HttpClient {
     pub fn try_new(orchestrator_url: String) -> anyhow::Result<Self> {
+        // Redirects are relayed to the browser by `fetch_download`, not followed.
+        let client = reqwest::Client::builder()
+            .redirect(Policy::none())
+            .build()?;
+
         Ok(Self {
-            // Redirects are relayed to the browser by `fetch_download`, not followed.
-            client: reqwest::Client::builder()
-                .redirect(Policy::none())
-                .build()?,
-            orchestrator_url: Url::parse(&orchestrator_url)?,
-            iap_user_email: None,
+            http: OrchestratorHttp::new(
+                client,
+                Url::parse(&orchestrator_url)?,
+                IapPassthrough::default(),
+            ),
         })
     }
 
-    fn request(&self, method: Method, url: Url) -> RequestBuilder {
-        let request = self.client.request(method, url);
-
-        match &self.iap_user_email {
-            Some(value) => request.header(IAP_USER_EMAIL_HEADER, value.clone()),
-            None => request,
-        }
+    async fn request(&self, method: Method, path: &str) -> OrchestratorRequest {
+        self.http
+            .request(method, path)
+            .await
+            .expect("base url should be valid")
     }
 
     async fn fetch_download(&self, path: &str) -> Result<Download, Error> {
-        let url = self
-            .orchestrator_url
-            .join(path)
-            .expect("base url should be valid");
-        let response = self.request(Method::GET, url).send().await?;
+        let response = self.request(Method::GET, path).await.send().await?;
         let status = response.status();
 
         if status.is_redirection() {
@@ -283,14 +295,13 @@ impl HttpClient {
 impl Client for HttpClient {
     fn with_identity(&self, iap_user_email: Option<HeaderValue>) -> Self {
         Self {
-            iap_user_email,
-            ..self.clone()
+            http: self.http.with_auth(IapPassthrough(iap_user_email)),
         }
     }
 
     async fn run_summary(&self, id: Uuid) -> Result<Option<TestRunSummary>, Error> {
-        let url = test_run_status_url(&self.orchestrator_url, id);
-        let response = self.request(Method::GET, url).send().await?;
+        let path = format!("/test-run/{id}/status");
+        let response = self.request(Method::GET, &path).await.send().await?;
 
         match response.status() {
             StatusCode::OK => Ok(Some(response.json().await?)),
@@ -304,8 +315,8 @@ impl Client for HttpClient {
     }
 
     async fn execution_summary(&self, id: Uuid) -> Result<Option<TestExecutionSummary>, Error> {
-        let url = test_execution_status_url(&self.orchestrator_url, id);
-        let response = self.request(Method::GET, url).send().await?;
+        let path = format!("/test-execution/{id}/status");
+        let response = self.request(Method::GET, &path).await.send().await?;
 
         match response.status() {
             StatusCode::OK => Ok(Some(response.json().await?)),
@@ -331,11 +342,12 @@ impl Client for HttpClient {
     }
 
     async fn list_runs(&self, filter: &RunListFilter) -> Result<TestRunListResponse, Error> {
-        let url = self
-            .orchestrator_url
-            .join("/test-run")
-            .expect("base url should be valid");
-        let response = self.request(Method::GET, url).query(filter).send().await?;
+        let response = self
+            .request(Method::GET, "/test-run")
+            .await
+            .map(|b| b.query(filter))
+            .send()
+            .await?;
 
         match response.status() {
             StatusCode::OK => Ok(response.json().await?),
@@ -350,11 +362,12 @@ impl Client for HttpClient {
         &self,
         filter: &KnownTestPlanListParams,
     ) -> Result<KnownTestPlanListResponse, Error> {
-        let url = self
-            .orchestrator_url
-            .join("/test-plan")
-            .expect("base url should be valid");
-        let response = self.request(Method::GET, url).query(filter).send().await?;
+        let response = self
+            .request(Method::GET, "/test-plan")
+            .await
+            .map(|b| b.query(filter))
+            .send()
+            .await?;
 
         match response.status() {
             StatusCode::OK => Ok(response.json().await?),
@@ -369,8 +382,8 @@ impl Client for HttpClient {
         &self,
         uuid: Uuid,
     ) -> Result<Option<KnownTestPlanSummary>, Error> {
-        let url = known_test_plan_url(&self.orchestrator_url, uuid);
-        let response = self.request(Method::GET, url).send().await?;
+        let path = format!("/test-plan/{uuid}");
+        let response = self.request(Method::GET, &path).await.send().await?;
 
         match response.status() {
             StatusCode::OK => Ok(Some(response.json().await?)),
@@ -388,9 +401,9 @@ impl Client for HttpClient {
         uuid: Uuid,
         params: &TestPlanDetailsParams,
     ) -> Result<Option<TestPlanDetails>, Error> {
-        let url = test_plan_details_url(&self.orchestrator_url, uuid);
+        let path = format!("/test-plan/{uuid}/details");
 
-        fetch_test_plan_details(self.request(Method::GET, url), uuid, params.clone()).await
+        fetch_test_plan_details(self.request(Method::GET, &path).await, uuid, params.clone()).await
     }
 
     async fn list_known_test_plan_runs(
@@ -398,8 +411,13 @@ impl Client for HttpClient {
         uuid: Uuid,
         filter: &KnownTestPlanRunsParams,
     ) -> Result<TestRunListResponse, Error> {
-        let url = known_test_plan_runs_url(&self.orchestrator_url, uuid);
-        let response = self.request(Method::GET, url).query(filter).send().await?;
+        let path = format!("/test-plan/{uuid}/runs");
+        let response = self
+            .request(Method::GET, &path)
+            .await
+            .map(|b| b.query(filter))
+            .send()
+            .await?;
 
         match response.status() {
             StatusCode::OK => Ok(response.json().await?),
@@ -412,11 +430,11 @@ impl Client for HttpClient {
     }
 
     async fn event_queue_snapshot(&self) -> Result<EventQueueSnapshot, Error> {
-        let url = self
-            .orchestrator_url
-            .join("/event-queue-snapshot")
-            .expect("base url should be valid");
-        let response = self.request(Method::GET, url).send().await?;
+        let response = self
+            .request(Method::GET, "/event-queue-snapshot")
+            .await
+            .send()
+            .await?;
 
         match response.status() {
             StatusCode::OK => Ok(response.json().await?),
@@ -428,11 +446,11 @@ impl Client for HttpClient {
     }
 
     async fn cluster_summary(&self) -> Result<ClusterSummaryResponse, Error> {
-        let url = self
-            .orchestrator_url
-            .join("/cluster-summary")
-            .expect("base url should be valid");
-        let response = self.request(Method::GET, url).send().await?;
+        let response = self
+            .request(Method::GET, "/cluster-summary")
+            .await
+            .send()
+            .await?;
 
         match response.status() {
             StatusCode::OK => Ok(response.json().await?),
@@ -444,11 +462,12 @@ impl Client for HttpClient {
     }
 
     async fn trigger(&self, payload: &TriggerPayload) -> Result<TestRunSummary, Error> {
-        let url = self
-            .orchestrator_url
-            .join("/test-run/trigger")
-            .expect("base url should be valid");
-        let response = self.request(Method::POST, url).json(payload).send().await?;
+        let response = self
+            .request(Method::POST, "/test-run/trigger")
+            .await
+            .map(|b| b.json(payload))
+            .send()
+            .await?;
         let status = response.status();
 
         if status.is_success() {
@@ -462,11 +481,7 @@ impl Client for HttpClient {
     }
 
     async fn whoami(&self) -> Result<WhoAmIResponse, Error> {
-        let url = self
-            .orchestrator_url
-            .join("/whoami")
-            .expect("base url should be valid");
-        let response = self.request(Method::GET, url).send().await?;
+        let response = self.request(Method::GET, "/whoami").await.send().await?;
 
         match response.status() {
             StatusCode::OK => Ok(response.json().await?),
@@ -482,11 +497,12 @@ impl Client for HttpClient {
         uuid: Uuid,
         req: &UpdateKnownTestPlanRequest,
     ) -> Result<KnownTestPlanSummary, Error> {
-        let url = self
-            .orchestrator_url
-            .join(&format!("/admin/test-plan/{uuid}"))
-            .expect("base url should be valid");
-        let response = self.request(Method::PUT, url).json(req).send().await?;
+        let response = self
+            .request(Method::PUT, &format!("/admin/test-plan/{uuid}"))
+            .await
+            .map(|b| b.json(req))
+            .send()
+            .await?;
         let status = response.status();
 
         if status.is_success() {
@@ -509,27 +525,29 @@ impl Client for HttpClient {
         name: &str,
         vars: &HashMap<String, VariableOverride>,
     ) -> Result<(), Error> {
-        let url = registered_variables_url(&self.orchestrator_url, uuid, name);
-        let resp = self.request(Method::PUT, url).json(vars).send().await?;
+        let path = registered_variables_path(uuid, name);
+        let resp = self
+            .request(Method::PUT, &path)
+            .await
+            .map(|b| b.json(vars))
+            .send()
+            .await?;
 
         handle_registered_variables_change(uuid, resp).await
     }
 
     async fn delete_registered_variables(&self, uuid: Uuid, name: &str) -> Result<(), Error> {
-        let url = registered_variables_url(&self.orchestrator_url, uuid, name);
-        let response = self.request(Method::DELETE, url).send().await?;
+        let path = registered_variables_path(uuid, name);
+        let response = self.request(Method::DELETE, &path).await.send().await?;
 
         handle_registered_variables_change(uuid, response).await
     }
 
     async fn cancel_run(&self, id: Uuid) -> Result<TestRunSummary, Error> {
-        let url = self
-            .orchestrator_url
-            .join("/admin/purge-run")
-            .expect("base url should be valid");
         let response = self
-            .request(Method::POST, url)
-            .json(&PurgeRequest { id })
+            .request(Method::POST, "/admin/purge-run")
+            .await
+            .map(|b| b.json(&PurgeRequest { id }))
             .send()
             .await?;
         let status = response.status();
@@ -578,11 +596,11 @@ pub enum Download {
     convert = r#"{ (uuid, params.git_ref.clone(), params.days_back, params.days) }"#
 )]
 async fn fetch_test_plan_details(
-    request: RequestBuilder,
+    request: OrchestratorRequest,
     uuid: Uuid,
     params: TestPlanDetailsParams,
 ) -> Result<Option<TestPlanDetails>, Error> {
-    let response = request.query(&params).send().await?;
+    let response = request.map(|b| b.query(&params)).send().await?;
 
     match response.status() {
         StatusCode::OK => Ok(Some(response.json().await?)),
@@ -637,46 +655,17 @@ async fn error_message(resp: reqwest::Response) -> String {
     }
 }
 
-fn test_run_status_url(base_url: &Url, id: Uuid) -> Url {
-    base_url
-        .join(&format!("/test-run/{id}/status"))
-        .expect("base url should be valid")
-}
-
-fn test_execution_status_url(base_url: &Url, id: Uuid) -> Url {
-    base_url
-        .join(&format!("/test-execution/{id}/status"))
-        .expect("base url should be valid")
-}
-
-fn known_test_plan_url(base_url: &Url, uuid: Uuid) -> Url {
-    base_url
-        .join(&format!("/test-plan/{uuid}"))
-        .expect("base url should be valid")
-}
-
-fn known_test_plan_runs_url(base_url: &Url, uuid: Uuid) -> Url {
-    base_url
-        .join(&format!("/test-plan/{uuid}/runs"))
-        .expect("base url should be valid")
-}
-
-fn test_plan_details_url(base_url: &Url, uuid: Uuid) -> Url {
-    base_url
-        .join(&format!("/test-plan/{uuid}/details"))
-        .expect("base url should be valid")
-}
-
-fn registered_variables_url(base_url: &Url, uuid: Uuid, name: &str) -> Url {
-    let mut url = base_url
-        .join(&format!("/admin/test-plan/{uuid}/variables"))
-        .expect("base url should be valid");
-    // pushing `name` as a path segment so that it is percent-encoded.
+fn registered_variables_path(uuid: Uuid, name: &str) -> String {
+    // Built as a URL so that `name` is percent-encoded as a single path segment.
+    let mut url = Url::parse(&format!(
+        "http://orchestrator/admin/test-plan/{uuid}/variables"
+    ))
+    .expect("url should be valid");
     url.path_segments_mut()
-        .expect("base url should be valid")
+        .expect("url should be valid")
         .push(name);
 
-    url
+    url.path().to_owned()
 }
 
 pub(crate) mod mocks {
@@ -1287,5 +1276,24 @@ pub(crate) mod mocks {
                 ..self.test_run_summary.clone()
             })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The core joins paths onto its base URL, which must not decode the escaped segment.
+    #[test]
+    fn registered_variables_path_keeps_name_as_one_segment_once_joined() {
+        let base = Url::parse("http://orchestrator.test").unwrap();
+        let url = base
+            .join(&registered_variables_path(Uuid::nil(), "a/b c"))
+            .unwrap();
+
+        assert_eq!(
+            url.path(),
+            format!("/admin/test-plan/{}/variables/a%2Fb%20c", Uuid::nil())
+        );
     }
 }

@@ -4427,6 +4427,7 @@ dependencies = [
  "serde_json",
  "simple_test_case",
  "tabled",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -4618,6 +4619,7 @@ dependencies = [
  "async-graphql",
  "chrono",
  "indoc",
+ "reqwest 0.13.5",
  "rtf-config",
  "rtf-core",
  "rtf-derive",
@@ -4628,6 +4630,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "url",
  "uuid",
  "yaml_serde",
 ]

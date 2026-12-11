@@ -1,25 +1,13 @@
-//! IAP-authenticated HTTP client for the RTF Orchestrator Service.
+//! Authentication to the RTF Orchestrator Service, which is protected by Google Cloud IAP.
 //!
-//! This module provides everything needed to make authenticated HTTP requests
-//! to the RTF Orchestrator Service, which is protected by Google Cloud IAP.
-//! Authentication uses an interactive user OAuth loopback flow against the
-//! same Web OAuth client that IAP itself is configured with: the CLI opens a
-//! browser, the user consents, and the resulting refresh token is cached on
-//! disk. The Web client's id and secret are fetched at runtime from Secret
-//! Manager (using the user's ADC access token to bootstrap).
-use reqwest::StatusCode;
-
+//! Human users go through an interactive OAuth loopback flow against the same Web OAuth client
+//! that IAP itself is configured with: the CLI opens a browser, the user consents, and the
+//! resulting refresh token is cached on disk. The Web client's id and secret are fetched at
+//! runtime from Secret Manager (using the user's ADC access token to bootstrap).
 mod auth;
-mod client;
+mod credentials;
 
-pub use client::OrchestratorClient;
-
-/// The default base URL for the Orchestrator.
-pub const DEFAULT_ORCHESTRATOR_URL: &str = "https://api.rtf.apollographql.com";
-
-/// The environment variable that overrides the
-/// [default Orchestrator URL][DEFAULT_ORCHESTRATOR_URL].
-pub const ORCHESTRATOR_URL_ENV_VAR: &str = "RTF_ORCHESTRATOR_URL";
+pub use credentials::Credentials;
 
 /// The GCP project that hosts the Orchestrator's Secret Manager secrets.
 const GCP_PROJECT: &str = "runtime-testing-framework";
@@ -35,31 +23,12 @@ const IAP_OAUTH_CLIENT_ID_SECRET_NAME: &str = "iap-orchestrator-client-id";
 /// The Secret Manager secret name storing the IAP OAuth client secret.
 const IAP_OAUTH_CLIENT_SECRET_SECRET_NAME: &str = "iap-orchestrator-client-secret";
 
-/// If set, becomes the value of `x-rtf-trigger-repo` in requests to the Orchestrator.
-/// This is only checked for known automation users.
-pub const TRIGGER_REPO_ENV_VAR: &str = "APOLLO_RTF_TRIGGER_REPO";
-/// Used for identifying the repo that known automation users are submitting workloads from
-pub const TRIGGER_REPO_HEADER: &str = "x-rtf-trigger-repo";
-
-/// Errors that can occur when building or using an [`OrchestratorClient`].
+/// Errors that can occur when loading or using [`Credentials`].
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// A request to the Orchestrator failed
-    #[error("got {status} response from Orchestrator: {body:?}")]
-    FailedRequest {
-        /// The status code returned by the Orchestrator
-        status: StatusCode,
-        /// The response body returned by the Orchestrator
-        body: String,
-    },
-
     /// The secret payload returned by Secret Manager could not be decoded.
     #[error("could not decode secret payload: {0}")]
     InvalidSecret(String),
-
-    /// The provided endpoint produced an invalid URL when combined with the client base URL.
-    #[error("invalid URL: {0}")]
-    InvalidUrl(String),
 
     /// The interactive user OAuth flow failed.
     #[error(transparent)]

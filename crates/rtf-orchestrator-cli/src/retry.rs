@@ -26,6 +26,13 @@ impl<E> Failure<E> {
         }
     }
 
+    pub(crate) fn permanent(error: E) -> Self {
+        Self {
+            error,
+            retryable: false,
+        }
+    }
+
     pub(crate) fn from_status(error: E, status: StatusCode) -> Self {
         let retryable = status.is_server_error()
             || status == StatusCode::REQUEST_TIMEOUT
@@ -181,7 +188,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn run_does_not_retry_fatal_failures() {
+    async fn run_does_not_retry_permanent_failures() {
         let calls = AtomicU32::new(0);
 
         let res: Result<(), String> = no_delay_cfg(5)

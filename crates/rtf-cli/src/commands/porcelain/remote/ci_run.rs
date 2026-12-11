@@ -1,6 +1,6 @@
 use crate::commands::{get_context, plumbing::prepare_remote_trigger_payload};
+use crate::orchestrator::OrchestratorClient;
 use rtf_core::variables::Variables;
-use rtf_integrations::orchestrator::OrchestratorClient;
 use rtf_orchestrator_shared::{
     payload::{KnownTestPlanUuidPayload, TriggerPayload},
     status::Status,
