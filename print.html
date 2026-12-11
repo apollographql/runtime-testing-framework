@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-65c5b5b1.js";
+            window.path_to_searchindex_js = "searchindex-88396ddc.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-4d4c8e60.js"></script>
+        <script src="toc-71b20aad.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -4271,9 +4271,17 @@ do this once.</p>
 <pre><code class="language-bash">cargo install --path crates/rtf-cli
 </code></pre>
 <p>Very occasionally, changes to the Orchestrator API will require you to install a newer build of the
-CLI. If <code>rtf remote</code> commands start failing, please try pulling latest on <code>main</code> and reinstalling.
-If the errors persist, please reach out to the Runtime Readiness team in
-<code>#proj-runtime-testing-framework</code> to report the issue.</p>
+CLI. The Orchestrator tells the CLI when this is coming:</p>
+<ul>
+<li>A warning that the Orchestrator will stop supporting your version of RTF means your CLI still
+works, but you should upgrade soon. Runs you trigger also show this warning in the Orchestrator
+UI.</li>
+<li>An error that the Orchestrator no longer supports your version of RTF means <code>rtf remote</code> commands
+will fail until you upgrade.</li>
+</ul>
+<p>To upgrade, pull the latest <code>main</code> and reinstall with the command above. If <code>rtf remote</code> commands
+still fail, please reach out to the Runtime Readiness team in <code>#proj-runtime-testing-framework</code> to
+report the issue.</p>
 <h2 id="running-a-test-plan-under-the-orchestrator"><a class="header" href="#running-a-test-plan-under-the-orchestrator">Running a Test Plan under the Orchestrator</a></h2>
 <p>Choose the command based on where the Test Plan lives and whether you want to wait for the result:</p>
 <div class="table-wrapper">
@@ -6531,6 +6539,23 @@ summarizes each subcommand. For every flag, see the <a href="#command-line-help-
 <li>Application default credentials from <code>gcloud auth application-default login</code></li>
 </ul>
 <p>On first use, the CLI opens a browser window to complete sign-in and caches the resulting token.</p>
+<h2 id="api-version"><a class="header" href="#api-version">API version</a></h2>
+<p>Every request the CLI sends includes an <code>x-rtf-api-version</code> header, including requests made with
+<code>rtf remote request</code>. The Orchestrator uses it to decide whether it still supports your version of
+RTF:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Your version is…</th><th>The CLI…</th></tr>
+</thead>
+<tbody>
+<tr><td>Current</td><td>Works as normal.</td></tr>
+<tr><td>Deprecated</td><td>Works, and logs a warning once per command telling you to upgrade. Runs it triggers carry the same warning.</td></tr>
+<tr><td>No longer supported</td><td>Fails with an error telling you to upgrade.</td></tr>
+</tbody>
+</table>
+</div>
+<p>See <a href="#keeping-the-cli-up-to-date">Keeping the CLI up to date</a> for how to upgrade.</p>
 <h2 id="environment-variables-1"><a class="header" href="#environment-variables-1">Environment variables</a></h2>
 <div class="table-wrapper">
 <table>
@@ -7539,6 +7564,7 @@ pool unless their Known Test Plan is pinned to another one.</p>
 <li><a href="#logging-philosophy">Logging Philosophy</a> - why RTF logs the way it does</li>
 <li><a href="#use-of-io-in-providers">Use of IO in Providers</a> - the ResolutionContext pattern</li>
 <li><a href="#cli-subcommand-design">CLI Design</a> - principles behind CLI subcommand design</li>
+<li><a href="#orchestrator-api-versioning">Orchestrator API Versioning</a> - how the Orchestrator turns away clients too old for it</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- diataxis-type: explanation -->
 <h1 id="concepts-and-architecture"><a class="header" href="#concepts-and-architecture">Concepts and architecture</a></h1>
@@ -7933,6 +7959,48 @@ running Orchestrator.</p>
 </tbody>
 </table>
 </div>
+<div style="break-before: page; page-break-before: always;"></div><!-- diataxis-type: explanation -->
+<h1 id="orchestrator-api-versioning"><a class="header" href="#orchestrator-api-versioning">Orchestrator API versioning</a></h1>
+<p>The <code>rtf</code> CLI, the Orchestrator UI and the toolbox are all released separately from the
+<a href="#rtf-orchestrator-service">RTF Orchestrator Service</a>, and CLI users only upgrade when they reinstall. The Orchestrator
+therefore can’t assume its clients understand its current API. API versioning gives it a way to turn
+away clients that are too old to work with it, and to warn clients that are falling behind.</p>
+<h2 id="how-it-works"><a class="header" href="#how-it-works">How it works</a></h2>
+<p>Every client request carries an <code>x-rtf-api-version</code> header with the client’s <code>API_VERSION</code>, from
+<code>rtf-orchestrator-shared</code>. Clients built before versioning send no header, and the Orchestrator
+treats them as version 0. That’s why <code>API_VERSION</code> starts at 1.</p>
+<p>The Orchestrator compares the version with <code>MIN_SUPPORTED_API_VERSION</code>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Client version</th><th>Response</th></tr>
+</thead>
+<tbody>
+<tr><td>Not a number</td><td><code>400</code></td></tr>
+<tr><td>Below <code>MIN_SUPPORTED_API_VERSION</code></td><td><code>426 Upgrade Required</code>, with a message telling the user to upgrade</td></tr>
+<tr><td>Below the Orchestrator’s own <code>API_VERSION</code></td><td>Handled as normal, with an <code>x-rtf-api-deprecated</code> header</td></tr>
+<tr><td>Otherwise</td><td>Handled as normal</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>GET /health</code> and the Sandbox page at <code>GET /graphql</code> aren’t checked, because neither is called by an
+RTF client.</p>
+<p>Clients show the message from a <code>426</code> response, so the Orchestrator can change its upgrade guidance
+without a client release. A client that sees <code>x-rtf-api-deprecated</code> logs its own warning once, so
+that commands which poll the Orchestrator don’t repeat it on every response.</p>
+<p>A client’s warning is easy to miss, for example in CI logs, so the Orchestrator also records a
+warning on any Test Run triggered by a deprecated client. It shows wherever the run’s status does,
+including the Orchestrator UI.</p>
+<h2 id="making-a-breaking-change"><a class="header" href="#making-a-breaking-change">Making a breaking change</a></h2>
+<p>Bump <code>API_VERSION</code> only for changes that break existing clients. Prefer additive changes, and use
+<code>@deprecated</code> for GraphQL fields, so that bumps stay rare.</p>
+<p>When you do make a breaking change:</p>
+<ol>
+<li>Bump <code>API_VERSION</code>. Clients still on the old version keep working but now get the deprecation
+warning, which gives users time to upgrade.</li>
+<li>Once users have had time to upgrade, raise <code>MIN_SUPPORTED_API_VERSION</code> in <code>rtf-orchestrator</code>.
+Clients below it are then rejected with a <code>426</code>.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><!-- diataxis-type: howto -->
 <h1 id="developer-how-to-guides"><a class="header" href="#developer-how-to-guides">Developer how-to guides</a></h1>
 <p>Task-oriented guides for common development workflows.</p>

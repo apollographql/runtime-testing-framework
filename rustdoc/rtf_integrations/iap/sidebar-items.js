@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["AdcError","Error","OauthError"],"struct":["Credentials"],"type":["Result"]};

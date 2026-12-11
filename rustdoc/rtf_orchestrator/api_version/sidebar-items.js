@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MIN_SUPPORTED_API_VERSION"],"struct":["ClientApiVersion"]};

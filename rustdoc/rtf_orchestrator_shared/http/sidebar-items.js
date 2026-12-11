@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["API_DEPRECATED_HEADER","API_VERSION","API_VERSION_HEADER","TRIGGER_REPO_HEADER"],"enum":["RequestError","SendError"],"struct":["InvalidBaseUrl","OrchestratorHttp","OrchestratorRequest"],"trait":["Auth"]};

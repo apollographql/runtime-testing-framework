@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["run_server"],"macro":[["conn",1]],"mod":["api","config","context","db","endpoints","error","event_loop","gcs","graphql","iap_identity","k8s","rate_limit","reaper","resolver","state"]};
+window.SIDEBAR_ITEMS = {"fn":["run_server"],"macro":[["conn",1]],"mod":["api","api_version","config","context","db","endpoints","error","event_loop","gcs","graphql","iap_identity","k8s","rate_limit","reaper","resolver","state"]};

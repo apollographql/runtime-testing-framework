@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-65c5b5b1.js";
+            window.path_to_searchindex_js = "../../searchindex-88396ddc.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4d4c8e60.js"></script>
+        <script src="../../toc-71b20aad.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -190,6 +190,23 @@ summarizes each subcommand. For every flag, see the <a href="../cli-help.html">C
 <li>Application default credentials from <code>gcloud auth application-default login</code></li>
 </ul>
 <p>On first use, the CLI opens a browser window to complete sign-in and caches the resulting token.</p>
+<h2 id="api-version"><a class="header" href="#api-version">API version</a></h2>
+<p>Every request the CLI sends includes an <code>x-rtf-api-version</code> header, including requests made with
+<code>rtf remote request</code>. The Orchestrator uses it to decide whether it still supports your version of
+RTF:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Your version is…</th><th>The CLI…</th></tr>
+</thead>
+<tbody>
+<tr><td>Current</td><td>Works as normal.</td></tr>
+<tr><td>Deprecated</td><td>Works, and logs a warning once per command telling you to upgrade. Runs it triggers carry the same warning.</td></tr>
+<tr><td>No longer supported</td><td>Fails with an error telling you to upgrade.</td></tr>
+</tbody>
+</table>
+</div>
+<p>See <a href="../../howto/orchestrator/getting-set-up.html#keeping-the-cli-up-to-date">Keeping the CLI up to date</a> for how to upgrade.</p>
 <h2 id="environment-variables"><a class="header" href="#environment-variables">Environment variables</a></h2>
 <div class="table-wrapper">
 <table>

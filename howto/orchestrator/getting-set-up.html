@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-65c5b5b1.js";
+            window.path_to_searchindex_js = "../../searchindex-88396ddc.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4d4c8e60.js"></script>
+        <script src="../../toc-71b20aad.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -203,9 +203,17 @@ do this once.</p>
 <pre><code class="language-bash">cargo install --path crates/rtf-cli
 </code></pre>
 <p>Very occasionally, changes to the Orchestrator API will require you to install a newer build of the
-CLI. If <code>rtf remote</code> commands start failing, please try pulling latest on <code>main</code> and reinstalling.
-If the errors persist, please reach out to the Runtime Readiness team in
-<code>#proj-runtime-testing-framework</code> to report the issue.</p>
+CLI. The Orchestrator tells the CLI when this is coming:</p>
+<ul>
+<li>A warning that the Orchestrator will stop supporting your version of RTF means your CLI still
+works, but you should upgrade soon. Runs you trigger also show this warning in the Orchestrator
+UI.</li>
+<li>An error that the Orchestrator no longer supports your version of RTF means <code>rtf remote</code> commands
+will fail until you upgrade.</li>
+</ul>
+<p>To upgrade, pull the latest <code>main</code> and reinstall with the command above. If <code>rtf remote</code> commands
+still fail, please reach out to the Runtime Readiness team in <code>#proj-runtime-testing-framework</code> to
+report the issue.</p>
 <h2 id="running-a-test-plan-under-the-orchestrator"><a class="header" href="#running-a-test-plan-under-the-orchestrator">Running a Test Plan under the Orchestrator</a></h2>
 <p>Choose the command based on where the Test Plan lives and whether you want to wait for the result:</p>
 <div class="table-wrapper">
