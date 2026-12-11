@@ -1,6 +1,6 @@
 services:
   nginx:
-    image: nginx:alpine
+    image: nginx:alpine@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
     labels:
       rtf.io/file-providers: true
     command: sh -c "nginx -c ${NGINX_CONF_FILE} -g 'daemon off;'"
