@@ -7,11 +7,11 @@ publish = false
 [dependencies]
 apollo-compiler.workspace = true
 bytes.workspace = true
-chrono.workspace = true
 futures.workspace = true
 google-cloud-auth.workspace = true
 google-cloud-secretmanager-v1.workspace = true
 google-cloud-gax.workspace = true
+jiff.workspace = true
 graphql_client = "0.16.0"
 jsonwebtoken = { version = "12.0.0", features = ["aws_lc_rs"] }
 oauth2.workspace = true

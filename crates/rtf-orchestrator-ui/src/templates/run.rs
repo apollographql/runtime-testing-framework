@@ -17,7 +17,7 @@ pub struct RunNotFoundTemplate {
 mod tests {
     use super::*;
     use crate::{links::sample_config, render_fragment};
-    use chrono::{DateTime, Duration, TimeZone, Utc};
+    use jiff::{SignedDuration, Timestamp};
     use rtf_orchestrator_shared::{
         status::{Status, StatusUpdate, as_warning},
         summary::{TestExecutionSummary, TestRunSummary},
@@ -25,13 +25,13 @@ mod tests {
     use serde_json::json;
     use uuid::Uuid;
 
-    fn fixed_now() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2024, 3, 15, 12, 30, 0).unwrap()
+    fn fixed_now() -> Timestamp {
+        "2024-03-15T12:30:00Z".parse::<Timestamp>().unwrap()
     }
 
     /// Has a test plan, trigger variables and an active execution filter.
     fn running_run() -> RunTemplate {
-        let started = Utc.with_ymd_and_hms(2024, 3, 15, 12, 0, 0).unwrap();
+        let started = "2024-03-15T12:00:00Z".parse::<Timestamp>().unwrap();
 
         let run = TestRunSummary {
             id: Uuid::from_u128(1),
@@ -42,12 +42,12 @@ mod tests {
             current_status: Status::Running,
             initiated_by: "someone@apollographql.com".to_owned(),
             started_at: started,
-            updated_at: started + Duration::minutes(5),
+            updated_at: started + SignedDuration::from_mins(5),
             status_history: vec![
                 StatusUpdate {
                     status: Status::Running,
                     message: Some("run started".to_owned()),
-                    updated_at: started + Duration::minutes(1),
+                    updated_at: started + SignedDuration::from_mins(1),
                 },
                 StatusUpdate {
                     status: Status::Initialising,
@@ -64,8 +64,8 @@ mod tests {
                     current_status: Status::Successful,
                     exit_code: Some(0),
                     started_at: started,
-                    updated_at: started + Duration::minutes(3),
-                    completed_at: Some(started + Duration::minutes(3)),
+                    updated_at: started + SignedDuration::from_mins(3),
+                    completed_at: Some(started + SignedDuration::from_mins(3)),
                     ..Default::default()
                 },
                 TestExecutionSummary {
@@ -74,8 +74,8 @@ mod tests {
                     current_status: Status::Failed,
                     exit_code: Some(1),
                     started_at: started,
-                    updated_at: started + Duration::minutes(4),
-                    completed_at: Some(started + Duration::minutes(4)),
+                    updated_at: started + SignedDuration::from_mins(4),
+                    completed_at: Some(started + SignedDuration::from_mins(4)),
                     ..Default::default()
                 },
             ],
@@ -88,8 +88,8 @@ mod tests {
     }
 
     fn terminal_run_without_test_plan() -> RunTemplate {
-        let started = Utc.with_ymd_and_hms(2024, 3, 15, 9, 0, 0).unwrap();
-        let completed = started + Duration::minutes(12);
+        let started = "2024-03-15T09:00:00Z".parse::<Timestamp>().unwrap();
+        let completed = started + SignedDuration::from_mins(12);
 
         let run = TestRunSummary {
             id: Uuid::from_u128(1),

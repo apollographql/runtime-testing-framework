@@ -1,5 +1,5 @@
 use crate::status::{Status, StatusUpdate};
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
@@ -23,9 +23,9 @@ pub struct TestRunSummary {
     pub trigger_variables: Option<Value>,
     pub current_status: Status,
     pub initiated_by: String,
-    pub started_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-    pub completed_at: Option<DateTime<Utc>>,
+    pub started_at: Timestamp,
+    pub updated_at: Timestamp,
+    pub completed_at: Option<Timestamp>,
     pub status_history: Vec<StatusUpdate>,
     pub executions: Vec<TestExecutionSummary>,
 }
@@ -44,8 +44,8 @@ pub struct TestExecutionSummary {
     pub name: String,
     pub current_status: Status,
     pub exit_code: Option<i32>,
-    pub started_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-    pub completed_at: Option<DateTime<Utc>>,
+    pub started_at: Timestamp,
+    pub updated_at: Timestamp,
+    pub completed_at: Option<Timestamp>,
     pub status_history: Vec<StatusUpdate>,
 }

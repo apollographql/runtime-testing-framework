@@ -14,6 +14,7 @@ use crate::{
 };
 use indoc::indoc;
 use itertools::Itertools;
+use jiff::{Span, Timestamp, tz::TimeZone};
 use reqwest::StatusCode;
 use rtf_derive::Template;
 use rtf_integrations::{
@@ -655,7 +656,8 @@ pub struct GraphosCannedOps {
     pub skip_mutations: Field<bool>,
     /// How far back to look for operations.
     ///
-    /// Accepts duration strings such as `"30d"`, `"7d"` or `"12h"`.
+    /// Accepts duration strings such as `"30d"`, `"12h"` or `"1mo"`. Months and years are measured
+    /// back from the current date, so their length varies.
     ///
     /// Defaults to `"30d"` if unset.
     #[serde(default = "default_time_range")]
@@ -696,9 +698,8 @@ impl AsUtf8FileContent for GraphosCannedOps {
             .await?;
 
         let client = ctx.platform_client().expect("to have a platform client");
-        let from_seconds = -(humantime::parse_duration(self.time_range.as_resolved())
-            .expect("validated time_range")
-            .as_secs() as i64);
+        let from_seconds = -time_range_seconds(self.time_range.as_resolved(), Timestamp::now())
+            .expect("validated time_range");
         let seed = self.seed.as_ref().map(|f| *f.as_resolved());
         let canned_ops = top_studio_canned_ops(
             &details,
@@ -727,12 +728,31 @@ impl Check for GraphosCannedOps {
             ctx,
         ));
 
-        if let Err(e) = humantime::parse_duration(self.time_range.as_resolved()) {
-            errs.push(checks::ErrorKind::InvalidDuration, e.to_string(), path);
+        if let Err(e) = time_range_seconds(self.time_range.as_resolved(), Timestamp::now()) {
+            errs.push(checks::ErrorKind::InvalidDuration, e, path);
         }
 
         errs.into_result(())
     }
+}
+
+/// The number of seconds `time_range` covers when measured back from `now`.
+///
+/// Calendar units are applied in UTC, so a month or year varies in length with `now`.
+fn time_range_seconds(time_range: &str, now: Timestamp) -> Result<i64, String> {
+    let span: Span = time_range
+        .parse()
+        .map_err(|e| format!("invalid time range {time_range:?}: {e}"))?;
+    if span.is_negative() {
+        return Err(format!("time range {time_range:?} must not be negative"));
+    }
+
+    let now = now.to_zoned_datetime(TimeZone::UTC);
+    let start = now
+        .checked_sub(span)
+        .map_err(|e| format!("time range {time_range:?} is too large: {e}"))?;
+
+    Ok(now.duration_since(&start).as_secs())
 }
 
 impl ExtractRelativeFiles for GraphosCannedOps {
@@ -1413,6 +1433,9 @@ mod tests {
     #[test_case("12h"; "hours")]
     #[test_case("30m"; "minutes")]
     #[test_case("1d 12h"; "compound")]
+    #[test_case("2w"; "weeks")]
+    #[test_case("1mo"; "months")]
+    #[test_case("1y"; "years")]
     #[test]
     fn canned_ops_check_valid_time_range(time_range: &str) {
         let canned_ops = canned_ops_with_time_range(time_range);
@@ -1438,6 +1461,18 @@ mod tests {
         ctx.with_platform_config("dummy_key", false, false);
 
         assert_check_errors(canned_ops, &ctx, &[ErrorKind::InvalidDuration]);
+    }
+
+    #[test_case("12h", "2024-03-31T00:00:00Z", 12 * 3600; "hours")]
+    #[test_case("30d", "2024-03-31T00:00:00Z", 30 * 86400; "days are 24 hours")]
+    #[test_case("1mo", "2024-03-31T00:00:00Z", 31 * 86400; "month back from end of march")]
+    #[test_case("1mo", "2024-03-01T00:00:00Z", 29 * 86400; "month back over leap february")]
+    #[test_case("1y", "2024-03-01T00:00:00Z", 366 * 86400; "year back over leap day")]
+    #[test]
+    fn time_range_seconds_measures_back_from_now(time_range: &str, now: &str, expected: i64) {
+        let now: jiff::Timestamp = now.parse().unwrap();
+
+        assert_eq!(time_range_seconds(time_range, now), Ok(expected));
     }
 
     #[test]

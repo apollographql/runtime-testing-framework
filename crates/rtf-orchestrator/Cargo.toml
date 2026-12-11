@@ -31,14 +31,15 @@ rtf-core = { path = "../rtf-core" }
 rtf-integrations = { path = "../rtf-integrations" }
 rtf-orchestrator-shared = { path = "../rtf-orchestrator-shared" }
 
-async-graphql = { version = "7.2.1", features = ["chrono", "dataloader", "uuid"] }
+async-graphql = { version = "7.2.1", features = ["dataloader", "uuid"] }
 axum.workspace = true
 axum-extra = { version = "0.12", features = ["typed-header"] }
 cached.workspace = true
-chrono.workspace = true
 futures.workspace = true
 google-cloud-auth.workspace = true
 google-cloud-storage.workspace = true
+jiff.workspace = true
+jiff-sqlx = { version = "1.0.0", features = ["postgres"] }
 k8s-openapi.workspace = true
 kube-runtime = "5.2.0"
 kube.workspace = true
@@ -48,7 +49,7 @@ schemars.workspace = true
 serde_json.workspace = true
 yaml_serde.workspace = true
 serde.workspace = true
-sqlx = { version = "0.9.0", features = ["runtime-tokio", "tls-rustls-aws-lc-rs","postgres", "migrate", "chrono", "json", "uuid"] }
+sqlx = { version = "0.9.0", features = ["runtime-tokio", "tls-rustls-aws-lc-rs","postgres", "migrate", "json", "uuid"] }
 thiserror.workspace = true
 tokio-stream = "0.1.19"
 tokio.workspace = true

@@ -6,8 +6,8 @@ use crate::{
         WorkloadClient, client::nodes::NodeAllocationPlan, workflow_name,
     },
 };
-use chrono::{DateTime, Duration, Utc};
 use futures::future::try_join_all;
+use jiff::{SignedDuration, Timestamp};
 use k8s_openapi::{
     ClusterResourceScope,
     api::{
@@ -374,10 +374,10 @@ impl<M: Clone + Send + Sync + 'static> WorkloadClient for ClusterClients<M, Avai
         let labels = format!("{EXECUTION_ID_LABEL}={execution_id}");
         let params = ListParams::default().labels(&labels);
         let poll_interval = time::Duration::from_secs(poll_interval_secs);
-        let retry_window = Duration::seconds(retry_window_secs as i64);
+        let retry_window = SignedDuration::from_secs(retry_window_secs as i64);
         // Used to keep track of when the first client failure was detected so a maximum
         // retry window is not exceeded
-        let mut first_failure: Option<DateTime<Utc>> = None;
+        let mut first_failure: Option<Timestamp> = None;
 
         loop {
             sleep(poll_interval).await;
@@ -432,7 +432,7 @@ impl<M: Clone + Send + Sync + 'static> WorkloadClient for ClusterClients<M, Avai
         timeout_secs: u64,
     ) -> bool {
         let poll_interval = time::Duration::from_secs(poll_interval_secs);
-        let deadline = Utc::now() + Duration::seconds(timeout_secs as i64);
+        let deadline = Timestamp::now() + SignedDuration::from_secs(timeout_secs as i64);
         let pod_api: Api<Pod> = self.workload_api(ns);
 
         loop {
@@ -446,7 +446,7 @@ impl<M: Clone + Send + Sync + 'static> WorkloadClient for ClusterClients<M, Avai
 
             if deleted {
                 return true;
-            } else if Utc::now() >= deadline {
+            } else if Timestamp::now() >= deadline {
                 return false;
             }
         }
@@ -532,10 +532,10 @@ impl FullClient for ClusterClients<AvailableManagement, AvailableWorkload> {
         let workload_ns = execution_id.to_string();
         let workload_pod_params = ListParams::default();
         let poll_interval = time::Duration::from_secs(poll_interval_secs);
-        let retry_window = Duration::seconds(retry_window_secs as i64);
+        let retry_window = SignedDuration::from_secs(retry_window_secs as i64);
         // Used to keep track of when the first client failure was detected so a maximum
         // retry window is not exceeded
-        let mut first_failure: Option<DateTime<Utc>> = None;
+        let mut first_failure: Option<Timestamp> = None;
 
         loop {
             sleep(poll_interval).await;
@@ -747,8 +747,8 @@ enum PollDecision {
 /// and gives up once `retry_window` is exceeded.
 fn classify_poll_result(
     result: Result<Option<WatchOutcome>>,
-    first_failure: &mut Option<DateTime<Utc>>,
-    retry_window: Duration,
+    first_failure: &mut Option<Timestamp>,
+    retry_window: SignedDuration,
 ) -> PollDecision {
     match result {
         Ok(Some(outcome)) => PollDecision::Terminal(outcome),
@@ -758,9 +758,9 @@ fn classify_poll_result(
             PollDecision::KeepWaiting
         }
         Err(e) if e.is_retryable() => {
-            let first_failure_at = *first_failure.get_or_insert_with(Utc::now);
+            let first_failure_at = *first_failure.get_or_insert_with(Timestamp::now);
 
-            if Utc::now() - first_failure_at > retry_window {
+            if Timestamp::now().duration_since(first_failure_at) > retry_window {
                 PollDecision::Terminal(WatchOutcome::WatchErrors(
                     Error::MaxRetriesExceeded.to_string(),
                 ))
@@ -782,7 +782,7 @@ mod tests {
     };
     use simple_test_case::test_case;
 
-    const TEST_RETRY_WINDOW: Duration = Duration::seconds(15 * 60);
+    const TEST_RETRY_WINDOW: SignedDuration = SignedDuration::from_secs(15 * 60);
 
     fn job_with_condition(type_: &str, status: &str) -> Job {
         Job {
@@ -979,7 +979,7 @@ mod tests {
 
     #[test]
     fn classify_poll_result_clears_first_failure_and_keeps_waiting_on_ok_none() {
-        let mut first_failure = Some(Utc::now() - Duration::seconds(60));
+        let mut first_failure = Some(Timestamp::now() - SignedDuration::from_secs(60));
 
         let decision = classify_poll_result(Ok(None), &mut first_failure, TEST_RETRY_WINDOW);
 
@@ -1021,7 +1021,8 @@ mod tests {
     #[test]
     fn classify_poll_result_does_not_give_up_before_retry_window_exceeded() {
         // First failure started well under the retry window ago; still within budget.
-        let mut first_failure = Some(Utc::now() - TEST_RETRY_WINDOW + Duration::seconds(5));
+        let mut first_failure =
+            Some(Timestamp::now() - TEST_RETRY_WINDOW + SignedDuration::from_secs(5));
 
         let decision = classify_poll_result(
             Err(retryable_error()),
@@ -1039,7 +1040,8 @@ mod tests {
     #[test]
     fn classify_poll_result_gives_up_once_retry_window_exceeded() {
         // First failure started well over the retry window ago.
-        let mut first_failure = Some(Utc::now() - TEST_RETRY_WINDOW - Duration::seconds(5));
+        let mut first_failure =
+            Some(Timestamp::now() - TEST_RETRY_WINDOW - SignedDuration::from_secs(5));
 
         let decision = classify_poll_result(
             Err(retryable_error()),
@@ -1057,7 +1059,8 @@ mod tests {
     fn classify_poll_result_recovery_resets_the_retry_window() {
         // Started failing well past the retry window already, but a successful poll should
         // reset the clock rather than carry the stale start time forward.
-        let mut first_failure = Some(Utc::now() - TEST_RETRY_WINDOW - Duration::seconds(30));
+        let mut first_failure =
+            Some(Timestamp::now() - TEST_RETRY_WINDOW - SignedDuration::from_secs(30));
         classify_poll_result(Ok(None), &mut first_failure, TEST_RETRY_WINDOW);
         assert!(first_failure.is_none());
 

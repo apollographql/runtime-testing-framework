@@ -1,6 +1,6 @@
 //! Canned data for every page template, used by `examples/preview`.
 use crate::{links::sample_config, orchestrator::mocks};
-use chrono::Utc;
+use jiff::Timestamp;
 use rtf_orchestrator_shared::{
     known_test_plan::{KnownTestPlanListResponse, KnownTestPlanSummary, Role},
     status::{Status, StatusUpdate, as_warning},
@@ -69,7 +69,7 @@ pub fn run_running() -> RunTemplate {
             message: Some(as_warning(
                 "unknown or deprecated keys in test plan org/repo/test-plan.yaml: scenario.typo",
             )),
-            updated_at: Utc::now(),
+            updated_at: Timestamp::now(),
         }],
         ..mocks::sample_summary(id(1), id(2), Status::Running)
     };
@@ -77,13 +77,13 @@ pub fn run_running() -> RunTemplate {
     RunTemplate {
         run: RunView {
             can_cancel: true,
-            ..RunView::new(run, Utc::now(), &sample_config(), String::new())
+            ..RunView::new(run, Timestamp::now(), &sample_config(), String::new())
         },
     }
 }
 
 pub fn run_terminal() -> RunTemplate {
-    let now = Utc::now();
+    let now = Timestamp::now();
     let run = TestRunSummary {
         test_plan_id: Some(id(10)),
         completed_at: Some(now),

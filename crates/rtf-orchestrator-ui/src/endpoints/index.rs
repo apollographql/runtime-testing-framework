@@ -6,7 +6,7 @@ use crate::{
     view::{DashboardView, RunListView},
 };
 use axum::{Extension, extract::Query, response::Response};
-use chrono::{Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use reqwest::StatusCode;
 use rtf_orchestrator_shared::{
     cluster_summary::ClusterSummaryResponse, event_queue::EventQueueSnapshot,
@@ -42,12 +42,12 @@ impl StartedWithin {
         }
     }
 
-    fn as_duration(self) -> Duration {
+    fn as_duration(self) -> SignedDuration {
         match self {
-            Self::Hour => Duration::hours(1),
-            Self::Day => Duration::days(1),
-            Self::Week => Duration::days(7),
-            Self::Month => Duration::days(30),
+            Self::Hour => SignedDuration::from_hours(1),
+            Self::Day => SignedDuration::from_hours(24),
+            Self::Week => SignedDuration::from_hours(24 * 7),
+            Self::Month => SignedDuration::from_hours(24 * 30),
         }
     }
 }
@@ -69,7 +69,8 @@ pub async fn handler<C: Client>(
 
     let filter = RunListFilter {
         initiated_by: initiated_by.clone(),
-        started_after: StartedWithin::parse(&started_within).map(|w| Utc::now() - w.as_duration()),
+        started_after: StartedWithin::parse(&started_within)
+            .map(|w| Timestamp::now() - w.as_duration()),
         limit: DEFAULT_LIMIT,
         offset,
     };

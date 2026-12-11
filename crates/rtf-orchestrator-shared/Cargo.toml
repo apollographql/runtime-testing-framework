@@ -9,8 +9,8 @@ rtf-config = { path = "../rtf-config" }
 rtf-core = { path = "../rtf-core" }
 rtf-derive = { path = "../rtf-derive" }
 
-async-graphql = { version = "7.2.1", features = ["chrono"] }
-chrono.workspace = true
+async-graphql = "7.2.1"
+jiff.workspace = true
 reqwest.workspace = true
 schemars.workspace = true
 serde.workspace = true

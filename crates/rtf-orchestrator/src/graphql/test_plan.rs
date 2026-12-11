@@ -9,7 +9,7 @@ use crate::{
     },
 };
 use async_graphql::{ID, Object, Result, SimpleObject};
-use chrono::Utc;
+use jiff::Timestamp;
 use rtf_orchestrator_shared::{
     known_test_plan::Role,
     test_plan_details::{DEFAULT_DAYS, DEFAULT_DAYS_BACK, TestPlanDetailsParams},
@@ -98,7 +98,7 @@ impl TestPlan {
         };
         let history = self
             .0
-            .test_plan_history(params.history_window(Utc::now()), conn!())
+            .test_plan_history(params.history_window(Timestamp::now()), conn!())
             .await?;
 
         Ok(TestPlanHistory(history))

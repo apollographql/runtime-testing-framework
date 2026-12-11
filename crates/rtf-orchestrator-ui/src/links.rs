@@ -1,5 +1,5 @@
 use crate::config::Config;
-use chrono::{DateTime, SecondsFormat, Utc};
+use jiff::Timestamp;
 use url::form_urlencoded::byte_serialize;
 
 #[derive(Debug, Clone)]
@@ -30,14 +30,14 @@ pub fn gcp_logs(
     cfg: &LinksConfig,
     cluster: &str,
     namespace: &str,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
+    start: Timestamp,
+    end: Timestamp,
 ) -> String {
     let query = format!(
         "resource.labels.cluster_name=\"{cluster}\"\nresource.labels.namespace_name=\"{namespace}\"",
     );
-    let start = start.to_rfc3339_opts(SecondsFormat::Millis, true);
-    let end = end.to_rfc3339_opts(SecondsFormat::Millis, true);
+    let start = format!("{start:.3}");
+    let end = format!("{end:.3}");
 
     format!(
         "https://console.cloud.google.com/logs/query;query={};cursorTimestamp={start};startTime={start};endTime={end}?referrer=search&project={}&supportedpurview=project",
@@ -47,14 +47,9 @@ pub fn gcp_logs(
 }
 
 /// Scoped to the execution's namespace (named after its id) over the execution's time window.
-pub fn grafana(
-    cfg: &LinksConfig,
-    namespace: &str,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
-) -> String {
-    let start = start.to_rfc3339_opts(SecondsFormat::Millis, true);
-    let end = end.to_rfc3339_opts(SecondsFormat::Millis, true);
+pub fn grafana(cfg: &LinksConfig, namespace: &str, start: Timestamp, end: Timestamp) -> String {
+    let start = format!("{start:.3}");
+    let end = format!("{end:.3}");
 
     format!(
         "{}/d/{}/{}?orgId=1&from={start}&to={end}&timezone=utc&var-datasource={}&var-cluster=&var-namespace={}&refresh=10s",
@@ -84,13 +79,12 @@ pub(crate) fn sample_config() -> LinksConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
 
     #[test]
     fn builds_the_expected_deep_link() {
         let cfg = sample_config();
-        let start = Utc.with_ymd_and_hms(2026, 7, 16, 8, 44, 56).unwrap();
-        let end = Utc.with_ymd_and_hms(2026, 7, 16, 8, 45, 56).unwrap();
+        let start = "2026-07-16T08:44:56Z".parse::<Timestamp>().unwrap();
+        let end = "2026-07-16T08:45:56Z".parse::<Timestamp>().unwrap();
         let namespace = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
 
         let link = gcp_logs(&cfg, "cluster_name", namespace, start, end);
@@ -106,8 +100,8 @@ mod tests {
     #[test]
     fn builds_the_expected_grafana_link() {
         let cfg = sample_config();
-        let start = Utc.with_ymd_and_hms(2026, 7, 16, 8, 13, 31).unwrap();
-        let end = Utc.with_ymd_and_hms(2026, 7, 16, 8, 34, 27).unwrap();
+        let start = "2026-07-16T08:13:31Z".parse::<Timestamp>().unwrap();
+        let end = "2026-07-16T08:34:27Z".parse::<Timestamp>().unwrap();
         let namespace = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
 
         let link = grafana(&cfg, namespace, start, end);

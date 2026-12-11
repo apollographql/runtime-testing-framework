@@ -1,7 +1,8 @@
 //! Request and response types for `GET /test-plan/{uuid}/details`.
 use crate::test_plan::{OrchestratorEnvironment, OrchestratorTestPlan};
-use async_graphql::{Enum, SimpleObject, Union};
-use chrono::{DateTime, Days, NaiveDate, NaiveTime, Utc};
+use crate::timestamp::GqlTimestamp;
+use async_graphql::{Enum, Object, SimpleObject, Union};
+use jiff::{Timestamp, ToSpan, civil::Date, tz::TimeZone};
 use rtf_config::{
     StableSource, VariableDefinition,
     context::ResolutionContext,
@@ -51,27 +52,25 @@ impl Default for TestPlanDetailsParams {
 }
 
 impl TestPlanDetailsParams {
-    pub fn history_window(&self, now: DateTime<Utc>) -> HistoryWindow {
+    pub fn history_window(&self, now: Timestamp) -> HistoryWindow {
         let days_back = self.days_back.min(MAX_DAYS_BACK);
         let days = self.days.clamp(1, MAX_DAYS);
-        let today = now.date_naive();
-        let midnight = |date: NaiveDate| date.and_time(NaiveTime::MIN).and_utc();
+        let today = utc_date(now);
 
-        let end_of_today = midnight(
+        let end_of_today = utc_midnight(
             today
-                .checked_add_days(Days::new(1))
+                .tomorrow()
                 .expect("a date one day after now is representable"),
         );
-        let from = midnight(
-            today
-                .checked_sub_days(Days::new(days_back.into()))
-                .unwrap_or(today),
-        );
-        let raw_to = from
-            .checked_add_days(Days::new(days.into()))
-            .unwrap_or(end_of_today);
+        let from_date = today
+            .checked_sub(i64::from(days_back).days())
+            .unwrap_or(today);
+        let from = utc_midnight(from_date);
+        let raw_to = from_date
+            .checked_add(i64::from(days).days())
+            .map_or(end_of_today, utc_midnight);
 
-        let to = if raw_to >= midnight(today) {
+        let to = if raw_to >= utc_midnight(today) {
             end_of_today
         } else {
             raw_to
@@ -81,23 +80,48 @@ impl TestPlanDetailsParams {
     }
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
+/// The UTC calendar date `ts` falls on.
+pub fn utc_date(ts: Timestamp) -> Date {
+    ts.to_zoned_datetime(TimeZone::UTC).date()
+}
+
+/// The instant at the start of `date` in UTC.
+pub fn utc_midnight(date: Date) -> Timestamp {
+    date.to_zoned_datetime(TimeZone::UTC)
+        .expect("midnight UTC on a civil date is a representable timestamp")
+        .timestamp()
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HistoryWindow {
-    pub from: DateTime<Utc>,
-    pub to: DateTime<Utc>,
+    pub from: Timestamp,
+    pub to: Timestamp,
+}
+
+#[Object]
+impl HistoryWindow {
+    #[graphql(name = "from")]
+    async fn gql_from(&self) -> GqlTimestamp {
+        self.from.into()
+    }
+
+    #[graphql(name = "to")]
+    async fn gql_to(&self) -> GqlTimestamp {
+        self.to.into()
+    }
 }
 
 impl HistoryWindow {
     pub fn days(&self) -> Vec<String> {
         let mut days = Vec::new();
-        let mut date = self.from.date_naive();
-        let last = self.to.date_naive();
+        let mut date = utc_date(self.from);
+        let last = utc_date(self.to);
 
         while date < last {
-            days.push(date.format(DAY_FORMAT).to_string());
-            match date.checked_add_days(Days::new(1)) {
-                Some(next) => date = next,
-                None => break,
+            days.push(date.strftime(DAY_FORMAT).to_string());
+            match date.tomorrow() {
+                Ok(next) => date = next,
+                Err(_) => break,
             }
         }
 
@@ -481,17 +505,16 @@ pub struct DurationBin {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
     use indoc::indoc;
     use rtf_config::context::Context;
     use simple_test_case::test_case;
 
-    fn now() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 8, 17, 14, 32, 5).unwrap()
+    fn now() -> Timestamp {
+        "2026-08-17T14:32:05Z".parse().unwrap()
     }
 
-    fn day(y: i32, m: u32, d: u32) -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(y, m, d, 0, 0, 0).unwrap()
+    fn day(y: i16, m: i8, d: i8) -> Timestamp {
+        utc_midnight(jiff::civil::date(y, m, d))
     }
 
     /// Exercises every shape the variable summary has to cover: a variable the plan sets, one set as
@@ -607,7 +630,7 @@ mod tests {
     #[test_case(MAX_DAYS_BACK + 1, day(2025, 8, 17); "days_back capped at the maximum")]
     #[test_case(0, day(2026, 8, 17); "zero days back starts today")]
     #[test]
-    fn history_window_caps_days_back(days_back: u32, expected_from: DateTime<Utc>) {
+    fn history_window_caps_days_back(days_back: u32, expected_from: Timestamp) {
         let window = window_params(days_back, DEFAULT_DAYS).history_window(now());
 
         assert_eq!(window.from, expected_from);

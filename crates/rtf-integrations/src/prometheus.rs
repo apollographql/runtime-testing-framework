@@ -1,5 +1,5 @@
 //! A lightweight Prometheus API client
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use reqwest::StatusCode;
 use serde_json::Value;
 
@@ -36,8 +36,8 @@ pub trait Client: Send + Sync {
         &self,
         query: &str,
         step: &str,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
+        start: Timestamp,
+        end: Timestamp,
     ) -> impl Future<Output = Result<Value>> + Send;
 }
 
@@ -63,16 +63,16 @@ impl Client for PrometheusClient {
         &self,
         query: &str,
         step: &str,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
+        start: Timestamp,
+        end: Timestamp,
     ) -> Result<Value> {
         let resp = self
             .http_client
             .post(format!("{}/api/v1/query_range", self.url))
             .form(&[
                 ("query", query),
-                ("start", &start.timestamp().to_string()),
-                ("end", &end.timestamp().to_string()),
+                ("start", &start.as_second().to_string()),
+                ("end", &end.as_second().to_string()),
                 ("step", step),
             ])
             .send()

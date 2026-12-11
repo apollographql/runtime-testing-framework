@@ -1,5 +1,6 @@
-use async_graphql::{Enum, SimpleObject};
-use chrono::{DateTime, Utc};
+use crate::timestamp::GqlTimestamp;
+use async_graphql::{ComplexObject, Enum, SimpleObject};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::fmt::{self, Display};
 
@@ -9,11 +10,21 @@ pub const WARNING_PREFIX: &str = "[warning] ";
 /// Status updates for test runs and executions are tracked as a time series, with the status of
 /// the test run being driven by the statuses of the executions inside of it.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Deserialize, Serialize, SimpleObject)]
+#[graphql(complex)]
 pub struct StatusUpdate {
     pub status: Status,
     /// Human readable detail about the update.
     pub message: Option<String>,
-    pub updated_at: DateTime<Utc>,
+    #[graphql(skip)]
+    pub updated_at: Timestamp,
+}
+
+#[ComplexObject]
+impl StatusUpdate {
+    #[graphql(name = "updatedAt")]
+    async fn gql_updated_at(&self) -> GqlTimestamp {
+        self.updated_at.into()
+    }
 }
 
 impl StatusUpdate {

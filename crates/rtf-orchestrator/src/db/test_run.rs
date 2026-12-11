@@ -6,7 +6,8 @@ use crate::{
     },
     state::KnownUser,
 };
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
+use jiff_sqlx::ToSqlx;
 use rtf_orchestrator_shared::{
     payload::PreparedPayload, summary::TestRunSummary, workload_config::WorkloadConfig,
 };
@@ -33,8 +34,8 @@ pub struct TestRun {
     uuid: Uuid,
     name: String,
     initiated_by: Option<String>,
-    started_at: DateTime<Utc>,
-    completed_at: Option<DateTime<Utc>>,
+    started_at: jiff_sqlx::Timestamp,
+    completed_at: Option<jiff_sqlx::Timestamp>,
     variables_id: Option<i32>,
     workload_pool: String,
     allow_k8s_write: bool,
@@ -71,12 +72,12 @@ impl TestRun {
         self.initiated_by.as_deref()
     }
 
-    pub fn started_at(&self) -> DateTime<Utc> {
-        self.started_at
+    pub fn started_at(&self) -> Timestamp {
+        self.started_at.to_jiff()
     }
 
-    pub fn completed_at(&self) -> Option<DateTime<Utc>> {
-        self.completed_at
+    pub fn completed_at(&self) -> Option<Timestamp> {
+        self.completed_at.map(|t| t.to_jiff())
     }
 
     pub fn variables_id(&self) -> Option<i32> {
@@ -109,7 +110,7 @@ impl TestRun {
             uuid: Uuid::new_v4(),
             name: name.into(),
             initiated_by: initiated_by.map(str::to_owned),
-            started_at: Utc::now(),
+            started_at: Timestamp::now().into(),
             completed_at: None,
             variables_id: None,
             workload_pool: "default".into(),
@@ -128,7 +129,7 @@ impl TestRun {
     pub async fn started_since(
         initiated_by: &str,
         pool: &PoolId,
-        since: DateTime<Utc>,
+        since: Timestamp,
         conn: &mut PgConnection,
     ) -> Result<i64> {
         Ok(sqlx::query_scalar(
@@ -146,7 +147,7 @@ impl TestRun {
         )
         .bind(initiated_by)
         .bind(pool.as_str())
-        .bind(since)
+        .bind(since.to_sqlx())
         .fetch_one(conn)
         .await?)
     }
@@ -333,9 +334,9 @@ impl TestRun {
             initiated_by: self
                 .initiated_by
                 .unwrap_or_else(|| UNKNOWN_INITIATOR.to_owned()),
-            started_at: self.started_at,
-            updated_at: current.updated_at,
-            completed_at: self.completed_at,
+            started_at: self.started_at.to_jiff(),
+            updated_at: current.updated_at.to_jiff(),
+            completed_at: self.completed_at.map(|t| t.to_jiff()),
             status_history: status_history.into_iter().map(Into::into).collect(),
             executions: Vec::new(),
         })
@@ -658,7 +659,7 @@ mod tests {
         test_helpers::stub_payload,
     };
     use Status::*;
-    use chrono::Duration;
+    use jiff::SignedDuration;
     use rtf_orchestrator_shared::known_test_plan::UpdateKnownTestPlanRequest;
     use serde_json::json;
     use simple_test_case::test_case;
@@ -1310,9 +1311,13 @@ mod tests {
             .execute(&mut *c)
             .await?;
 
-        let count =
-            TestRun::started_since(&user, &DEFAULT_POOL, Utc::now() - Duration::hours(1), c)
-                .await?;
+        let count = TestRun::started_since(
+            &user,
+            &DEFAULT_POOL,
+            Timestamp::now() - SignedDuration::from_hours(1),
+            c,
+        )
+        .await?;
 
         assert_eq!(count, 1);
 
@@ -1325,7 +1330,7 @@ mod tests {
         let c = conn!();
         let user = unique("user");
         let other_user = unique("other-user");
-        let since = Utc::now() - Duration::hours(1);
+        let since = Timestamp::now() - SignedDuration::from_hours(1);
 
         TestRun::init("mine", None, Some(&user), &DEFAULT_POOL, &wcfg(), c).await?;
         TestRun::init(

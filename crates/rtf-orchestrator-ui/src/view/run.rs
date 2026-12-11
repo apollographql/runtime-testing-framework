@@ -1,16 +1,14 @@
 use crate::{
     links::{LinksConfig, gcp_logs, grafana},
     status,
-    view::{StatusView, exit_code_label, format_initiator, format_rfc3339},
+    view::{StatusView, exit_code_label, format_initiator, format_rfc3339, format_secs},
 };
-use chrono::{DateTime, Utc};
-use humantime::format_duration;
+use jiff::Timestamp;
 use rtf_orchestrator_shared::{
     status::{Status, StatusUpdate},
     summary::{TestExecutionSummary, TestRunSummary},
 };
 use serde_json::Value;
-use std::time::Duration;
 use url::form_urlencoded;
 use uuid::Uuid;
 
@@ -45,7 +43,7 @@ pub struct RunView {
 impl RunView {
     pub fn new(
         run: TestRunSummary,
-        now: DateTime<Utc>,
+        now: Timestamp,
         links_cfg: &LinksConfig,
         execution_status_filter: String,
     ) -> Self {
@@ -76,11 +74,8 @@ impl RunView {
             started_at: format_rfc3339(run.started_at),
             updated_at: format_rfc3339(run.updated_at),
             completed_at: completed_at.map(format_rfc3339),
-            elapsed: format_duration(Duration::from_secs(
-                (end.timestamp() - run.started_at.timestamp()).max(0) as u64,
-            ))
-            .to_string(),
-            last_updated: now.format("%H:%M:%S UTC").to_string(),
+            elapsed: format_secs((end.as_second() - run.started_at.as_second()).max(0)),
+            last_updated: now.strftime("%H:%M:%S UTC").to_string(),
             should_poll: should_poll(run.current_status, run.started_at, now),
             total_executions,
             status_breakdown,
@@ -209,7 +204,7 @@ pub struct ExecutionView {
 impl ExecutionView {
     fn new(execution: TestExecutionSummary, links_cfg: &LinksConfig) -> Self {
         let namespace = execution.id.to_string();
-        let window_end = execution.completed_at.unwrap_or_else(Utc::now);
+        let window_end = execution.completed_at.unwrap_or_else(Timestamp::now);
         let logs_url = gcp_logs(
             links_cfg,
             &execution.cluster.unwrap_or_default(),
@@ -235,8 +230,8 @@ impl ExecutionView {
     }
 }
 
-fn should_poll(status: Status, started_at: DateTime<Utc>, now: DateTime<Utc>) -> bool {
-    !status.is_terminal() && (now.timestamp() - started_at.timestamp()) < MAX_POLL_AGE_SECS
+fn should_poll(status: Status, started_at: Timestamp, now: Timestamp) -> bool {
+    !status.is_terminal() && (now.as_second() - started_at.as_second()) < MAX_POLL_AGE_SECS
 }
 
 fn rerun_url(test_plan_id: Uuid, trigger_variables: Option<&Value>) -> String {
@@ -254,7 +249,7 @@ fn rerun_url(test_plan_id: Uuid, trigger_variables: Option<&Value>) -> String {
 mod tests {
     use super::*;
     use crate::{links::sample_config, orchestrator::mocks::sample_summary};
-    use chrono::Duration;
+    use jiff::SignedDuration;
     use rtf_orchestrator_shared::status::as_warning;
     use serde_json::json;
     use simple_test_case::test_case;
@@ -267,8 +262,8 @@ mod tests {
     #[test_case(Status::Unrunnable, 0, false; "unrunnable run does not poll")]
     #[test]
     fn should_poll_cases(status: Status, age_secs: i64, expected: bool) {
-        let now = Utc::now();
-        let started = now - Duration::seconds(age_secs);
+        let now = Timestamp::now();
+        let started = now - SignedDuration::from_secs(age_secs);
         assert_eq!(should_poll(status, started, now), expected);
     }
 
@@ -288,7 +283,8 @@ mod tests {
             ..Default::default()
         };
 
-        let warnings = RunView::new(run, Utc::now(), &sample_config(), String::new()).warnings;
+        let warnings =
+            RunView::new(run, Timestamp::now(), &sample_config(), String::new()).warnings;
 
         assert_eq!(warnings, ["first", "second"]);
     }
@@ -297,10 +293,10 @@ mod tests {
     #[test_case(Status::Successful, true; "shown once the run is terminal")]
     #[test]
     fn completed_at_visibility(status: Status, expect_shown: bool) {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let run = TestRunSummary {
             current_status: status,
-            started_at: now - Duration::seconds(5),
+            started_at: now - SignedDuration::from_secs(5),
             // Inconsistent with a non-terminal status in the non-terminal case; should be ignored.
             completed_at: Some(now),
             ..Default::default()
@@ -318,7 +314,7 @@ mod tests {
     fn run_view_carries_the_runs_pool() {
         let mut run = sample_summary(Uuid::from_u128(1), Uuid::from_u128(2), Status::Running);
         run.pool = "beta".to_owned();
-        let view = RunView::new(run, Utc::now(), &sample_config(), String::new());
+        let view = RunView::new(run, Timestamp::now(), &sample_config(), String::new());
 
         assert_eq!(view.pool, "beta");
     }
@@ -328,7 +324,7 @@ mod tests {
         let test_plan_id = Uuid::from_u128(3);
         let mut run = sample_summary(Uuid::from_u128(1), Uuid::from_u128(2), Status::Running);
         run.test_plan_id = Some(test_plan_id);
-        let view = RunView::new(run, Utc::now(), &sample_config(), String::new());
+        let view = RunView::new(run, Timestamp::now(), &sample_config(), String::new());
 
         assert_eq!(
             view.rerun_url,
@@ -342,7 +338,7 @@ mod tests {
         let mut run = sample_summary(Uuid::from_u128(1), Uuid::from_u128(2), Status::Running);
         run.test_plan_id = Some(test_plan_id);
         run.trigger_variables = Some(json!({"env": "prod", "tier": ["gold", "silver"]}));
-        let view = RunView::new(run, Utc::now(), &sample_config(), String::new());
+        let view = RunView::new(run, Timestamp::now(), &sample_config(), String::new());
 
         let url = view.rerun_url.expect("test plan is known");
         let (_, query) = url.split_once('?').expect("expected a query string");
@@ -385,7 +381,7 @@ mod tests {
             id: run_id,
             name: "mixed-run".to_owned(),
             current_status: Status::Failed,
-            started_at: Utc::now(),
+            started_at: Timestamp::now(),
             executions: vec![
                 TestExecutionSummary {
                     id: Uuid::from_u128(10),
@@ -409,7 +405,7 @@ mod tests {
         let run_id = Uuid::from_u128(1);
         let run = RunView::new(
             run_with_mixed_execution_statuses(run_id),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             "FAILED".to_owned(),
         );
@@ -424,7 +420,7 @@ mod tests {
         let run_id = Uuid::from_u128(1);
         let run = RunView::new(
             run_with_mixed_execution_statuses(run_id),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             String::new(),
         );
@@ -438,7 +434,7 @@ mod tests {
         let run_id = Uuid::from_u128(1);
         let unfiltered = RunView::new(
             run_with_mixed_execution_statuses(run_id),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             String::new(),
         );
@@ -446,7 +442,7 @@ mod tests {
 
         let filtered = RunView::new(
             run_with_mixed_execution_statuses(run_id),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             "FAILED".to_owned(),
         );
@@ -462,10 +458,10 @@ mod tests {
         let no_executions = RunView::new(
             TestRunSummary {
                 id: run_id,
-                started_at: Utc::now(),
+                started_at: Timestamp::now(),
                 ..Default::default()
             },
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             String::new(),
         );
@@ -476,7 +472,7 @@ mod tests {
 
         let no_matches = RunView::new(
             run_with_mixed_execution_statuses(run_id),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             "UNRUNNABLE".to_owned(),
         );
@@ -495,7 +491,7 @@ mod tests {
         let run_id = Uuid::from_u128(1);
         let run = RunView::new(
             run_with_mixed_execution_statuses(run_id),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             execution_status_filter.to_owned(),
         );
@@ -514,7 +510,7 @@ mod tests {
             ..Default::default()
         });
 
-        let view = RunView::new(run, Utc::now(), &sample_config(), "FAILED".to_owned());
+        let view = RunView::new(run, Timestamp::now(), &sample_config(), "FAILED".to_owned());
 
         let labels_and_counts: Vec<(&str, usize)> = view
             .status_breakdown

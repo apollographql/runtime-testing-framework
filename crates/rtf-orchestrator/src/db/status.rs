@@ -1,5 +1,4 @@
 use crate::db::{Error, Queryable, Result};
-use chrono::{DateTime, Utc};
 use rtf_orchestrator_shared::status::{Status as SharedStatus, StatusUpdate as SharedStatusUpdate};
 use sqlx::{AssertSqlSafe, Executor, FromRow, PgConnection};
 use std::{cmp::Ordering, collections::HashMap, fmt};
@@ -182,11 +181,22 @@ struct ParentStatusUpdate {
 
 /// Status updates for test runs and executions are tracked as a time series, with the status of
 /// the test run being driven by the statuses of the executions inside of it.
-#[derive(Debug, Default, Clone, PartialEq, Eq, FromRow)]
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct StatusUpdate {
     pub(crate) status: Status,
     pub(crate) message: Option<String>,
-    pub(crate) updated_at: DateTime<Utc>,
+    pub(crate) updated_at: jiff_sqlx::Timestamp,
+}
+
+// Manual because jiff_sqlx::Timestamp doesn't implement Default.
+impl Default for StatusUpdate {
+    fn default() -> Self {
+        Self {
+            status: Status::default(),
+            message: None,
+            updated_at: jiff::Timestamp::default().into(),
+        }
+    }
 }
 
 impl From<StatusUpdate> for SharedStatusUpdate {
@@ -194,7 +204,7 @@ impl From<StatusUpdate> for SharedStatusUpdate {
         Self {
             status: u.status.into(),
             message: u.message,
-            updated_at: u.updated_at,
+            updated_at: u.updated_at.to_jiff(),
         }
     }
 }

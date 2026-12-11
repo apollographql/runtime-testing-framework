@@ -10,7 +10,7 @@ use axum::{
     Json,
     extract::{Path, Query},
 };
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use rtf_orchestrator_shared::{
     known_test_plan::KnownTestPlanRunsParams, summary::TestRunListResponse,
 };
@@ -21,8 +21,8 @@ use uuid::Uuid;
 pub struct Params {
     name: Option<String>,
     initiated_by: Option<String>,
-    started_after: Option<DateTime<Utc>>,
-    started_before: Option<DateTime<Utc>>,
+    started_after: Option<Timestamp>,
+    started_before: Option<Timestamp>,
     known_test_plan_uuid: Option<Uuid>,
     known_test_plan_name: Option<String>,
     limit: Option<u16>,
@@ -89,7 +89,7 @@ mod tests {
         db::{KnownTestPlan, KnownTestPlanRun, Queryable, TestRun},
         test_helpers::TestServerState,
     };
-    use chrono::Duration;
+    use jiff::SignedDuration;
     use reqwest::StatusCode;
     use rtf_orchestrator_shared::workload_config::WorkloadConfig;
     use uuid::Uuid;
@@ -253,12 +253,12 @@ mod tests {
             .execute(&mut *conn)
             .await?;
 
-        let cutoff = Utc::now() - Duration::days(1);
+        let cutoff = Timestamp::now() - SignedDuration::from_hours(24);
         let resp = tss
             .test_server
             .get("/test-run")
             .add_query_param("initiated_by", &user)
-            .add_query_param("started_after", cutoff.to_rfc3339())
+            .add_query_param("started_after", cutoff.to_string())
             .await;
 
         assert_eq!(resp.status_code(), StatusCode::OK);
@@ -285,12 +285,12 @@ mod tests {
             .execute(&mut *conn)
             .await?;
 
-        let cutoff = Utc::now() - Duration::days(1);
+        let cutoff = Timestamp::now() - SignedDuration::from_hours(24);
         let resp = tss
             .test_server
             .get("/test-run")
             .add_query_param("initiated_by", &user)
-            .add_query_param("started_before", cutoff.to_rfc3339())
+            .add_query_param("started_before", cutoff.to_string())
             .await;
 
         assert_eq!(resp.status_code(), StatusCode::OK);

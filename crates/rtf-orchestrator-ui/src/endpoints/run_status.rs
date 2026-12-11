@@ -10,7 +10,7 @@ use axum::{
     extract::{Path, Query},
     response::{IntoResponse, Redirect, Response},
 };
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use rtf_orchestrator_shared::{summary::TestRunSummary, whoami::WhoAmIResponse};
 use tracing::error;
 use url::form_urlencoded;
@@ -43,7 +43,7 @@ pub async fn handler<C: Client>(
         select_template(
             id,
             result,
-            Utc::now(),
+            Timestamp::now(),
             &links_cfg,
             execution_status_filter,
             can_cancel,
@@ -97,7 +97,7 @@ pub async fn post_cancel<C: Client>(
 fn select_template(
     id: Uuid,
     result: Result<Option<TestRunSummary>, orchestrator::Error>,
-    now: DateTime<Utc>,
+    now: Timestamp,
     links_cfg: &LinksConfig,
     execution_status_filter: String,
     can_cancel: bool,
@@ -141,7 +141,7 @@ mod tests {
         let t = select_template(
             run_id,
             Ok(Some(sample_summary(run_id, ex_id, Status::Running))),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             "FAILED".to_owned(),
             false,
@@ -158,7 +158,7 @@ mod tests {
         let run = select_template(
             run_id,
             Ok(Some(sample_summary(run_id, ex_id, Status::Running))),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             String::new(),
             true,
@@ -180,7 +180,7 @@ mod tests {
         let t = select_template(
             id,
             Ok(None),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             String::new(),
             false,
@@ -200,7 +200,7 @@ mod tests {
                 id,
                 message: "bad gateway".to_owned(),
             }),
-            Utc::now(),
+            Timestamp::now(),
             &sample_config(),
             String::new(),
             false,

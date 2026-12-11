@@ -14,7 +14,7 @@ use axum::{
     Json,
     extract::{Path, Query},
 };
-use chrono::Utc;
+use jiff::Timestamp;
 use rtf_config::context::ResolutionContext;
 use rtf_orchestrator_shared::test_plan_details::{TestPlanDetails, TestPlanDetailsParams};
 use sqlx::PgConnection;
@@ -46,7 +46,7 @@ async fn build_details(
 
     details.pool = effective_test_plan_pool(known).to_string();
     details.history = known
-        .test_plan_history(params.history_window(Utc::now()), conn)
+        .test_plan_history(params.history_window(Timestamp::now()), conn)
         .await?;
     details.registered_variables = known.all_variables(conn).await?;
 

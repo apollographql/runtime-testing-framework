@@ -4,7 +4,7 @@
 //! and [TestExecution][crate::db::TestExecution] rows: a busy test plan accumulates far more history
 //! than we would want to pull into memory to summarise.
 use crate::db::{KnownTestPlan, Result, Status};
-use chrono::NaiveDate;
+use jiff_sqlx::ToSqlx;
 use rtf_orchestrator_shared::test_plan_details::{
     DAY_FORMAT, DayCounts, DurationBin, DurationHistogram, HistoryWindow, TestPlanHistory,
 };
@@ -37,7 +37,7 @@ impl KnownTestPlan {
     ) -> Result<BTreeMap<String, DayCounts>> {
         #[derive(sqlx::FromRow)]
         struct DayRow {
-            day: NaiveDate,
+            day: jiff_sqlx::Date,
             successful: i32,
             failed: i32,
             unrunnable: i32,
@@ -81,8 +81,8 @@ impl KnownTestPlan {
         "#,
         )
         .bind(self.uuid())
-        .bind(win.from)
-        .bind(win.to)
+        .bind(win.from.to_sqlx())
+        .bind(win.to.to_sqlx())
         .bind(Status::Successful)
         .bind(Status::Failed)
         .bind(Status::Unrunnable)
@@ -93,7 +93,7 @@ impl KnownTestPlan {
             .into_iter()
             .map(|row| {
                 (
-                    row.day.format(DAY_FORMAT).to_string(),
+                    row.day.to_jiff().strftime(DAY_FORMAT).to_string(),
                     DayCounts {
                         successful: row.successful as u64,
                         failed: row.failed as u64,
@@ -168,8 +168,8 @@ impl KnownTestPlan {
         "#,
         )
         .bind(self.uuid())
-        .bind(window.from)
-        .bind(window.to)
+        .bind(window.from.to_sqlx())
+        .bind(window.to.to_sqlx())
         .bind(DURATION_BINS)
         .fetch_all(conn)
         .await?;
@@ -212,8 +212,9 @@ mod tests {
         conn,
         db::{KnownTestPlan, KnownTestPlanRun, Queryable, StatusTracked, TestRun},
     };
-    use chrono::{Duration, Utc};
+    use jiff::{SignedDuration, Timestamp};
     use rtf_orchestrator_shared::test_plan_details::TestPlanDetailsParams;
+    use rtf_orchestrator_shared::test_plan_details::utc_date;
     use uuid::Uuid;
 
     fn unique(label: &str) -> String {
@@ -226,7 +227,7 @@ mod tests {
             days,
             ..Default::default()
         }
-        .history_window(Utc::now())
+        .history_window(Timestamp::now())
     }
 
     fn ten_day_window() -> HistoryWindow {
@@ -281,8 +282,8 @@ mod tests {
     }
 
     fn day_key(days_ago: i64) -> String {
-        (Utc::now() - Duration::days(days_ago))
-            .format(DAY_FORMAT)
+        utc_date(Timestamp::now() - SignedDuration::from_hours(24 * days_ago))
+            .strftime(DAY_FORMAT)
             .to_string()
     }
 

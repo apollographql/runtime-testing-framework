@@ -11,6 +11,7 @@ pub mod status;
 pub mod summary;
 pub mod test_plan;
 pub mod test_plan_details;
+pub mod timestamp;
 pub mod upload_urls;
 pub mod whoami;
 pub mod workload_config;

@@ -1,15 +1,12 @@
-use chrono::{DateTime, Utc};
-use humantime::format_duration;
+use super::format_secs;
+use jiff::Timestamp;
 use rtf_orchestrator_shared::{
     cluster_summary::{
         ClusterExecutionSummary, ClusterSummaryResponse, NodesSummary, PerUserExecutionSummary,
     },
     event_queue::{ClusterClaimSummary, EventQueueSnapshot},
 };
-use std::{
-    collections::{BTreeSet, HashMap, HashSet},
-    time::Duration,
-};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use uuid::Uuid;
 
 const QUEUE_WARN_PERCENT: usize = 75;
@@ -24,7 +21,7 @@ pub struct DashboardView {
     pub queue_fill_modifier: &'static str,
     pub pools: Vec<PoolView>,
     pub cluster_roles_url: String,
-    hours: Vec<DateTime<Utc>>,
+    hours: Vec<Timestamp>,
 }
 
 #[derive(Debug)]
@@ -185,7 +182,7 @@ impl From<ClusterClaimSummary> for ClaimView {
 
 #[derive(Debug, serde::Serialize)]
 pub struct DashboardJsData<'a> {
-    hours: &'a [DateTime<Utc>],
+    hours: &'a [Timestamp],
     clusters: Vec<ClusterJsData<'a>>,
 }
 
@@ -307,7 +304,7 @@ fn percent(n: usize, max: usize) -> usize {
 }
 
 fn config_rows(cfg: &ClusterExecutionSummary) -> Vec<(&'static str, String)> {
-    let secs = |s: u64| format_duration(Duration::from_secs(s)).to_string();
+    let secs = |s: u64| format_secs(s as i64);
     let node_selector = if cfg.scenario_node_selector.is_empty() {
         "None".to_owned()
     } else {

@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use k8s_openapi::{
     api::{
         apps::v1::Deployment,
@@ -109,7 +109,7 @@ pub trait Client: Send + Sync + Clone {
     fn get_scenario_job_window(
         &self,
         namespace: &str,
-    ) -> impl Future<Output = Result<(DateTime<Utc>, DateTime<Utc>), Error>> + Send;
+    ) -> impl Future<Output = Result<(Timestamp, Timestamp), Error>> + Send;
 }
 
 #[derive(Clone)]
@@ -410,7 +410,7 @@ impl Client for HttpClient {
     async fn get_scenario_job_window(
         &self,
         namespace: &str,
-    ) -> Result<(DateTime<Utc>, DateTime<Utc>), Error> {
+    ) -> Result<(Timestamp, Timestamp), Error> {
         let job_api: Api<Job> = Api::namespaced(self.client.clone(), namespace);
 
         let job = job_api
@@ -427,35 +427,31 @@ impl Client for HttpClient {
 
 /// Derives the query window from a scenario Job's status. Errors if `startTime` isn't set yet;
 /// defaults `completionTime` to now (with a warning) if the job hasn't finished.
-fn window_from_job_status(
-    status: Option<&JobStatus>,
-) -> Result<(DateTime<Utc>, DateTime<Utc>), Error> {
+fn window_from_job_status(status: Option<&JobStatus>) -> Result<(Timestamp, Timestamp), Error> {
     let start = status
         .and_then(|s| s.start_time.as_ref())
-        .and_then(to_chrono_utc)
+        .and_then(to_timestamp)
         .ok_or(Error::MissingJobStartTime {
             name: SCENARIO_JOB_NAME,
         })?;
 
     let end = status
         .and_then(|s| s.completion_time.as_ref())
-        .and_then(to_chrono_utc)
+        .and_then(to_timestamp)
         .unwrap_or_else(|| {
             warn!(
                 "scenario job {SCENARIO_JOB_NAME} has no completionTime yet, \
                  defaulting end of window to now"
             );
-            Utc::now()
+            Timestamp::now()
         });
 
     Ok((start, end))
 }
 
-/// Converts a Kubernetes `Time` (a [`jiff::Timestamp`] wrapper) to a [`chrono::DateTime<Utc>`],
-/// since `rtf_integrations::prometheus::PrometheusClient` (and the rest of this codebase) uses
-/// `chrono` for timestamps.
-fn to_chrono_utc(t: &Time) -> Option<DateTime<Utc>> {
-    DateTime::from_timestamp(t.0.as_second(), t.0.subsec_nanosecond() as u32)
+/// `k8s-openapi` re-exports jiff 0.2, which is a distinct type from the jiff 1.x used here.
+fn to_timestamp(t: &Time) -> Option<Timestamp> {
+    Timestamp::new(t.0.as_second(), t.0.subsec_nanosecond()).ok()
 }
 
 /// Returns `(pod_name, container_names)` for every pod in the slice.
@@ -683,7 +679,7 @@ pub(crate) mod mocks {
         async fn get_scenario_job_window(
             &self,
             namespace: &str,
-        ) -> Result<(DateTime<Utc>, DateTime<Utc>), Error> {
+        ) -> Result<(Timestamp, Timestamp), Error> {
             if self.should_fail() {
                 return Err(Error::MissingJobStartTime {
                     name: SCENARIO_JOB_NAME,
@@ -693,7 +689,7 @@ pub(crate) mod mocks {
                 namespace: namespace.to_owned(),
             });
 
-            let end = Utc::now();
+            let end = Timestamp::now();
             Ok((end, end))
         }
     }
@@ -831,11 +827,11 @@ mod tests {
         match (actual, expected) {
             (Err(Error::MissingJobStartTime { .. }), Err(())) => {}
             (Ok((actual_start, actual_end)), Ok((expected_start, expected_end))) => {
-                assert_eq!(actual_start.timestamp(), expected_start);
+                assert_eq!(actual_start.as_second(), expected_start);
                 match expected_end {
-                    Some(expected_end) => assert_eq!(actual_end.timestamp(), expected_end),
+                    Some(expected_end) => assert_eq!(actual_end.as_second(), expected_end),
                     None => assert!(
-                        (Utc::now() - actual_end).num_seconds().abs() < 5,
+                        Timestamp::now().duration_since(actual_end).as_secs().abs() < 5,
                         "expected end to default to ~now, got {actual_end}"
                     ),
                 }
