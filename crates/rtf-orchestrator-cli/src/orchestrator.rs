@@ -139,7 +139,7 @@ impl HttpClient {
                     .map_err(|e| Failure::permanent(err(e.to_string())))?
                     .send()
                     .await
-                    .map_err(|e| Failure::from_reqwest(err(e.to_string()), &e))?;
+                    .map_err(|e| Failure::from_send(err(e.to_string()), &e))?;
 
                 let status_code = resp.status();
                 if !status_code.is_success() {
@@ -248,7 +248,7 @@ impl Client for HttpClient {
                     .map(|b| b.json(payload))
                     .send()
                     .await
-                    .map_err(|e| Failure::from_reqwest(err(e.to_string()), &e))?;
+                    .map_err(|e| Failure::from_send(err(e.to_string()), &e))?;
 
                 let status_code = resp.status();
                 if status_code.is_success() {
@@ -288,7 +288,7 @@ impl Client for HttpClient {
                     .map(|b| b.json(&GenerateUploadUrlsPayload {}))
                     .send()
                     .await
-                    .map_err(|e| Failure::from_reqwest(err(e.to_string()), &e))?;
+                    .map_err(|e| Failure::from_send(err(e.to_string()), &e))?;
 
                 let status_code = resp.status();
                 if !status_code.is_success() {
@@ -361,7 +361,7 @@ impl Client for HttpClient {
                     .map_err(|e| Failure::permanent(err(e.to_string())))?
                     .send()
                     .await
-                    .map_err(|e| Failure::from_reqwest(err(e.to_string()), &e))?;
+                    .map_err(|e| Failure::from_send(err(e.to_string()), &e))?;
 
                 let status_code = resp.status();
                 if !status_code.is_success() {

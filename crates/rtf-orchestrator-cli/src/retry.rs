@@ -1,6 +1,7 @@
 //! Retry for HTTP requests with exponential backoff and jitter.
 use rand::RngExt;
 use reqwest::StatusCode;
+use rtf_orchestrator_shared::http::SendError;
 use std::{fmt::Display, future::Future, time::Duration};
 use tokio::time::sleep;
 use tracing::{error, warn};
@@ -23,6 +24,13 @@ impl<E> Failure<E> {
         Self {
             error,
             retryable: is_transient,
+        }
+    }
+
+    pub(crate) fn from_send(error: E, cause: &SendError) -> Self {
+        match cause {
+            SendError::Http(cause) => Self::from_reqwest(error, cause),
+            SendError::UnsupportedApiVersion(_) => Self::permanent(error),
         }
     }
 
@@ -200,6 +208,13 @@ mod tests {
 
         assert_eq!(res.unwrap_err(), "nope");
         assert_eq!(calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn from_send_does_not_retry_unsupported_api_version() {
+        let failure = Failure::from_send("nope", &SendError::UnsupportedApiVersion(String::new()));
+
+        assert!(!failure.retryable);
     }
 
     #[tokio::test]

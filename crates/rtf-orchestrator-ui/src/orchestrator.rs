@@ -10,7 +10,7 @@ use rtf_orchestrator_shared::{
     PurgeRequest,
     cluster_summary::ClusterSummaryResponse,
     event_queue::EventQueueSnapshot,
-    http::{Auth, OrchestratorHttp, OrchestratorRequest},
+    http::{Auth, OrchestratorHttp, OrchestratorRequest, SendError},
     known_test_plan::{
         KnownTestPlanListParams, KnownTestPlanListResponse, KnownTestPlanRunsParams,
         KnownTestPlanSummary, UpdateKnownTestPlanRequest,
@@ -118,6 +118,18 @@ pub enum Error {
 
     #[error(transparent)]
     Reqwest(#[from] reqwest::Error),
+
+    #[error("{0}")]
+    UnsupportedApiVersion(String),
+}
+
+impl From<SendError> for Error {
+    fn from(e: SendError) -> Self {
+        match e {
+            SendError::UnsupportedApiVersion(message) => Self::UnsupportedApiVersion(message),
+            SendError::Http(e) => Self::Reqwest(e),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
