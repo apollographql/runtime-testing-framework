@@ -13,7 +13,6 @@ apollo-compiler = "1.33.1"
 axum = { version = "0.8.9", features = ["macros"] }
 bytes = "1.12.1"
 cached = { version = "4.1.1", features = ["async"] }
-chrono = { version = "0.4.45", features = ["serde"] }
 clap = { version = "4.6.7", features = ["derive"] }
 envy = "0.4.2"
 futures = "0.3.34"

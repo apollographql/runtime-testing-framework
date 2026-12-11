@@ -6,8 +6,7 @@ use crate::{
     },
 };
 use async_graphql::{Context, ID, Object, Result};
-use chrono::{DateTime, Utc};
-use rtf_orchestrator_shared::status::StatusUpdate;
+use rtf_orchestrator_shared::{status::StatusUpdate, timestamp::GqlTimestamp};
 
 pub struct TestExecution(pub db::TestExecution);
 
@@ -32,12 +31,12 @@ impl TestExecution {
         self.0.exit_code()
     }
 
-    async fn started_at(&self) -> DateTime<Utc> {
-        self.0.started_at()
+    async fn started_at(&self) -> GqlTimestamp {
+        self.0.started_at().into()
     }
 
-    async fn completed_at(&self) -> Option<DateTime<Utc>> {
-        self.0.completed_at()
+    async fn completed_at(&self) -> Option<GqlTimestamp> {
+        self.0.completed_at().map(Into::into)
     }
 
     async fn cluster(&self) -> Option<String> {

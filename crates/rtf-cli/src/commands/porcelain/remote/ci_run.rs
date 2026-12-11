@@ -190,7 +190,7 @@ impl From<TestExecutionSummary> for FailedExecution {
         // We drop our time delta to seconds in terms of precision to prevent humantime from going
         // overboard on reporting things to an unnecessary level of detail.
         let delta = ex.completed_at.unwrap_or(ex.updated_at) - ex.started_at;
-        let seconds = Duration::from_secs(delta.num_seconds().unsigned_abs());
+        let seconds = Duration::from_secs(delta.as_secs().unsigned_abs());
 
         Self {
             id: ex.id,

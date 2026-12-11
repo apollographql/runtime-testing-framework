@@ -12,8 +12,7 @@ use async_graphql::{
     connection::{Connection, CursorType, Edge},
     dataloader::Loader,
 };
-use chrono::{DateTime, Utc};
-use rtf_orchestrator_shared::status::StatusUpdate;
+use rtf_orchestrator_shared::{status::StatusUpdate, timestamp::GqlTimestamp};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -33,12 +32,12 @@ impl TestRun {
         self.0.initiated_by()
     }
 
-    async fn started_at(&self) -> DateTime<Utc> {
-        self.0.started_at()
+    async fn started_at(&self) -> GqlTimestamp {
+        self.0.started_at().into()
     }
 
-    async fn completed_at(&self) -> Option<DateTime<Utc>> {
-        self.0.completed_at()
+    async fn completed_at(&self) -> Option<GqlTimestamp> {
+        self.0.completed_at().map(Into::into)
     }
 
     async fn pool(&self) -> String {
@@ -108,8 +107,8 @@ pub struct TestRunFilter {
     name: Option<String>,
     /// Case-insensitive substring match.
     initiated_by: Option<String>,
-    started_after: Option<DateTime<Utc>>,
-    started_before: Option<DateTime<Utc>>,
+    started_after: Option<GqlTimestamp>,
+    started_before: Option<GqlTimestamp>,
     test_plan_id: Option<ID>,
 }
 
@@ -120,8 +119,8 @@ impl TryFrom<TestRunFilter> for db::TestRunFilter {
         Ok(Self {
             name: f.name,
             initiated_by: f.initiated_by,
-            started_after: f.started_after,
-            started_before: f.started_before,
+            started_after: f.started_after.map(Into::into),
+            started_before: f.started_before.map(Into::into),
             known_test_plan_uuid: f.test_plan_id.map(|id| Uuid::parse_str(&id)).transpose()?,
             known_test_plan_name: None,
         })

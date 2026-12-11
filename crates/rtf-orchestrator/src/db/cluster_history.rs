@@ -1,6 +1,7 @@
 //! Aggregates over recent executions for each workload cluster.
 use crate::db::{ClusterId, Result};
-use chrono::{DateTime, DurationRound, TimeDelta, Utc};
+use jiff::{RoundMode, SignedDuration, Timestamp, TimestampRound, Unit};
+use jiff_sqlx::ToSqlx;
 use rtf_orchestrator_shared::cluster_summary::HourlyCount;
 use sqlx::PgConnection;
 use std::collections::HashMap;
@@ -8,15 +9,19 @@ use std::collections::HashMap;
 /// Counts of executions started per hour for each of the given clusters, oldest first.
 pub async fn hourly_execution_counts(
     clusters: &[ClusterId],
-    now: DateTime<Utc>,
+    now: Timestamp,
     conn: &mut PgConnection,
 ) -> Result<HashMap<ClusterId, Vec<HourlyCount>>> {
     let current_hour = now
-        .duration_trunc(TimeDelta::hours(1))
+        .round(
+            TimestampRound::new()
+                .smallest(Unit::Hour)
+                .mode(RoundMode::Trunc),
+        )
         .expect("round to hour is valid");
     let hours: Vec<_> = (0..24)
         .rev()
-        .map(|i| current_hour - TimeDelta::hours(i))
+        .map(|i| current_hour - SignedDuration::from_hours(i))
         .collect();
 
     let rows: Vec<HourRow> = sqlx::query_as(
@@ -34,13 +39,13 @@ pub async fn hourly_execution_counts(
           cluster, hour;
     "#,
     )
-    .bind(hours[0])
+    .bind(hours[0].to_sqlx())
     .fetch_all(conn)
     .await?;
 
-    let mut raw: HashMap<(String, DateTime<Utc>), u64> = rows
+    let mut raw: HashMap<(String, Timestamp), u64> = rows
         .into_iter()
-        .map(|row| ((row.cluster, row.hour), row.count as u64))
+        .map(|row| ((row.cluster, row.hour.to_jiff()), row.count as u64))
         .collect();
 
     Ok(clusters
@@ -62,7 +67,7 @@ pub async fn hourly_execution_counts(
 #[derive(sqlx::FromRow)]
 struct HourRow {
     cluster: String,
-    hour: DateTime<Utc>,
+    hour: jiff_sqlx::Timestamp,
     count: i64,
 }
 
@@ -119,7 +124,7 @@ mod tests {
         execution_started(&a, 2, c).await?;
         execution_started(&b, 1, c).await?;
 
-        let counts = hourly_execution_counts(&[a.clone(), b.clone()], Utc::now(), c).await?;
+        let counts = hourly_execution_counts(&[a.clone(), b.clone()], Timestamp::now(), c).await?;
 
         let mut expected_a = vec![0; 24];
         expected_a[23] = 2;
@@ -141,7 +146,8 @@ mod tests {
 
         execution_started(&cid, 30, c).await?;
 
-        let counts = hourly_execution_counts(std::slice::from_ref(&cid), Utc::now(), c).await?;
+        let counts =
+            hourly_execution_counts(std::slice::from_ref(&cid), Timestamp::now(), c).await?;
 
         assert_eq!(counts_for(&counts, &cid), vec![0; 24]);
 
@@ -156,7 +162,8 @@ mod tests {
         let tr = TestRun::init_unknown_initiator("test", None, &DEFAULT_POOL, c).await?;
         tr.init_execution("unassigned", 0, c).await?;
 
-        let counts = hourly_execution_counts(std::slice::from_ref(&cid), Utc::now(), c).await?;
+        let counts =
+            hourly_execution_counts(std::slice::from_ref(&cid), Timestamp::now(), c).await?;
         assert_eq!(counts_for(&counts, &cid), vec![0; 24]);
 
         Ok(())
@@ -168,7 +175,8 @@ mod tests {
         let c = conn!();
         let cid = unique_cluster();
 
-        let counts = hourly_execution_counts(std::slice::from_ref(&cid), Utc::now(), c).await?;
+        let counts =
+            hourly_execution_counts(std::slice::from_ref(&cid), Timestamp::now(), c).await?;
         let hours: Vec<_> = counts[&cid].iter().map(|c| c.hour).collect();
 
         assert_eq!(counts_for(&counts, &cid), vec![0; 24]);

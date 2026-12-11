@@ -3,7 +3,7 @@ use crate::db::{
     status::{Status, StatusTracked, StatusUpdate},
     test_run::TestRun,
 };
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use k8s_openapi::api::core::v1::EnvVar;
 use rtf_orchestrator_shared::{
     EXECUTION_ID_ENV_VAR, EXECUTION_TOKEN_ENV_VAR, ORCHESTRATOR_URL_ENV_VAR,
@@ -26,8 +26,8 @@ pub struct TestExecution {
     name: String,
     token: Uuid,
     exit_code: Option<i32>,
-    started_at: DateTime<Utc>,
-    completed_at: Option<DateTime<Utc>>,
+    started_at: jiff_sqlx::Timestamp,
+    completed_at: Option<jiff_sqlx::Timestamp>,
     has_file_upload: bool,
     workload_cluster: Option<String>,
 }
@@ -67,12 +67,12 @@ impl TestExecution {
         self.exit_code
     }
 
-    pub fn started_at(&self) -> DateTime<Utc> {
-        self.started_at
+    pub fn started_at(&self) -> Timestamp {
+        self.started_at.to_jiff()
     }
 
-    pub fn completed_at(&self) -> Option<DateTime<Utc>> {
-        self.completed_at
+    pub fn completed_at(&self) -> Option<Timestamp> {
+        self.completed_at.map(|t| t.to_jiff())
     }
 
     pub fn token(&self) -> Uuid {
@@ -160,7 +160,7 @@ impl TestExecution {
             name: name.into(),
             token: Uuid::new_v4(),
             exit_code: None,
-            started_at: Utc::now(),
+            started_at: Timestamp::now().into(),
             completed_at: None,
             has_file_upload: false,
             workload_cluster: None,
@@ -258,9 +258,9 @@ impl TestExecution {
             name: self.name,
             current_status: current.status,
             exit_code: self.exit_code,
-            started_at: self.started_at,
+            started_at: self.started_at.to_jiff(),
             updated_at: current.updated_at,
-            completed_at: self.completed_at,
+            completed_at: self.completed_at.map(|t| t.to_jiff()),
             status_history: Vec::new(),
         }
     }

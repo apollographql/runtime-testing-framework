@@ -9,7 +9,7 @@ use crate::{
     event_loop::EventQueueState,
     state::UserType,
 };
-use chrono::{Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use serde::Serialize;
 use sqlx::PgConnection;
 use std::collections::HashSet;
@@ -52,7 +52,7 @@ pub async fn apply_rate_limits(
         });
     }
 
-    let since = Utc::now() - Duration::hours(1);
+    let since = Timestamp::now() - SignedDuration::from_hours(1);
     let started_in_last_hour = TestRun::started_since(&identity, pool, since, conn).await? as usize;
 
     if started_in_last_hour >= per_user.max_runs_per_hour {

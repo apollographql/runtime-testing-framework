@@ -1,6 +1,7 @@
 //! Types describing the workload clusters available to the orchestrator
-use async_graphql::SimpleObject;
-use chrono::{DateTime, Utc};
+use crate::timestamp::GqlTimestamp;
+use async_graphql::{ComplexObject, SimpleObject};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -61,7 +62,17 @@ pub struct PerUserExecutionSummary {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]
+#[graphql(complex)]
 pub struct HourlyCount {
-    pub hour: DateTime<Utc>,
+    #[graphql(skip)]
+    pub hour: Timestamp,
     pub count: u64,
+}
+
+#[ComplexObject]
+impl HourlyCount {
+    #[graphql(name = "hour")]
+    async fn gql_hour(&self) -> GqlTimestamp {
+        self.hour.into()
+    }
 }

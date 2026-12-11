@@ -1,4 +1,4 @@
-use chrono::{DateTime, Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use rtf_config::templating::Scalar;
 use rtf_core::variables::VariableOverride;
 use rtf_orchestrator_shared::test_plan_details::{
@@ -10,8 +10,8 @@ use std::collections::{BTreeMap, HashMap};
 use url::form_urlencoded;
 use uuid::Uuid;
 
-fn format_day(dt: DateTime<Utc>) -> String {
-    dt.format("%Y-%m-%d").to_string()
+fn format_day(dt: Timestamp) -> String {
+    dt.strftime("%Y-%m-%d").to_string()
 }
 
 fn plural(n: usize, one: &str, many: &str) -> String {
@@ -208,7 +208,7 @@ impl TestPlanDetailsView {
             compound_groups: matrix.compound_groups,
             environment: environment.map(EnvironmentDetailView::new),
             history_from_label: format_day(history.window.from),
-            history_to_label: format_day(history.window.to - Duration::days(1)),
+            history_to_label: format_day(history.window.to - SignedDuration::from_hours(24)),
             sampled_runs: history.execution_durations.total,
             variables: details
                 .variables
@@ -259,7 +259,6 @@ impl TestPlanDetailsView {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
     use rtf_config::templating::Scalar;
     use rtf_orchestrator_shared::test_plan_details::{
         DEFAULT_DAYS, DEFAULT_DAYS_BACK, EnvironmentSummary, HistoryWindow,
@@ -269,8 +268,8 @@ mod tests {
     use simple_test_case::test_case;
     use std::collections::BTreeMap;
 
-    fn day(y: i32, m: u32, d: u32) -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(y, m, d, 0, 0, 0).unwrap()
+    fn day(y: i16, m: i8, d: i8) -> Timestamp {
+        rtf_orchestrator_shared::test_plan_details::utc_midnight(jiff::civil::date(y, m, d))
     }
 
     fn sample_variable(

@@ -17,7 +17,7 @@ pub struct ExecutionNotFoundTemplate {
 mod tests {
     use super::*;
     use crate::{links::sample_config, render_fragment};
-    use chrono::{Duration, TimeZone, Utc};
+    use jiff::{SignedDuration, Timestamp};
     use rtf_orchestrator_shared::{
         status::{Status, StatusUpdate},
         summary::TestExecutionSummary,
@@ -25,8 +25,8 @@ mod tests {
     use uuid::Uuid;
 
     fn execution(test_plan_id: Option<Uuid>) -> ExecutionTemplate {
-        let started = Utc.with_ymd_and_hms(2024, 3, 15, 9, 0, 0).unwrap();
-        let completed = started + Duration::minutes(5);
+        let started = "2024-03-15T09:00:00Z".parse::<Timestamp>().unwrap();
+        let completed = started + SignedDuration::from_mins(5);
 
         let execution = TestExecutionSummary {
             id: Uuid::from_u128(3),

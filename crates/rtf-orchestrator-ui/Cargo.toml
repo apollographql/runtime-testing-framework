@@ -13,9 +13,9 @@ anyhow.workspace = true
 askama = { version = "0.16.1", default-features = false, features = ["derive", "std", "urlencode", "serde_json"] }
 axum.workspace = true
 cached.workspace = true
-chrono.workspace = true
 envy.workspace = true
 humantime.workspace = true
+jiff.workspace = true
 reqwest.workspace = true
 rust-embed = { version = "8.14.0", features = ["mime-guess"] }
 rustls.workspace = true

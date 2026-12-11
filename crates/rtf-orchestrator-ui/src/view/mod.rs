@@ -1,6 +1,6 @@
 use crate::status;
-use chrono::{DateTime, Utc};
 use humantime::format_rfc3339_seconds;
+use jiff::Timestamp;
 use rtf_orchestrator_shared::status::Status;
 use std::{
     array,
@@ -25,8 +25,8 @@ pub use test_plan_details::TestPlanDetailsView;
 pub use test_plan_edit::{PoolOptionView, TestPlanEditView};
 pub use viewer_badge::ViewerBadge;
 
-fn format_rfc3339(dt: DateTime<Utc>) -> String {
-    let seconds_since_epoch = dt.timestamp().max(0) as u64;
+fn format_rfc3339(dt: Timestamp) -> String {
+    let seconds_since_epoch = dt.as_second().max(0) as u64;
     let system_time = SystemTime::UNIX_EPOCH + Duration::from_secs(seconds_since_epoch);
 
     format_rfc3339_seconds(system_time).to_string()

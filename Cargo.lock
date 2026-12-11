@@ -288,7 +288,6 @@ dependencies = [
  "asynk-strim",
  "base64 0.22.1",
  "bytes",
- "chrono",
  "fast_chemail",
  "fnv",
  "futures-channel",
@@ -2882,6 +2881,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiff-sqlx"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4996ad290ff7f7081becdda47e28556fbebb81618c599eac5d09182b5a60e38"
+dependencies = [
+ "jiff 1.1.1",
+ "sqlx",
+]
+
+[[package]]
 name = "jiff-static"
 version = "0.2.43"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4603,11 +4612,12 @@ dependencies = [
  "axum-extra",
  "axum-test",
  "cached",
- "chrono",
  "futures",
  "google-cloud-auth",
  "google-cloud-storage",
  "indoc",
+ "jiff 1.1.1",
+ "jiff-sqlx",
  "k8s-openapi",
  "kube",
  "kube-runtime",
@@ -4669,7 +4679,6 @@ name = "rtf-orchestrator-shared"
 version = "0.1.0"
 dependencies = [
  "async-graphql",
- "chrono",
  "indoc",
  "jiff 1.1.1",
  "reqwest 0.13.5",
@@ -4696,10 +4705,10 @@ dependencies = [
  "askama",
  "axum",
  "cached",
- "chrono",
  "envy",
  "humantime",
  "insta",
+ "jiff 1.1.1",
  "reqwest 0.13.5",
  "rtf-config",
  "rtf-core",
@@ -5412,7 +5421,6 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "cfg-if",
- "chrono",
  "crc",
  "crossbeam-queue",
  "either",
@@ -5489,7 +5497,6 @@ dependencies = [
  "bitflags 2.13.2",
  "byteorder",
  "bytes",
- "chrono",
  "crc",
  "digest 0.11.3",
  "dotenvy",
@@ -5518,7 +5525,6 @@ dependencies = [
  "base64 0.22.1",
  "bitflags 2.13.2",
  "byteorder",
- "chrono",
  "crc",
  "dotenvy",
  "etcetera",
@@ -5552,7 +5558,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488e99c397a62007e4229aec669a179816339afc6d2620ca6fa420dbee2e982c"
 dependencies = [
  "atoi",
- "chrono",
  "flume",
  "form_urlencoded",
  "futures-channel",

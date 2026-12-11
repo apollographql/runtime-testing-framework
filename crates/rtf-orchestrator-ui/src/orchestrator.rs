@@ -3,7 +3,7 @@ use axum::{
     http::{HeaderValue, request::Parts},
 };
 use cached::cached;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use reqwest::{Method, RequestBuilder, StatusCode, Url, header::LOCATION, redirect::Policy};
 use rtf_core::variables::VariableOverride;
 use rtf_orchestrator_shared::{
@@ -599,7 +599,7 @@ pub struct RunListFilter {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub initiated_by: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub started_after: Option<DateTime<Utc>>,
+    pub started_after: Option<Timestamp>,
     pub limit: i64,
     pub offset: i64,
 }
@@ -691,7 +691,7 @@ fn registered_variables_path<'a>(uuid: &'a str, name: &'a str) -> [&'a str; 5] {
 pub(crate) mod mocks {
     use super::*;
     use crate::preview::{OWNER_EMAIL, TRIGGER_USER_EMAIL};
-    use chrono::{TimeDelta, Utc};
+    use jiff::{SignedDuration, Timestamp};
     use rtf_config::templating::Scalar;
     use rtf_orchestrator_shared::{
         cluster_summary::{
@@ -726,12 +726,12 @@ pub(crate) mod mocks {
                 StatusUpdate {
                     status: Status::Successful,
                     message: Some("execution finished".to_owned()),
-                    updated_at: Utc::now(),
+                    updated_at: Timestamp::now(),
                 },
                 StatusUpdate {
                     status: Status::Running,
                     message: None,
-                    updated_at: Utc::now(),
+                    updated_at: Timestamp::now(),
                 },
             ],
             ..Default::default()
@@ -750,7 +750,7 @@ pub(crate) mod mocks {
             pool: "default".to_owned(),
             current_status: status,
             initiated_by: initiator.to_owned(),
-            started_at: Utc::now(),
+            started_at: Timestamp::now(),
             executions: vec![TestExecutionSummary {
                 test_run_id: None,
                 cluster: Some("alpha".into()),
@@ -760,7 +760,7 @@ pub(crate) mod mocks {
         }
     }
 
-    /// Starts at `Utc::now()`, so whether it polls depends only on `status`.
+    /// Starts at `Timestamp::now()`, so whether it polls depends only on `status`.
     pub(crate) fn sample_summary(run_id: Uuid, ex_id: Uuid, status: Status) -> TestRunSummary {
         sample_summary_with_initiator(run_id, ex_id, status, "someone@apollographql.com")
     }
@@ -1035,15 +1035,13 @@ pub(crate) mod mocks {
 
     /// Hourly counts are for the 24 hours up to a fixed time so rendered output is stable.
     pub(crate) fn sample_cluster_summary() -> ClusterSummaryResponse {
-        let last_hour = DateTime::parse_from_rfc3339("2026-01-01T12:00:00Z")
-            .unwrap()
-            .to_utc();
+        let last_hour: Timestamp = "2026-01-01T12:00:00Z".parse().unwrap();
         let hourly = |counts: [u64; 24]| {
             counts
                 .into_iter()
                 .enumerate()
                 .map(|(i, count)| HourlyCount {
-                    hour: last_hour - TimeDelta::hours(23 - i as i64),
+                    hour: last_hour - SignedDuration::from_hours(23 - i as i64),
                     count,
                 })
                 .collect()

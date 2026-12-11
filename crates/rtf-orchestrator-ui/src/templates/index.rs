@@ -17,7 +17,7 @@ pub struct IndexTemplate {
 mod tests {
     use super::*;
     use crate::{orchestrator::mocks::sample_summary, preview, render_fragment};
-    use chrono::{TimeZone, Utc};
+    use jiff::Timestamp;
     use rtf_orchestrator_shared::{
         status::Status,
         summary::{TestRunListResponse, TestRunSummary},
@@ -25,7 +25,7 @@ mod tests {
     use uuid::Uuid;
 
     fn index(initiated_by: &str, started_within: &str) -> IndexTemplate {
-        let started_at = Utc.with_ymd_and_hms(2024, 3, 15, 12, 0, 0).unwrap();
+        let started_at = "2024-03-15T12:00:00Z".parse::<Timestamp>().unwrap();
         let response = TestRunListResponse {
             runs: vec![TestRunSummary {
                 started_at,

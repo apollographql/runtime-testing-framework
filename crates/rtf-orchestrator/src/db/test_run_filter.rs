@@ -1,5 +1,6 @@
 use crate::db::{Result, TestRun, test_run::UNKNOWN_INITIATOR};
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
+use jiff_sqlx::ToSqlx;
 use sqlx::{PgConnection, Postgres, QueryBuilder};
 use uuid::Uuid;
 
@@ -7,8 +8,8 @@ use uuid::Uuid;
 pub struct TestRunFilter {
     pub name: Option<String>,
     pub initiated_by: Option<String>,
-    pub started_after: Option<DateTime<Utc>>,
-    pub started_before: Option<DateTime<Utc>>,
+    pub started_after: Option<Timestamp>,
+    pub started_before: Option<Timestamp>,
     pub known_test_plan_uuid: Option<Uuid>,
     pub known_test_plan_name: Option<String>,
 }
@@ -65,10 +66,10 @@ impl TestRunFilter {
                 .push_bind(substring_pattern(user));
         }
         if let Some(dt) = self.started_after {
-            qb.push(" AND started_at >= ").push_bind(dt);
+            qb.push(" AND started_at >= ").push_bind(dt.to_sqlx());
         }
         if let Some(dt) = self.started_before {
-            qb.push(" AND started_at <= ").push_bind(dt);
+            qb.push(" AND started_at <= ").push_bind(dt.to_sqlx());
         }
         if let Some(uuid) = &self.known_test_plan_uuid {
             qb.push(" AND known_test_plan.uuid = ").push_bind(*uuid);
@@ -127,7 +128,7 @@ mod tests {
         conn,
         db::{KnownTestPlan, KnownTestPlanRun, Queryable},
     };
-    use chrono::Duration;
+    use jiff::SignedDuration;
     use rtf_orchestrator_shared::workload_config::WorkloadConfig;
     use uuid::Uuid;
 
@@ -336,7 +337,7 @@ mod tests {
 
         let filter = TestRunFilter {
             initiated_by: Some(user),
-            started_after: Some(Utc::now() - Duration::days(1)),
+            started_after: Some(Timestamp::now() - SignedDuration::from_hours(24)),
             ..Default::default()
         };
         let runs = filter.runs_matching(10, 0, c).await?;

@@ -1,5 +1,5 @@
-use chrono::{DateTime, Utc};
 use humantime::format_duration;
+use jiff::Timestamp;
 use rtf_orchestrator_shared::{
     cluster_summary::{
         ClusterExecutionSummary, ClusterSummaryResponse, NodesSummary, PerUserExecutionSummary,
@@ -24,7 +24,7 @@ pub struct DashboardView {
     pub queue_fill_modifier: &'static str,
     pub pools: Vec<PoolView>,
     pub cluster_roles_url: String,
-    hours: Vec<DateTime<Utc>>,
+    hours: Vec<Timestamp>,
 }
 
 #[derive(Debug)]
@@ -185,7 +185,7 @@ impl From<ClusterClaimSummary> for ClaimView {
 
 #[derive(Debug, serde::Serialize)]
 pub struct DashboardJsData<'a> {
-    hours: &'a [DateTime<Utc>],
+    hours: &'a [Timestamp],
     clusters: Vec<ClusterJsData<'a>>,
 }
 

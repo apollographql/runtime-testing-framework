@@ -59,7 +59,7 @@ mod tests {
         preview::{self, OWNER_EMAIL, user},
         render_fragment,
     };
-    use chrono::{TimeZone, Utc};
+    use jiff::Timestamp;
     use rtf_orchestrator_shared::{status::Status, summary::TestRunListResponse};
     use simple_test_case::test_case;
     use std::{env, fs};
@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn runs_snapshot() {
         let uuid = Uuid::from_u128(10);
-        let started_at = Utc.with_ymd_and_hms(2024, 3, 15, 12, 0, 0).unwrap();
+        let started_at = "2024-03-15T12:00:00Z".parse::<Timestamp>().unwrap();
         let response = TestRunListResponse {
             runs: vec![rtf_orchestrator_shared::summary::TestRunSummary {
                 started_at,

@@ -1,6 +1,6 @@
 use crate::workload_config::WorkloadConfigPatch;
 use async_graphql::Enum;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
 use uuid::Uuid;
@@ -130,9 +130,9 @@ pub struct KnownTestPlanRunsParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub initiated_by: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub started_after: Option<DateTime<Utc>>,
+    pub started_after: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub started_before: Option<DateTime<Utc>>,
+    pub started_before: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]

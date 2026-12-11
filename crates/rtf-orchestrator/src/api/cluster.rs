@@ -10,8 +10,8 @@ use crate::{
     k8s::{self, WorkloadClient},
 };
 use cached::proc_macro::cached;
-use chrono::Utc;
 use futures::future::join_all;
+use jiff::Timestamp;
 use rtf_orchestrator_shared::cluster_summary::{
     ClusterExecutionSummary, ClusterSummaryResponse, HourlyCount, NodesSummary,
     PerUserExecutionSummary, WorkloadClusterSummary, WorkloadPoolSummary,
@@ -30,7 +30,7 @@ pub async fn cluster_summary(clusters: &WorkloadClusters) -> Result<ClusterSumma
 async fn cached_hourly_execution_counts(
     clusters: Vec<ClusterId>,
 ) -> Result<HashMap<ClusterId, Vec<HourlyCount>>> {
-    Ok(hourly_execution_counts(&clusters, Utc::now(), conn!()).await?)
+    Ok(hourly_execution_counts(&clusters, Timestamp::now(), conn!()).await?)
 }
 
 #[cached(ttl_secs = 600)]

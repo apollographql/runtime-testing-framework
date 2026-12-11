@@ -3,7 +3,7 @@ use crate::{
     status::effective_exit_code,
     view::{StatusView, exit_code_label, format_rfc3339},
 };
-use chrono::Utc;
+use jiff::Timestamp;
 use rtf_orchestrator_shared::{status::StatusUpdate, summary::TestExecutionSummary};
 use uuid::Uuid;
 
@@ -27,7 +27,7 @@ pub struct ExecutionDetailView {
 impl ExecutionDetailView {
     pub fn new(ex: TestExecutionSummary, links_cfg: &LinksConfig) -> Self {
         let namespace = ex.id.to_string();
-        let end = ex.completed_at.unwrap_or_else(Utc::now);
+        let end = ex.completed_at.unwrap_or_else(Timestamp::now);
         let cluster = ex
             .cluster
             .expect("an execution fetched standalone always carries its cluster");
