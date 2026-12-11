@@ -10,7 +10,7 @@
 <a href=#10 id=10 data-nosnippet>10</a>    Json,
 <a href=#11 id=11 data-nosnippet>11</a>    extract::{Path, Query},
 <a href=#12 id=12 data-nosnippet>12</a>};
-<a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span>chrono::{DateTime, Utc};
+<a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span>jiff::Timestamp;
 <a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span>rtf_orchestrator_shared::{
 <a href=#15 id=15 data-nosnippet>15</a>    known_test_plan::KnownTestPlanRunsParams, summary::TestRunListResponse,
 <a href=#16 id=16 data-nosnippet>16</a>};
@@ -21,8 +21,8 @@
 <a href=#21 id=21 data-nosnippet>21</a></span><span class="kw">pub struct </span>Params {
 <a href=#22 id=22 data-nosnippet>22</a>    name: <span class="prelude-ty">Option</span>&lt;String&gt;,
 <a href=#23 id=23 data-nosnippet>23</a>    initiated_by: <span class="prelude-ty">Option</span>&lt;String&gt;,
-<a href=#24 id=24 data-nosnippet>24</a>    started_after: <span class="prelude-ty">Option</span>&lt;DateTime&lt;Utc&gt;&gt;,
-<a href=#25 id=25 data-nosnippet>25</a>    started_before: <span class="prelude-ty">Option</span>&lt;DateTime&lt;Utc&gt;&gt;,
+<a href=#24 id=24 data-nosnippet>24</a>    started_after: <span class="prelude-ty">Option</span>&lt;Timestamp&gt;,
+<a href=#25 id=25 data-nosnippet>25</a>    started_before: <span class="prelude-ty">Option</span>&lt;Timestamp&gt;,
 <a href=#26 id=26 data-nosnippet>26</a>    known_test_plan_uuid: <span class="prelude-ty">Option</span>&lt;Uuid&gt;,
 <a href=#27 id=27 data-nosnippet>27</a>    known_test_plan_name: <span class="prelude-ty">Option</span>&lt;String&gt;,
 <a href=#28 id=28 data-nosnippet>28</a>    limit: <span class="prelude-ty">Option</span>&lt;u16&gt;,
@@ -89,7 +89,7 @@
 <a href=#89 id=89 data-nosnippet>89</a>        db::{KnownTestPlan, KnownTestPlanRun, Queryable, TestRun},
 <a href=#90 id=90 data-nosnippet>90</a>        test_helpers::TestServerState,
 <a href=#91 id=91 data-nosnippet>91</a>    };
-<a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">use </span>chrono::Duration;
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">use </span>jiff::SignedDuration;
 <a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">use </span>reqwest::StatusCode;
 <a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">use </span>rtf_orchestrator_shared::workload_config::WorkloadConfig;
 <a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">use </span>uuid::Uuid;
@@ -253,12 +253,12 @@
 <a href=#253 id=253 data-nosnippet>253</a>            .execute(<span class="kw-2">&amp;mut *</span>conn)
 <a href=#254 id=254 data-nosnippet>254</a>            .<span class="kw">await</span><span class="question-mark">?</span>;
 <a href=#255 id=255 data-nosnippet>255</a>
-<a href=#256 id=256 data-nosnippet>256</a>        <span class="kw">let </span>cutoff = Utc::now() - Duration::days(<span class="number">1</span>);
+<a href=#256 id=256 data-nosnippet>256</a>        <span class="kw">let </span>cutoff = Timestamp::now() - SignedDuration::from_hours(<span class="number">24</span>);
 <a href=#257 id=257 data-nosnippet>257</a>        <span class="kw">let </span>resp = tss
 <a href=#258 id=258 data-nosnippet>258</a>            .test_server
 <a href=#259 id=259 data-nosnippet>259</a>            .get(<span class="string">"/test-run"</span>)
 <a href=#260 id=260 data-nosnippet>260</a>            .add_query_param(<span class="string">"initiated_by"</span>, <span class="kw-2">&amp;</span>user)
-<a href=#261 id=261 data-nosnippet>261</a>            .add_query_param(<span class="string">"started_after"</span>, cutoff.to_rfc3339())
+<a href=#261 id=261 data-nosnippet>261</a>            .add_query_param(<span class="string">"started_after"</span>, cutoff.to_string())
 <a href=#262 id=262 data-nosnippet>262</a>            .<span class="kw">await</span>;
 <a href=#263 id=263 data-nosnippet>263</a>
 <a href=#264 id=264 data-nosnippet>264</a>        <span class="macro">assert_eq!</span>(resp.status_code(), StatusCode::OK);
@@ -285,12 +285,12 @@
 <a href=#285 id=285 data-nosnippet>285</a>            .execute(<span class="kw-2">&amp;mut *</span>conn)
 <a href=#286 id=286 data-nosnippet>286</a>            .<span class="kw">await</span><span class="question-mark">?</span>;
 <a href=#287 id=287 data-nosnippet>287</a>
-<a href=#288 id=288 data-nosnippet>288</a>        <span class="kw">let </span>cutoff = Utc::now() - Duration::days(<span class="number">1</span>);
+<a href=#288 id=288 data-nosnippet>288</a>        <span class="kw">let </span>cutoff = Timestamp::now() - SignedDuration::from_hours(<span class="number">24</span>);
 <a href=#289 id=289 data-nosnippet>289</a>        <span class="kw">let </span>resp = tss
 <a href=#290 id=290 data-nosnippet>290</a>            .test_server
 <a href=#291 id=291 data-nosnippet>291</a>            .get(<span class="string">"/test-run"</span>)
 <a href=#292 id=292 data-nosnippet>292</a>            .add_query_param(<span class="string">"initiated_by"</span>, <span class="kw-2">&amp;</span>user)
-<a href=#293 id=293 data-nosnippet>293</a>            .add_query_param(<span class="string">"started_before"</span>, cutoff.to_rfc3339())
+<a href=#293 id=293 data-nosnippet>293</a>            .add_query_param(<span class="string">"started_before"</span>, cutoff.to_string())
 <a href=#294 id=294 data-nosnippet>294</a>            .<span class="kw">await</span>;
 <a href=#295 id=295 data-nosnippet>295</a>
 <a href=#296 id=296 data-nosnippet>296</a>        <span class="macro">assert_eq!</span>(resp.status_code(), StatusCode::OK);

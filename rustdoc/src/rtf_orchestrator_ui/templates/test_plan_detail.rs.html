@@ -59,7 +59,7 @@
 <a href=#59 id=59 data-nosnippet>59</a>        preview::{<span class="self">self</span>, OWNER_EMAIL, user},
 <a href=#60 id=60 data-nosnippet>60</a>        render_fragment,
 <a href=#61 id=61 data-nosnippet>61</a>    };
-<a href=#62 id=62 data-nosnippet>62</a>    <span class="kw">use </span>chrono::{TimeZone, Utc};
+<a href=#62 id=62 data-nosnippet>62</a>    <span class="kw">use </span>jiff::Timestamp;
 <a href=#63 id=63 data-nosnippet>63</a>    <span class="kw">use </span>rtf_orchestrator_shared::{status::Status, summary::TestRunListResponse};
 <a href=#64 id=64 data-nosnippet>64</a>    <span class="kw">use </span>simple_test_case::test_case;
 <a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">use </span>std::{env, fs};
@@ -210,7 +210,7 @@
 <a href=#210 id=210 data-nosnippet>210</a>    <span class="attr">#[test]
 <a href=#211 id=211 data-nosnippet>211</a>    </span><span class="kw">fn </span>runs_snapshot() {
 <a href=#212 id=212 data-nosnippet>212</a>        <span class="kw">let </span>uuid = Uuid::from_u128(<span class="number">10</span>);
-<a href=#213 id=213 data-nosnippet>213</a>        <span class="kw">let </span>started_at = Utc.with_ymd_and_hms(<span class="number">2024</span>, <span class="number">3</span>, <span class="number">15</span>, <span class="number">12</span>, <span class="number">0</span>, <span class="number">0</span>).unwrap();
+<a href=#213 id=213 data-nosnippet>213</a>        <span class="kw">let </span>started_at = <span class="string">"2024-03-15T12:00:00Z"</span>.parse::&lt;Timestamp&gt;().unwrap();
 <a href=#214 id=214 data-nosnippet>214</a>        <span class="kw">let </span>response = TestRunListResponse {
 <a href=#215 id=215 data-nosnippet>215</a>            runs: <span class="macro">vec!</span>[rtf_orchestrator_shared::summary::TestRunSummary {
 <a href=#216 id=216 data-nosnippet>216</a>                started_at,

@@ -3,7 +3,7 @@
 <a href=#3 id=3 data-nosnippet>3</a>    status::{Status, StatusTracked, StatusUpdate},
 <a href=#4 id=4 data-nosnippet>4</a>    test_run::TestRun,
 <a href=#5 id=5 data-nosnippet>5</a>};
-<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>chrono::{DateTime, Utc};
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>jiff::Timestamp;
 <a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>k8s_openapi::api::core::v1::EnvVar;
 <a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>rtf_orchestrator_shared::{
 <a href=#9 id=9 data-nosnippet>9</a>    EXECUTION_ID_ENV_VAR, EXECUTION_TOKEN_ENV_VAR, ORCHESTRATOR_URL_ENV_VAR,
@@ -26,8 +26,8 @@
 <a href=#26 id=26 data-nosnippet>26</a>    name: String,
 <a href=#27 id=27 data-nosnippet>27</a>    token: Uuid,
 <a href=#28 id=28 data-nosnippet>28</a>    exit_code: <span class="prelude-ty">Option</span>&lt;i32&gt;,
-<a href=#29 id=29 data-nosnippet>29</a>    started_at: DateTime&lt;Utc&gt;,
-<a href=#30 id=30 data-nosnippet>30</a>    completed_at: <span class="prelude-ty">Option</span>&lt;DateTime&lt;Utc&gt;&gt;,
+<a href=#29 id=29 data-nosnippet>29</a>    started_at: jiff_sqlx::Timestamp,
+<a href=#30 id=30 data-nosnippet>30</a>    completed_at: <span class="prelude-ty">Option</span>&lt;jiff_sqlx::Timestamp&gt;,
 <a href=#31 id=31 data-nosnippet>31</a>    has_file_upload: bool,
 <a href=#32 id=32 data-nosnippet>32</a>    workload_cluster: <span class="prelude-ty">Option</span>&lt;String&gt;,
 <a href=#33 id=33 data-nosnippet>33</a>}
@@ -67,12 +67,12 @@
 <a href=#67 id=67 data-nosnippet>67</a>        <span class="self">self</span>.exit_code
 <a href=#68 id=68 data-nosnippet>68</a>    }
 <a href=#69 id=69 data-nosnippet>69</a>
-<a href=#70 id=70 data-nosnippet>70</a>    <span class="kw">pub fn </span>started_at(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; DateTime&lt;Utc&gt; {
-<a href=#71 id=71 data-nosnippet>71</a>        <span class="self">self</span>.started_at
+<a href=#70 id=70 data-nosnippet>70</a>    <span class="kw">pub fn </span>started_at(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Timestamp {
+<a href=#71 id=71 data-nosnippet>71</a>        <span class="self">self</span>.started_at.to_jiff()
 <a href=#72 id=72 data-nosnippet>72</a>    }
 <a href=#73 id=73 data-nosnippet>73</a>
-<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">pub fn </span>completed_at(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;DateTime&lt;Utc&gt;&gt; {
-<a href=#75 id=75 data-nosnippet>75</a>        <span class="self">self</span>.completed_at
+<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">pub fn </span>completed_at(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Timestamp&gt; {
+<a href=#75 id=75 data-nosnippet>75</a>        <span class="self">self</span>.completed_at.map(|t| t.to_jiff())
 <a href=#76 id=76 data-nosnippet>76</a>    }
 <a href=#77 id=77 data-nosnippet>77</a>
 <a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">pub fn </span>token(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Uuid {
@@ -160,7 +160,7 @@
 <a href=#160 id=160 data-nosnippet>160</a>            name: name.into(),
 <a href=#161 id=161 data-nosnippet>161</a>            token: Uuid::new_v4(),
 <a href=#162 id=162 data-nosnippet>162</a>            exit_code: <span class="prelude-val">None</span>,
-<a href=#163 id=163 data-nosnippet>163</a>            started_at: Utc::now(),
+<a href=#163 id=163 data-nosnippet>163</a>            started_at: Timestamp::now().into(),
 <a href=#164 id=164 data-nosnippet>164</a>            completed_at: <span class="prelude-val">None</span>,
 <a href=#165 id=165 data-nosnippet>165</a>            has_file_upload: <span class="bool-val">false</span>,
 <a href=#166 id=166 data-nosnippet>166</a>            workload_cluster: <span class="prelude-val">None</span>,
@@ -258,9 +258,9 @@
 <a href=#258 id=258 data-nosnippet>258</a>            name: <span class="self">self</span>.name,
 <a href=#259 id=259 data-nosnippet>259</a>            current_status: current.status,
 <a href=#260 id=260 data-nosnippet>260</a>            exit_code: <span class="self">self</span>.exit_code,
-<a href=#261 id=261 data-nosnippet>261</a>            started_at: <span class="self">self</span>.started_at,
+<a href=#261 id=261 data-nosnippet>261</a>            started_at: <span class="self">self</span>.started_at.to_jiff(),
 <a href=#262 id=262 data-nosnippet>262</a>            updated_at: current.updated_at,
-<a href=#263 id=263 data-nosnippet>263</a>            completed_at: <span class="self">self</span>.completed_at,
+<a href=#263 id=263 data-nosnippet>263</a>            completed_at: <span class="self">self</span>.completed_at.map(|t| t.to_jiff()),
 <a href=#264 id=264 data-nosnippet>264</a>            status_history: Vec::new(),
 <a href=#265 id=265 data-nosnippet>265</a>        }
 <a href=#266 id=266 data-nosnippet>266</a>    }

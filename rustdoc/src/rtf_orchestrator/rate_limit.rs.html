@@ -9,7 +9,7 @@
 <a href=#9 id=9 data-nosnippet>9</a>    event_loop::EventQueueState,
 <a href=#10 id=10 data-nosnippet>10</a>    state::UserType,
 <a href=#11 id=11 data-nosnippet>11</a>};
-<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span>chrono::{Duration, Utc};
+<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span>jiff::{SignedDuration, Timestamp};
 <a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span>serde::Serialize;
 <a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span>sqlx::PgConnection;
 <a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span>std::collections::HashSet;
@@ -52,7 +52,7 @@
 <a href=#52 id=52 data-nosnippet>52</a>        });
 <a href=#53 id=53 data-nosnippet>53</a>    }
 <a href=#54 id=54 data-nosnippet>54</a>
-<a href=#55 id=55 data-nosnippet>55</a>    <span class="kw">let </span>since = Utc::now() - Duration::hours(<span class="number">1</span>);
+<a href=#55 id=55 data-nosnippet>55</a>    <span class="kw">let </span>since = Timestamp::now() - SignedDuration::from_hours(<span class="number">1</span>);
 <a href=#56 id=56 data-nosnippet>56</a>    <span class="kw">let </span>started_in_last_hour = TestRun::started_since(<span class="kw-2">&amp;</span>identity, pool, since, conn).<span class="kw">await</span><span class="question-mark">? </span><span class="kw">as </span>usize;
 <a href=#57 id=57 data-nosnippet>57</a>
 <a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">if </span>started_in_last_hour &gt;= per_user.max_runs_per_hour {
