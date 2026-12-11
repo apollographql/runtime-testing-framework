@@ -9,7 +9,7 @@ pub async fn execute_remote_request(
     plain_text: bool,
 ) -> anyhow::Result<()> {
     let client = OrchestratorClient::new_from_env().await?;
-    let mut req = client.request(method.clone(), path).await?;
+    let mut req = client.request_raw_path(method.clone(), path).await?;
 
     match (data, method) {
         (Some(body), Method::POST | Method::PUT) if !plain_text => {

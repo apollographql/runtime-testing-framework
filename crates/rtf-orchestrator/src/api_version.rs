@@ -104,10 +104,11 @@ mod tests {
             reqwest::Client::new(),
             server.server_address().unwrap(),
             NoAuth,
-        );
+        )
+        .unwrap();
 
         let err = http
-            .request(Method::POST, "/")
+            .request(Method::POST, &[])
             .await
             .unwrap()
             .send()

@@ -50,8 +50,8 @@ pub enum Error {
 impl From<RequestError<iap::Error>> for Error {
     fn from(e: RequestError<iap::Error>) -> Self {
         match e {
-            RequestError::InvalidUrl(e) => Self::InvalidUrl(e.to_string()),
             RequestError::Auth(e) => Self::Iap(e),
+            RequestError::InvalidUrl(e) => Self::InvalidUrl(e.to_string()),
         }
     }
 }
@@ -136,7 +136,8 @@ impl OrchestratorClient {
         };
 
         Ok(Self {
-            http: OrchestratorHttp::new(reqwest::Client::new(), base_url, auth),
+            http: OrchestratorHttp::new(reqwest::Client::new(), base_url, auth)
+                .map_err(|e| Error::InvalidUrl(e.to_string()))?,
         })
     }
 
@@ -145,17 +146,36 @@ impl OrchestratorClient {
         self.http.base_url()
     }
 
-    /// Prepare a new authenticated request for sending to the Orchestrator.
-    pub async fn request(&self, method: Method, endpoint: &str) -> Result<OrchestratorRequest> {
-        Ok(self.http.request(method, endpoint).await?)
+    /// Prepare a new authenticated request to the endpoint at `segments`.
+    pub async fn request(&self, method: Method, segments: &[&str]) -> Result<OrchestratorRequest> {
+        Ok(self.http.request(method, segments).await?)
+    }
+
+    /// Prepare a new authenticated request to a `path` supplied by the user, which may include a
+    /// query string.
+    pub async fn request_raw_path(
+        &self,
+        method: Method,
+        path: &str,
+    ) -> Result<OrchestratorRequest> {
+        Ok(self.http.request_raw_path(method, path).await?)
     }
 
     /// Make a GET request to the Orchestrator, deserializing the response body from JSON.
-    pub async fn get_json<T>(&self, endpoint: &str) -> Result<T>
+    pub async fn get_json<T>(&self, segments: &[&str]) -> Result<T>
     where
         T: DeserializeOwned,
     {
-        let resp = self.request(Method::GET, endpoint).await?.send().await?;
+        self.send_json(self.request(Method::GET, segments).await?)
+            .await
+    }
+
+    /// Send a prepared request, deserializing the response body from JSON.
+    pub async fn send_json<T>(&self, req: OrchestratorRequest) -> Result<T>
+    where
+        T: DeserializeOwned,
+    {
+        let resp = req.send().await?;
         let status = resp.status();
 
         if status.is_success() {
@@ -168,8 +188,8 @@ impl OrchestratorClient {
     }
 
     /// Make a GET request to the Orchestrator, returning the response as UTF-8 text.
-    pub async fn get_text(&self, endpoint: &str) -> Result<String> {
-        let resp = self.request(Method::GET, endpoint).await?.send().await?;
+    pub async fn get_text(&self, segments: &[&str]) -> Result<String> {
+        let resp = self.request(Method::GET, segments).await?.send().await?;
         let status = resp.status();
         let body = resp.text().await?;
 
@@ -181,26 +201,16 @@ impl OrchestratorClient {
     }
 
     /// Make a JSON POST request to the Orchestrator, deserializing the response body from JSON.
-    pub async fn post_json<B, T>(&self, endpoint: &str, body: &B) -> Result<T>
+    pub async fn post_json<B, T>(&self, segments: &[&str], body: &B) -> Result<T>
     where
         B: Serialize,
         T: DeserializeOwned,
     {
-        let resp = self
-            .request(Method::POST, endpoint)
+        let req = self
+            .request(Method::POST, segments)
             .await?
-            .map(|req| req.json(body))
-            .send()
-            .await?;
+            .map(|req| req.json(body));
 
-        let status = resp.status();
-
-        if status.is_success() {
-            Ok(resp.json().await?)
-        } else {
-            let body = resp.text().await?;
-
-            Err(Error::FailedRequest { status, body })
-        }
+        self.send_json(req).await
     }
 }

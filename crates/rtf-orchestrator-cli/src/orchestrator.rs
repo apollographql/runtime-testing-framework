@@ -116,7 +116,7 @@ impl HttpClient {
                 reqwest::Client::new(),
                 Url::parse(&orchestrator_url)?,
                 ExecutionToken(execution_token),
-            ),
+            )?,
             execution_id,
             execution_token,
             retry,
@@ -124,10 +124,10 @@ impl HttpClient {
     }
 
     async fn fetch_config(&self, kind: &'static str) -> Result<Vec<u8>, Error> {
-        let path = format!("test-execution/{}/{kind}-config", self.execution_id);
+        let (id, endpoint) = (self.execution_id.to_string(), format!("{kind}-config"));
+        let path: &[&str] = &["test-execution", &id, &endpoint];
 
         info!(id=%self.execution_id, "fetching {kind} config");
-        let path = &path;
         self.retry
             .run(|| async move {
                 let err = |message| Error::FetchConfig { kind, message };
@@ -224,7 +224,8 @@ impl Client for HttpClient {
         exit_status: Option<ExitStatus>,
         message: Option<String>,
     ) -> Result<(), Error> {
-        let path = format!("test-execution/{}/status", self.execution_id);
+        let id = self.execution_id.to_string();
+        let path: &[&str] = &["test-execution", &id, "status"];
 
         let payload = SetStatusPayload {
             status,
@@ -235,7 +236,7 @@ impl Client for HttpClient {
         };
 
         info!(id=%self.execution_id, %status, "updating execution status");
-        let (path, payload) = (&path, &payload);
+        let payload = &payload;
         self.retry
             .run(|| async move {
                 let err = |message| Error::UpdateStatus { message };
@@ -272,10 +273,10 @@ impl Client for HttpClient {
     }
 
     async fn generate_upload_urls(&self) -> Result<UploadUrls, Error> {
-        let path = format!("test-execution/{}/generate-upload-urls", self.execution_id);
+        let id = self.execution_id.to_string();
+        let path: &[&str] = &["test-execution", &id, "generate-upload-urls"];
 
         info!(id=%self.execution_id, "requesting upload URLs");
-        let path = &path;
         self.retry
             .run(|| async move {
                 let err = |message| Error::GenerateUploadUrls { message };
@@ -346,10 +347,10 @@ impl Client for HttpClient {
     }
 
     async fn fetch_output_collection(&self) -> Result<OutputCollectionResponse, Error> {
-        let path = format!("test-execution/{}/output-config", self.execution_id);
+        let id = self.execution_id.to_string();
+        let path: &[&str] = &["test-execution", &id, "output-config"];
 
         info!(id=%self.execution_id, "fetching prometheus queries");
-        let path = &path;
         self.retry
             .run(|| async move {
                 let err = |message| Error::FetchPrometheusQueries { message };

@@ -80,6 +80,12 @@ pub enum RequestError<E> {
     Auth(E),
 }
 
+/// The Orchestrator URL has no path to add endpoints to, e.g. `localhost:8035`, which parses as
+/// the scheme `localhost` rather than a host.
+#[derive(Debug, Error)]
+#[error("invalid Orchestrator URL {0}: expected a URL such as http://localhost:8035")]
+pub struct InvalidBaseUrl(Url);
+
 /// Errors from sending a request to the Orchestrator.
 #[derive(Debug, Error)]
 pub enum SendError {
@@ -103,13 +109,17 @@ pub struct OrchestratorHttp<A> {
 
 impl<A: Auth> OrchestratorHttp<A> {
     /// The `client` is taken ready-built so callers can choose policies such as redirect handling.
-    pub fn new(client: reqwest::Client, base_url: Url, auth: A) -> Self {
-        Self {
+    pub fn new(client: reqwest::Client, base_url: Url, auth: A) -> Result<Self, InvalidBaseUrl> {
+        if base_url.cannot_be_a_base() {
+            return Err(InvalidBaseUrl(base_url));
+        }
+
+        Ok(Self {
             client,
             base_url,
             auth,
             deprecation_warned: Arc::default(),
-        }
+        })
     }
 
     pub fn base_url(&self) -> &Url {
@@ -126,13 +136,47 @@ impl<A: Auth> OrchestratorHttp<A> {
         }
     }
 
-    /// Start an authenticated request to `path`, resolved against the base URL.
+    /// The URL of the endpoint at `segments`, appended to the base URL's path.
+    ///
+    /// Each segment is percent-encoded, so a value containing `/` stays one segment.
+    pub fn url(&self, segments: &[&str]) -> Url {
+        let mut url = self.base_url.clone();
+        url.path_segments_mut()
+            .expect("checked in new")
+            .pop_if_empty()
+            .extend(segments);
+
+        url
+    }
+
+    /// Start an authenticated request to the endpoint at `segments`.
     pub async fn request(
+        &self,
+        method: Method,
+        segments: &[&str],
+    ) -> Result<OrchestratorRequest, RequestError<A::Error>> {
+        self.request_url(method, self.url(segments)).await
+    }
+
+    /// Start an authenticated request to `path`, resolved against the base URL as given.
+    ///
+    /// For paths supplied by a user, which may carry a query string. Code should use
+    /// [OrchestratorHttp::request], which encodes each segment.
+    pub async fn request_raw_path(
         &self,
         method: Method,
         path: &str,
     ) -> Result<OrchestratorRequest, RequestError<A::Error>> {
         let url = self.base_url.join(path)?;
+
+        self.request_url(method, url).await
+    }
+
+    async fn request_url(
+        &self,
+        method: Method,
+        url: Url,
+    ) -> Result<OrchestratorRequest, RequestError<A::Error>> {
         let builder = self
             .client
             .request(method, url)
@@ -218,10 +262,11 @@ mod tests {
             reqwest::Client::new(),
             Url::parse("http://orchestrator.test").unwrap(),
             BearerAuth,
-        );
+        )
+        .unwrap();
 
         let req = http
-            .request(Method::GET, "whoami")
+            .request(Method::GET, &["whoami"])
             .await
             .unwrap()
             .builder
@@ -237,10 +282,11 @@ mod tests {
             reqwest::Client::new(),
             Url::parse("http://orchestrator.test").unwrap(),
             BearerAuth,
-        );
+        )
+        .unwrap();
 
         let req = http
-            .request(Method::GET, "whoami")
+            .request(Method::GET, &["whoami"])
             .await
             .unwrap()
             .builder
@@ -287,5 +333,48 @@ mod tests {
         let message = unsupported_message(b"<html>Upgrade Required</html>");
 
         assert_eq!(message, FALLBACK_UNSUPPORTED_MESSAGE);
+    }
+
+    #[test]
+    fn url_keeps_each_segment_whole() {
+        let http = OrchestratorHttp::new(
+            reqwest::Client::new(),
+            Url::parse("http://orchestrator.test").unwrap(),
+            BearerAuth,
+        )
+        .unwrap();
+
+        let url = http.url(&["variables", r"a/b c\d?e#f%g"]);
+
+        assert_eq!(url.path(), "/variables/a%2Fb%20c%5Cd%3Fe%23f%25g");
+        assert!(url.query().is_none() && url.fragment().is_none());
+    }
+
+    #[test]
+    fn url_keeps_the_base_url_path() {
+        let http = OrchestratorHttp::new(
+            reqwest::Client::new(),
+            Url::parse("http://orchestrator.test/api/").unwrap(),
+            BearerAuth,
+        )
+        .unwrap();
+
+        let url = http.url(&["test-run", "trigger"]);
+
+        assert_eq!(
+            url.as_str(),
+            "http://orchestrator.test/api/test-run/trigger"
+        );
+    }
+
+    #[test]
+    fn new_rejects_a_base_url_that_cannot_have_a_path() {
+        let res = OrchestratorHttp::new(
+            reqwest::Client::new(),
+            Url::parse("localhost:8035").unwrap(),
+            BearerAuth,
+        );
+
+        assert!(res.is_err());
     }
 }
