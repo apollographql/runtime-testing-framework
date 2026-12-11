@@ -6,9 +6,9 @@ publish = false
 
 [dependencies]
 bytes.workspace = true
-humantime.workspace = true
 indoc.workspace = true
 itertools.workspace = true
+jiff.workspace = true
 promql-parser.workspace = true
 regex = "1.13.1"
 reqwest.workspace = true

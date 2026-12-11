@@ -1,16 +1,14 @@
 use crate::{
     links::{LinksConfig, gcp_logs, grafana},
     status,
-    view::{StatusView, exit_code_label, format_initiator, format_rfc3339},
+    view::{StatusView, exit_code_label, format_initiator, format_rfc3339, format_secs},
 };
-use humantime::format_duration;
 use jiff::Timestamp;
 use rtf_orchestrator_shared::{
     status::{Status, StatusUpdate},
     summary::{TestExecutionSummary, TestRunSummary},
 };
 use serde_json::Value;
-use std::time::Duration;
 use url::form_urlencoded;
 use uuid::Uuid;
 
@@ -76,10 +74,7 @@ impl RunView {
             started_at: format_rfc3339(run.started_at),
             updated_at: format_rfc3339(run.updated_at),
             completed_at: completed_at.map(format_rfc3339),
-            elapsed: format_duration(Duration::from_secs(
-                (end.as_second() - run.started_at.as_second()).max(0) as u64,
-            ))
-            .to_string(),
+            elapsed: format_secs((end.as_second() - run.started_at.as_second()).max(0)),
             last_updated: now.strftime("%H:%M:%S UTC").to_string(),
             should_poll: should_poll(run.current_status, run.started_at, now),
             total_executions,

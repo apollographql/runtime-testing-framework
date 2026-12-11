@@ -1,11 +1,7 @@
 use crate::status;
-use humantime::format_rfc3339_seconds;
-use jiff::Timestamp;
+use jiff::{SignedDuration, Timestamp};
 use rtf_orchestrator_shared::status::Status;
-use std::{
-    array,
-    time::{Duration, SystemTime},
-};
+use std::array;
 
 mod dashboard;
 mod execution_detail;
@@ -26,10 +22,12 @@ pub use test_plan_edit::{PoolOptionView, TestPlanEditView};
 pub use viewer_badge::ViewerBadge;
 
 fn format_rfc3339(dt: Timestamp) -> String {
-    let seconds_since_epoch = dt.as_second().max(0) as u64;
-    let system_time = SystemTime::UNIX_EPOCH + Duration::from_secs(seconds_since_epoch);
+    format!("{dt:.0}")
+}
 
-    format_rfc3339_seconds(system_time).to_string()
+/// Formats whole seconds as e.g. `1h 2m 5s`.
+fn format_secs(secs: i64) -> String {
+    format!("{:#}", SignedDuration::from_secs(secs))
 }
 
 fn format_initiator(initiator: String) -> String {
@@ -105,8 +103,24 @@ impl Pagination {
 
 #[cfg(test)]
 mod tests {
-    use super::{Pagination, exit_code_label, format_initiator};
+    use super::{Pagination, exit_code_label, format_initiator, format_rfc3339, format_secs};
     use simple_test_case::test_case;
+
+    #[test_case(0, "0s"; "zero")]
+    #[test_case(65, "1m 5s"; "minutes and seconds")]
+    #[test_case(3725, "1h 2m 5s"; "hours minutes and seconds")]
+    #[test_case(90_000, "25h"; "hours are the largest unit")]
+    #[test]
+    fn format_secs_cases(secs: i64, expected: &str) {
+        assert_eq!(format_secs(secs), expected);
+    }
+
+    #[test]
+    fn format_rfc3339_truncates_to_seconds() {
+        let ts = "2024-03-15T12:30:45.987654Z".parse().unwrap();
+
+        assert_eq!(format_rfc3339(ts), "2024-03-15T12:30:45Z");
+    }
 
     #[test_case(
         "automation:release-tooling-rtf@runtime-testing-framework.iam.gserviceaccount.com:ORG:REPO",

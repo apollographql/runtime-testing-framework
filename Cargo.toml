@@ -23,7 +23,6 @@ google-cloud-gax = "=1.15.0"
 google-cloud-secretmanager-v1 = "=2.0.0"
 google-cloud-storage = "=1.22.0"
 # -------------------------------------------------------------------------------
-humantime = "2"
 indoc = "2.0.8"
 itertools = "0.15.0"
 jiff = { version = "1.1.1", features = ["serde"] }

@@ -1,4 +1,4 @@
-use humantime::format_duration;
+use super::format_secs;
 use jiff::Timestamp;
 use rtf_orchestrator_shared::{
     cluster_summary::{
@@ -6,10 +6,7 @@ use rtf_orchestrator_shared::{
     },
     event_queue::{ClusterClaimSummary, EventQueueSnapshot},
 };
-use std::{
-    collections::{BTreeSet, HashMap, HashSet},
-    time::Duration,
-};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use uuid::Uuid;
 
 const QUEUE_WARN_PERCENT: usize = 75;
@@ -307,7 +304,7 @@ fn percent(n: usize, max: usize) -> usize {
 }
 
 fn config_rows(cfg: &ClusterExecutionSummary) -> Vec<(&'static str, String)> {
-    let secs = |s: u64| format_duration(Duration::from_secs(s)).to_string();
+    let secs = |s: u64| format_secs(s as i64);
     let node_selector = if cfg.scenario_node_selector.is_empty() {
         "None".to_owned()
     } else {

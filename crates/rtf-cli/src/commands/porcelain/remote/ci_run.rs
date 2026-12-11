@@ -1,5 +1,6 @@
 use crate::commands::{get_context, plumbing::prepare_remote_trigger_payload};
 use crate::orchestrator::{self, OrchestratorClient};
+use jiff::SignedDuration;
 use rtf_core::variables::Variables;
 use rtf_orchestrator_shared::{
     payload::{KnownTestPlanUuidPayload, TriggerPayload},
@@ -187,15 +188,14 @@ struct FailedExecution {
 
 impl From<TestExecutionSummary> for FailedExecution {
     fn from(ex: TestExecutionSummary) -> Self {
-        // We drop our time delta to seconds in terms of precision to prevent humantime from going
-        // overboard on reporting things to an unnecessary level of detail.
+        // Truncated to whole seconds so sub-second precision isn't reported.
         let delta = ex.completed_at.unwrap_or(ex.updated_at) - ex.started_at;
-        let seconds = Duration::from_secs(delta.as_secs().unsigned_abs());
+        let seconds = SignedDuration::from_secs(delta.as_secs().abs());
 
         Self {
             id: ex.id,
             name: ex.name,
-            execution_time: humantime::format_duration(seconds).to_string(),
+            execution_time: format!("{seconds:#}"),
             status: ex.current_status,
         }
     }

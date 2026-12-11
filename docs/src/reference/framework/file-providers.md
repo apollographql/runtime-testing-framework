@@ -455,7 +455,8 @@ Defaults to false if unset.
 
 How far back to look for operations.
 
-Accepts duration strings such as `"30d"`, `"7d"` or `"12h"`.
+Accepts duration strings such as `"30d"`, `"12h"` or `"1mo"`. Months and years are measured back
+from the current date, so their length varies.
 
 Defaults to `"30d"` if unset.
 

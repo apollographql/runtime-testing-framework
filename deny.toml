@@ -13,10 +13,7 @@ db-urls = ["https://github.com/rustsec/advisory-db"]
 # output a note when they are encountered.
 
 # rustsec advisory exemptions
-ignore = [
-    # TODO replace `humantime` with a maintained equivalent based on `jiff`
-    "RUSTSEC-2026-0542",
-]
+ignore = []
 
 # This section is considered when running `cargo deny check licenses`
 # More documentation for the licenses section can be found here:
