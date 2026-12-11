@@ -14,8 +14,6 @@ db-urls = ["https://github.com/rustsec/advisory-db"]
 
 # rustsec advisory exemptions
 ignore = [
-    # TODO replace `chrono` with `jiff` if we can use that consistently with other dependencies
-    "RUSTSEC-2026-0543",
     # TODO replace `humantime` with a maintained equivalent based on `jiff`
     "RUSTSEC-2026-0542",
 ]
