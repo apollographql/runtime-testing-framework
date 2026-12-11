@@ -12,8 +12,19 @@ use rtf_orchestrator_shared::http::{API_DEPRECATED_HEADER, API_VERSION, API_VERS
 /// The oldest API version clients may use. Raise it to force clients to upgrade.
 pub const MIN_SUPPORTED_API_VERSION: u32 = 0;
 
+/// The API version of the client that sent a request, available to handlers as an extension.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClientApiVersion(pub u32);
+
+impl ClientApiVersion {
+    /// Still accepted, but older than this Orchestrator's own [API_VERSION].
+    pub fn is_deprecated(self) -> bool {
+        self.0 < API_VERSION
+    }
+}
+
 /// Middleware that checks the client's API version against `min`, the oldest version accepted.
-pub(crate) async fn check(State(min): State<u32>, req: Request, next: Next) -> Response {
+pub(crate) async fn check(State(min): State<u32>, mut req: Request, next: Next) -> Response {
     // Browsers never send custom headers on CORS preflights.
     if req.method() == Method::OPTIONS {
         return next.run(req).await;
@@ -28,8 +39,11 @@ pub(crate) async fn check(State(min): State<u32>, req: Request, next: Next) -> R
         return Error::UnsupportedApiVersion { version, min }.into_response();
     }
 
+    let version = ClientApiVersion(version);
+    req.extensions_mut().insert(version);
+
     let mut resp = next.run(req).await;
-    if version < API_VERSION {
+    if version.is_deprecated() {
         resp.headers_mut()
             .insert(API_DEPRECATED_HEADER, HeaderValue::from_static("true"));
     }
@@ -55,7 +69,7 @@ fn client_version(req: &Request) -> Result<u32, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::{Router, middleware::from_fn_with_state, routing::post};
+    use axum::{Extension, Router, middleware::from_fn_with_state, routing::post};
     use axum_test::TestServer;
     use reqwest::{RequestBuilder, StatusCode};
     use rtf_orchestrator_shared::http::{Auth, OrchestratorHttp, SendError};
@@ -159,6 +173,27 @@ mod tests {
 
         assert_eq!(resp.status_code(), StatusCode::OK);
         assert!(!resp.headers().contains_key(API_DEPRECATED_HEADER));
+    }
+
+    #[tokio::test]
+    async fn check_passes_the_client_version_to_handlers() {
+        let router = Router::new()
+            .route(
+                "/",
+                post(
+                    |Extension(ClientApiVersion(v)): Extension<ClientApiVersion>| async move {
+                        v.to_string()
+                    },
+                ),
+            )
+            .route_layer(from_fn_with_state(0, check));
+
+        let resp = TestServer::new(router)
+            .post("/")
+            .add_header(API_VERSION_HEADER, API_VERSION.to_string())
+            .await;
+
+        assert_eq!(resp.text(), API_VERSION.to_string());
     }
 
     #[tokio::test]

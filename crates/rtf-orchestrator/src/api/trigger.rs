@@ -2,6 +2,7 @@
 //! limits, then initialising the run and submitting it to the event queue.
 use crate::{
     api::test_plan::effective_test_plan_pool,
+    api_version::ClientApiVersion,
     config::{Config, DEFAULT_POOL, DEFAULT_POOL_NAME},
     conn,
     context::OrchestratorContext,
@@ -25,6 +26,7 @@ use tracing::{debug, info};
 pub async fn trigger_test_run(
     user: UserType,
     trigger_payload: TriggerPayload,
+    client_api_version: ClientApiVersion,
     eq_state: &EventQueueState,
 ) -> Result<TestRun> {
     let cfg = Config::get();
@@ -96,7 +98,16 @@ pub async fn trigger_test_run(
     let initiated_by = user.user_identity();
 
     debug!("initialising run");
-    let test_run = match init_run(&meta, variables, initiated_by, &workload_config, conn!()).await {
+    let test_run = match init_run(
+        &meta,
+        client_api_version,
+        variables,
+        initiated_by,
+        &workload_config,
+        conn!(),
+    )
+    .await
+    {
         Ok(tr) => tr,
         Err(e) => {
             eq_state.release_pending_execution_claim(claim).await;
@@ -323,6 +334,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
 
 async fn init_run(
     meta: &PayloadWithMeta<PreparedPayload>,
+    client_api_version: ClientApiVersion,
     variables: Option<Value>,
     initiated_by: Option<String>,
     workload_config: &WorkloadConfig,
@@ -343,7 +355,23 @@ async fn init_run(
             .await;
     }
 
+    if let Some(message) = deprecated_api_version_warning(client_api_version) {
+        conn.record_run_warning(&test_run, Status::Initialising, message)
+            .await;
+    }
+
     Ok(test_run)
+}
+
+/// Recorded on the run as well as returned to the client, because the client's own warning is
+/// easily missed, e.g. in CI logs.
+fn deprecated_api_version_warning(version: ClientApiVersion) -> Option<String> {
+    version.is_deprecated().then(|| {
+        format!(
+            "triggered by a version of RTF using deprecated API version {}: upgrade RTF",
+            version.0
+        )
+    })
 }
 
 fn unknown_keys_warning(location: &str, unknown_keys: &[String]) -> Option<String> {
@@ -361,7 +389,7 @@ fn unknown_keys_warning(location: &str, unknown_keys: &[String]) -> Option<Strin
 mod tests {
     use super::*;
     use crate::test_helpers::stub_payload;
-    use rtf_orchestrator_shared::status::Status;
+    use rtf_orchestrator_shared::{http::API_VERSION, status::Status};
     use simple_test_case::test_case;
 
     #[cfg_attr(not(feature = "db_tests"), ignore)]
@@ -377,6 +405,7 @@ mod tests {
                 unknown_keys_warning: None,
                 payload: stub_payload(),
             },
+            ClientApiVersion(API_VERSION),
             None,
             None,
             &Default::default(),
@@ -413,6 +442,7 @@ mod tests {
                 unknown_keys_warning: unknown_keys_warning.map(String::from),
                 payload: stub_payload(),
             },
+            ClientApiVersion(API_VERSION),
             None,
             None,
             &Default::default(),
@@ -438,6 +468,48 @@ mod tests {
 
         assert_eq!(warnings, expected_warnings);
         assert_eq!(summary.current_status, Status::Initialising);
+
+        Ok(())
+    }
+
+    #[test_case(API_VERSION, &[]; "current version")]
+    #[test_case(
+        0,
+        &["triggered by a version of RTF using deprecated API version 0: upgrade RTF"];
+        "deprecated version"
+    )]
+    #[cfg_attr(not(feature = "db_tests"), ignore)]
+    #[tokio::test]
+    async fn init_run_records_deprecated_api_version_warning(
+        version: u32,
+        expected_warnings: &[&str],
+    ) -> Result<()> {
+        let test_run = init_run(
+            &PayloadWithMeta {
+                pool: DEFAULT_POOL.clone(),
+                pinned_pool: None,
+                workload_config_patch: Default::default(),
+                requires_dedicated_cluster: false,
+                link: None,
+                unknown_keys_warning: None,
+                payload: stub_payload(),
+            },
+            ClientApiVersion(version),
+            None,
+            None,
+            &Default::default(),
+            conn!(),
+        )
+        .await?;
+        let summary = test_run.try_into_summary_with_executions(conn!()).await?;
+
+        let warnings: Vec<&str> = summary
+            .status_history
+            .iter()
+            .filter_map(|u| u.warning())
+            .collect();
+
+        assert_eq!(warnings, expected_warnings);
 
         Ok(())
     }

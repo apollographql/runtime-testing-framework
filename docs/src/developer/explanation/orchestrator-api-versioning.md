@@ -29,6 +29,10 @@ Clients show the message from a `426` response, so the Orchestrator can change i
 without a client release. A client that sees `x-rtf-api-deprecated` logs its own warning once, so
 that commands which poll the Orchestrator don't repeat it on every response.
 
+A client's warning is easy to miss, for example in CI logs, so the Orchestrator also records a
+warning on any Test Run triggered by a deprecated client. It shows wherever the run's status does,
+including the Orchestrator UI.
+
 ## Making a breaking change
 
 Bump `API_VERSION` only for changes that break existing clients. Prefer additive changes, and use
