@@ -26,7 +26,7 @@ ENV KUBECTL_VERSION=v1.35.11
 # renovate: datasource=github-releases depName=kubernetes/kompose
 ENV KOMPOSE_VERSION=v1.39.0
 # renovate: datasource=github-releases depName=helm/helm
-ENV HELM_VERSION=v4.3.2
+ENV HELM_VERSION=v4.3.3
 
 # Install tools available via apt
 RUN apt-get update && apt-get install -y \
