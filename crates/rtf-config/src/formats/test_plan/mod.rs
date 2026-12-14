@@ -2,7 +2,7 @@ use crate::{
     checks::{self, Check},
     context::ResolutionContext,
     formats::{
-        CustomProviderDeclaration, EnvironmentConfig, Generic, Matrix, Prepare, PrepareOnly,
+        CustomProviderDeclaration, EnvironmentConfig, Executions, Generic, Prepare, PrepareOnly,
         Result, Run, ScenarioConfig, unknown_keys::from_str_with_unknown_keys,
     },
     inlining::ProviderCacheKey,
@@ -36,11 +36,8 @@ pub const TEARDOWN_PROVIDER_DIR: &str = "teardown";
 pub struct TestPlan<P: Prepare> {
     pub name: String,
     pub description: String,
-    #[serde(default, alias = "values")]
-    // This alias is for backwards compatibility with the original name
-    pub variables: HashMap<String, Scalar>,
     #[serde(default)]
-    pub matrix: Matrix,
+    pub executions: Executions,
     #[serde(default)]
     pub custom_providers: Vec<CustomProviderDeclaration>,
     pub scenario: ScenarioConfig<P::Scenario>,
@@ -54,50 +51,61 @@ pub type TestPlanConfig = TestPlan<Generic>;
 pub type PrepareOnlyTestPlanConfig = TestPlan<PrepareOnly>;
 
 impl<P: Prepare> TestPlan<P> {
-    /// Iteratate over all variants of this test plan that arise from [expanding](Matrix::try_expand)
-    /// any matrix variables that it contains.
+    /// Iterate over every execution of this test plan, as [expanded](Executions::try_expand)
+    /// from its executions config.
     ///
-    /// This will always return at least the base test plan itself if there are no matrix variables
-    /// defined.
-    pub fn try_iter_matrix_variants(&self) -> Result<impl Iterator<Item = (String, Self)>> {
-        let expanded = self.matrix.try_expand(&self.variables)?;
+    /// Each yielded test plan holds only that execution's variables. There is always at least
+    /// one execution.
+    pub fn try_iter_executions(&self) -> Result<impl Iterator<Item = (String, Self)>> {
+        let expanded = self.executions.try_expand()?;
 
-        Ok(expanded.into_iter().map(|(name, variables)| {
-            let mut new = self.clone();
-            new.variables = variables;
-            new.matrix.clear();
-
-            (name, new)
-        }))
+        Ok(expanded
+            .into_iter()
+            .map(|(name, variables)| (name, self.with_execution_variables(variables))))
     }
 
-    /// Bulk template and check all variants within this test plan, discarding the templated output.
+    fn with_execution_variables(&self, variables: HashMap<String, Scalar>) -> Self {
+        Self {
+            executions: Executions {
+                variables,
+                ..Default::default()
+            },
+            ..self.clone()
+        }
+    }
+
+    /// Bulk template and check all executions within this test plan, discarding the templated
+    /// output.
     ///
-    /// This is intended eagerly running static checks ahead of executing any test plan variants.
-    pub fn try_template_and_check_variants(
+    /// This is intended for eagerly running static checks ahead of running any executions.
+    pub fn try_template_and_check_executions(
         &self,
         variable_sources: &HashMap<String, StableSource>,
         check: bool,
         ctx: &impl ResolutionContext,
     ) -> Result<(templating::Result<()>, checks::Result<()>)> {
-        let has_matrix = !self.matrix.is_empty();
+        let has_dimensions = self.executions.has_dimensions();
         let mut template_errs = templating::ErrorBuilder::new();
         let mut check_errs = checks::ErrorBuilder::new();
 
-        for (name, mut variant) in self.try_iter_matrix_variants()? {
-            let mut path = if has_matrix { vec![name] } else { Vec::new() };
+        for (name, mut execution) in self.try_iter_executions()? {
+            let mut path = if has_dimensions {
+                vec![name]
+            } else {
+                Vec::new()
+            };
 
             let template_ctx = TemplateContext::new(
-                take(&mut variant.variables),
+                take(&mut execution.executions.variables),
                 variable_sources.clone(),
                 ctx.custom_provider_definitions(),
             );
 
             let template_res =
-                variant.try_template(&mut path.clone(), &StableSource::TestPlan, &template_ctx);
+                execution.try_template(&mut path.clone(), &StableSource::TestPlan, &template_ctx);
 
             if check && template_res.is_ok() {
-                check_errs.append(variant.try_check(&mut path, ctx));
+                check_errs.append(execution.try_check(&mut path, ctx));
             }
 
             template_errs.append(template_res);
@@ -106,23 +114,20 @@ impl<P: Prepare> TestPlan<P> {
         Ok((template_errs.into_result(()), check_errs.into_result(())))
     }
 
-    /// Try to expand a single matrix variant by index.
+    /// Try to expand a single execution by index.
     ///
-    /// Returns an error if matrix expansion fails, otherwise `Ok(None)` if the index was out of bounds
-    /// and `Ok(Some((variant_name, test_plan)))` if the index is valid.
-    pub fn try_expand_variant(&self, index: usize) -> Result<Option<(String, Self)>> {
-        // Expand the full matrix in order to ensure that the test plan as a whole is valid.
-        let mut expanded = self.matrix.try_expand(&self.variables)?;
+    /// Returns an error if expansion fails, otherwise `Ok(None)` if the index was out of bounds
+    /// and `Ok(Some((execution_name, test_plan)))` if the index is valid.
+    pub fn try_expand_execution(&self, index: usize) -> Result<Option<(String, Self)>> {
+        // Expand every execution in order to ensure that the test plan as a whole is valid.
+        let mut expanded = self.executions.try_expand()?;
         if index >= expanded.len() {
             return Ok(None);
         }
 
         let (name, variables) = expanded.swap_remove(index);
-        let mut new = self.clone();
-        new.variables = variables;
-        new.matrix.clear();
 
-        Ok(Some((name, new)))
+        Ok(Some((name, self.with_execution_variables(variables))))
     }
 
     pub async fn try_load_and_resolve_from_path(
@@ -178,8 +183,7 @@ impl<P: Prepare> TestPlan<P> {
         TestPlanConfig {
             name: Default::default(),
             description: Default::default(),
-            variables: Default::default(),
-            matrix: Default::default(),
+            executions: Default::default(),
             custom_providers: Default::default(),
             scenario: ScenarioConfig::empty(),
             environment: EnvironmentConfig::empty(),
@@ -1589,11 +1593,11 @@ mod tests {
             .collect();
 
         TestPlanConfig {
-            variables: variables.variables().clone(),
-            matrix: Matrix {
-                variant_names: None,
-                dimensions,
-                compound: HashMap::from([("include".to_string(), include.to_vec())]),
+            executions: Executions {
+                name_template: None,
+                variables: variables.variables().clone(),
+                matrix_dimensions: dimensions,
+                compound_dimensions: HashMap::from([("include".to_string(), include.to_vec())]),
             },
             ..TestPlanConfig::empty()
         }
@@ -1698,62 +1702,64 @@ mod tests {
     ) {
         let test_plan = test_plan_from_matrix_parts(variables, dimensions, include);
 
-        let variants: Vec<_> = test_plan.try_iter_matrix_variants().unwrap().collect();
+        let executions: Vec<_> = test_plan.try_iter_executions().unwrap().collect();
         assert_eq!(
-            variants.len(),
+            executions.len(),
             expected_variables_maps.len(),
-            "test the variants from iter_matrix_variants has the xepcted combination count"
+            "test the executions from try_iter_executions have the expected combination count"
         );
         assert!(
-            variants.iter().all(|(_, v)| v.matrix.is_empty()),
-            "expected all variants to have an empty matrix"
+            executions
+                .iter()
+                .all(|(_, e)| !e.executions.has_dimensions()),
+            "expected all executions to have no dimensions"
         );
 
-        let n_variants = test_plan.matrix.n_variants();
+        let n_executions = test_plan.executions.n_executions();
         assert_eq!(
-            n_variants,
+            n_executions,
             expected_variables_maps.len(),
-            "test that the number of variants generated using iter_matrix_variants matches n_matrix_variants"
+            "test that the number of executions generated using try_iter_executions matches n_executions"
         );
 
-        // Get the expanded matrix variables to make sure this outputs the same variables as iter_matrix_variants
-        let expanded_matrix_variables = test_plan
-            .matrix
-            .try_expand(&test_plan.variables)
+        // Get the expanded variables to make sure this outputs the same variables as try_iter_executions
+        let expanded_variables = test_plan
+            .executions
+            .try_expand()
             .expect("expansion to succeed");
 
-        // Check each variant has the expected combinations in the order expected
-        for (i, (_, variant)) in variants.iter().enumerate() {
+        // Check each execution has the expected combinations in the order expected
+        for (i, (_, execution)) in executions.iter().enumerate() {
             let expected_variables = expected_variables_maps[i].clone();
-            let expanded_variables = expanded_matrix_variables[i].1.clone();
+            let expanded = expanded_variables[i].1.clone();
 
             assert_eq!(
-                variant.variables, expected_variables,
+                execution.executions.variables, expected_variables,
                 "test the combination matches the expected one"
             );
             assert_eq!(
-                variant.variables, expanded_variables,
-                "test the combination from iter_matrix_variants matches the combination in expanded_matrix_variants"
+                execution.executions.variables, expanded,
+                "test the combination from try_iter_executions matches the combination from try_expand"
             );
         }
     }
 
-    #[test_case(0, true; "first variant")]
-    #[test_case(1, true; "second variant")]
-    #[test_case(2, true; "third variant")]
-    #[test_case(3, false; "index is n_variants")]
-    #[test_case(9, false; "index greater than n_variants")]
+    #[test_case(0, true; "first execution")]
+    #[test_case(1, true; "second execution")]
+    #[test_case(2, true; "third execution")]
+    #[test_case(3, false; "index is n_executions")]
+    #[test_case(9, false; "index greater than n_executions")]
     #[test]
-    fn try_expand_variant_returns_expected_output(index: usize, is_some: bool) {
+    fn try_expand_execution_returns_expected_output(index: usize, is_some: bool) {
         let tp = test_plan_from_matrix_parts(
             &["foo"],
             &[("key1", vec!["a", "b", "c"])],
             &[variables_map!("bar" => "bar")],
         );
 
-        assert_eq!(tp.matrix.n_variants(), 3, "num variants");
+        assert_eq!(tp.executions.n_executions(), 3, "num executions");
 
-        let res = tp.try_expand_variant(index);
+        let res = tp.try_expand_execution(index);
         assert!(res.is_ok(), "{res:?}");
 
         assert_eq!(res.unwrap().is_some(), is_some, "is_some");

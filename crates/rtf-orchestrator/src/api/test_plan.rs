@@ -101,7 +101,7 @@ async fn test_plan_details_from_github_at_sha(
             sha,
         },
         variables: TestPlanVariable::from_test_plan(&test_plan),
-        matrix: MatrixSummary::new(&test_plan.matrix),
+        matrix: MatrixSummary::new(&test_plan.executions),
         environment: EnvironmentSummary::try_from_test_plan(&test_plan, &config_file_url, &ctx)
             .await?,
         pool: Default::default(),

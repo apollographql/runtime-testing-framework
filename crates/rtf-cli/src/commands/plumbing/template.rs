@@ -43,13 +43,13 @@ async fn template_test_plan_with_context(
     test_plan.check_templating_will_work(&variable_sources, &ctx)?;
 
     info!("templating all test plan variants");
-    bail_on_template_and_check_errors(test_plan.try_template_and_check_variants(
+    bail_on_template_and_check_errors(test_plan.try_template_and_check_executions(
         &variable_sources,
         check,
         &ctx,
     )?)?;
 
-    let (_, variables) = test_plan.matrix.try_expand(&test_plan.variables)?.remove(0);
+    let (_, variables) = test_plan.executions.try_expand()?.remove(0);
     let template_ctx = TemplateContext::new(
         variables,
         variable_sources,

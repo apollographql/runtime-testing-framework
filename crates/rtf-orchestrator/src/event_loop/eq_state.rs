@@ -189,7 +189,7 @@ impl EventQueueState {
         claim: Claim,
         trp: TestRunWithPayload,
     ) -> Result<(), SubmitError> {
-        let n = trp.payload.test_plan.matrix.n_variants();
+        let n = trp.payload.test_plan.executions.n_executions();
         if claim.0 != n {
             return Err(SubmitError::InvalidClaim);
         }
@@ -211,7 +211,7 @@ impl EventQueueState {
     ///
     /// Returns `true` if the claim was successful, otherwise `false`.
     pub async fn try_reserve_pending_executions(&self, tp: &OrchestratorTestPlan) -> Option<Claim> {
-        let n = tp.matrix.n_variants();
+        let n = tp.executions.n_executions();
         // Lock order: `inner` before `shared`, as `EventQueueInner` locks `shared` itself
         let inner = self.eq_inner.lock().await;
         let mut shared = self.shared.lock().await;
@@ -465,7 +465,8 @@ mod tests {
 
         for (i, &(n, expected)) in claims.iter().enumerate() {
             let mut tp = stub_test_plan();
-            tp.matrix.dimensions = HashMap::from([("a".to_string(), vec![Scalar::Bool(true); n])]);
+            tp.executions.matrix_dimensions =
+                HashMap::from([("a".to_string(), vec![Scalar::Bool(true); n])]);
 
             let successful = state.try_reserve_pending_executions(&tp).await;
             assert_eq!(successful.is_some(), expected, "claim {i}");
@@ -502,7 +503,7 @@ mod tests {
         push_pending_provisions(&state, "default", n_pending).await;
 
         let mut tp = stub_test_plan();
-        tp.matrix.dimensions =
+        tp.executions.matrix_dimensions =
             HashMap::from([("a".to_string(), vec![Scalar::Bool(true); n_claim])]);
 
         assert_eq!(

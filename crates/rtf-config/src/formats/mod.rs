@@ -5,7 +5,7 @@ use std::io;
 
 mod custom_provider;
 mod environment;
-mod matrix;
+mod executions;
 mod mode;
 mod output_collection;
 mod scenario;
@@ -18,7 +18,7 @@ pub use environment::{
     EnvironmentSpec, FileProviderServices, K8sEnvironment, K8sResources, ManifestEnvironment,
     ManifestSummary, NamedManifestFiles, NullEnvironment, PullPolicyServices, ScriptEnvironment,
 };
-pub use matrix::Matrix;
+pub use executions::Executions;
 pub use mode::{Generic, Prepare, PrepareOnly, Run};
 pub use output_collection::{OutputCollection, PrometheusQuery};
 pub use scenario::{DockerCommand, DockerScenario, ScenarioConfig, ScenarioSpec};

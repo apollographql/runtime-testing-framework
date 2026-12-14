@@ -278,8 +278,7 @@ mod test_helpers {
             test_plan: OrchestratorTestPlan {
                 name: String::new(),
                 description: String::new(),
-                variables: Default::default(),
-                matrix: Default::default(),
+                executions: Default::default(),
                 custom_providers: vec![],
                 scenario: ScenarioConfig {
                     name: String::new(),

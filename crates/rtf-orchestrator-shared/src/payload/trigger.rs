@@ -122,13 +122,13 @@ impl PreparedPayload {
         ctx.set_sources(sources.with_variables_file(vars_file_src));
         let variables = (!flat.is_empty()).then_some(flat);
 
-        let n = test_plan.matrix.n_variants();
+        let n = test_plan.executions.n_executions();
         let mut files = HashMap::new();
 
-        for (mut i, (_, mut variant)) in test_plan.try_iter_matrix_variants()?.enumerate() {
+        for (mut i, (_, mut variant)) in test_plan.try_iter_executions()?.enumerate() {
             i += 1;
 
-            let variables = take(&mut variant.variables);
+            let variables = take(&mut variant.executions.variables);
             let template_ctx = TemplateContext::new(
                 variables,
                 variable_sources.clone(),

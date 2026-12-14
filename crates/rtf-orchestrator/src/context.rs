@@ -101,7 +101,7 @@ impl OrchestratorContext {
         let mut invalid = HashSet::new();
 
         let variants = test_plan
-            .try_iter_matrix_variants()
+            .try_iter_executions()
             .map_err(resolver::ResolverError::MatrixExpansion)?;
 
         for (_, variant) in variants {
@@ -129,7 +129,7 @@ impl OrchestratorContext {
         mut variant: OrchestratorTestPlan,
         inline_cache: &mut HashMap<ProviderCacheKey, InlinedProvider>,
     ) -> resolver::Result<FileProviderServices> {
-        let variables = take(&mut variant.variables);
+        let variables = take(&mut variant.executions.variables);
         let template_ctx = self.new_template_context(variables);
 
         variant

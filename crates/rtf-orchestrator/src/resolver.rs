@@ -206,7 +206,7 @@ where
         .await;
 
     let (ctx, test_plan, cache_keys_by_name) = prepare_resolution(cfg, payload.clone()).await?;
-    let expanded_matrix = test_plan.matrix.try_expand(&test_plan.variables)?;
+    let expanded_matrix = test_plan.executions.try_expand()?;
 
     let pool = test_run.workload_pool();
     if !cfg.workload_clusters.available_pools().contains(&pool) {
@@ -292,8 +292,8 @@ async fn prepare_resolution(
     let mut cache_keys_by_name = HashMap::new();
 
     // Run full static checks up front before creating executions and pushing to the queue
-    for (name, mut variant) in test_plan.try_iter_matrix_variants()? {
-        let variables = take(&mut variant.variables);
+    for (name, mut variant) in test_plan.try_iter_executions()? {
+        let variables = take(&mut variant.executions.variables);
         let template_ctx = ctx.new_template_context(variables);
 
         variant
@@ -387,7 +387,7 @@ mod tests {
         VariableDefinition,
         formats::{
             ComposeResources, DockerCommand, DockerComposeEnvironment, DockerScenario,
-            EnvironmentConfig, Matrix, OutputCollection, ScenarioConfig,
+            EnvironmentConfig, Executions, OutputCollection, ScenarioConfig,
         },
         providers::file::{
             FileProvider, NamedFileProvider, RequiredFile,
@@ -414,8 +414,7 @@ mod tests {
         OrchestratorTestPlan {
             name: "test".to_string(),
             description: "test".to_string(),
-            variables: HashMap::new(),
-            matrix: Matrix::default(),
+            executions: Executions::default(),
             custom_providers: vec![],
             scenario: ScenarioConfig {
                 name: "test scenario".to_string(),
@@ -495,7 +494,7 @@ mod tests {
 
     fn payload_with_shared_and_unique_file_providers() -> PreparedPayload {
         let mut test_plan = stub_test_plan();
-        test_plan.matrix.dimensions = HashMap::from([(
+        test_plan.executions.matrix_dimensions = HashMap::from([(
             "graph_ref".to_string(),
             vec![Scalar::from("a@current"), Scalar::from("b@current")],
         )]);
@@ -556,7 +555,7 @@ mod tests {
         let mut handle = mock_handle_with_run(&tr);
 
         let tp = payload_with_shared_and_unique_file_providers().test_plan;
-        let expanded_matrix = tp.matrix.try_expand(&tp.variables).unwrap();
+        let expanded_matrix = tp.executions.try_expand().unwrap();
         let ctx = OrchestratorContext::new(&cfg);
         let executions_per_file_provider = ctx.executions_per_file_provider();
 
@@ -615,17 +614,14 @@ mod tests {
     fn payload_with_conflicting_var() -> PreparedPayload {
         // Conflicting key in both variables and matrix dimensions triggers TemplatingCheck
         let mut test_plan = minimal_orchestrator_test_plan(vec![]);
-        test_plan
-            .variables
-            .insert("my_var".to_string(), Scalar::String("default".to_string()));
-        test_plan.matrix = Matrix {
-            variant_names: None,
-            dimensions: [(
+        test_plan.executions = Executions {
+            variables: [("my_var".to_string(), Scalar::String("default".to_string()))].into(),
+            matrix_dimensions: [(
                 "my_var".to_string(),
                 vec![Scalar::String("val1".to_string())],
             )]
             .into(),
-            compound: Default::default(),
+            ..Default::default()
         };
 
         PreparedPayload {
@@ -644,12 +640,12 @@ mod tests {
     }
 
     fn payload_with_bad_variant_names() -> PreparedPayload {
-        // variant_names references a variable not in dimensions → MatrixExpansion fails
+        // name_template references a variable not in dimensions → MatrixExpansion fails
         let mut test_plan = minimal_orchestrator_test_plan(vec![]);
-        test_plan.matrix = Matrix {
-            variant_names: Some("${nonexistent}".to_string()),
-            dimensions: [("a".to_string(), vec![Scalar::String("val1".to_string())])].into(),
-            compound: Default::default(),
+        test_plan.executions = Executions {
+            name_template: Some("${nonexistent}".to_string()),
+            matrix_dimensions: [("a".to_string(), vec![Scalar::String("val1".to_string())])].into(),
+            ..Default::default()
         };
 
         PreparedPayload {

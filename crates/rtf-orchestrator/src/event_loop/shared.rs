@@ -99,7 +99,7 @@ impl Shared {
         let index = ex.test_plan_index();
 
         match self.runs.get(&run_uuid) {
-            Some(run) => match run.test_plan.try_expand_variant(index)? {
+            Some(run) => match run.test_plan.try_expand_execution(index)? {
                 Some((_, variant)) => Ok((variant, Arc::clone(&run.ctx))),
                 None => Err(ResolverError::UnknownExecution(ex.uuid())),
             },

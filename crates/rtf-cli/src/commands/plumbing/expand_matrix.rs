@@ -28,8 +28,8 @@ async fn expand_test_plan_matrix_with_context(
 
     info!("expanding test plan matrix");
     let expanded: Vec<_> = test_plan
-        .matrix
-        .try_expand(&test_plan.variables)?
+        .executions
+        .try_expand()?
         .iter()
         .map(|(name, variables)| json!({"name": name, "variables": variables}))
         .collect();

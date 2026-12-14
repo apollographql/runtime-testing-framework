@@ -67,7 +67,7 @@ pub async fn trigger_test_run(
         &meta.pool,
         &user,
         queued_executions,
-        meta.payload.test_plan.matrix.n_variants(),
+        meta.payload.test_plan.executions.n_executions(),
     )?;
 
     let ctx = OrchestratorContext::new_from_inlined_files(

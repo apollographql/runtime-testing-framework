@@ -158,7 +158,7 @@ impl ProvisioningHandle {
             .with_shared(|shared| shared.variant_with_context(ex))
             .await?;
 
-        let template_ctx = ctx.new_template_context(test_plan.variables.clone());
+        let template_ctx = ctx.new_template_context(test_plan.executions.variables.clone());
 
         test_plan
             .try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)
@@ -206,7 +206,7 @@ impl ProvisioningHandle {
         let image = test_plan.scenario.spec.docker_image();
         let command = test_plan.scenario.spec.command();
 
-        let execution_variables = serde_json::to_string_pretty(&test_plan.variables)
+        let execution_variables = serde_json::to_string_pretty(&test_plan.executions.variables)
             .map_err(|e| ResolverError::Serialisation(e.to_string()))?;
 
         let env_prom_queries = test_plan
