@@ -73,6 +73,7 @@ async fn test_plan_details_from_github_at_sha(
         test_plan,
         sources,
         unknown_keys,
+        warnings: _,
     } = OrchestratorTestPlan::try_load_and_resolve_from_github(
         org,
         repo,

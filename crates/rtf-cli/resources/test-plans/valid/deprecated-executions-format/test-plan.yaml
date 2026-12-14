@@ -1,0 +1,37 @@
+# Kept in the existing `variables` and `matrix` format until support for it is removed, to check
+# that it is still accepted with a deprecation warning.
+name: deprecated-executions-format
+description: |
+  Check that the existing variables and matrix keys parse and warn that they are deprecated
+
+variables:
+  foo: "foo"
+
+matrix:
+  dimensions:
+    bar: ["a", "b"]
+
+scenario:
+  inline:
+    name: inline-scenario
+    description: an inline scenario
+    variable_definitions:
+      - name: foo
+        description: A value foo
+      - name: bar
+        description: A value bar
+    command:
+      name: scenario.sh
+      kind: inline
+      content: |
+        #!/usr/bin/env sh
+        echo "Hello, World!"
+    env_vars:
+      FOO: "{{ foo }}"
+      BAR: "{{ bar }}"
+
+environment:
+  inline:
+    name: inline-environment
+    description: an inline environment
+    skip: true

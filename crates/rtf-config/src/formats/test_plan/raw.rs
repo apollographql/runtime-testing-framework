@@ -4,7 +4,7 @@ use crate::{
     context::ResolutionContext,
     formats::{
         CustomProviderDeclaration, EnvironmentConfig, Error, Executions, Result, ScenarioConfig,
-        TestPlan,
+        TestPlan, backticked_list,
         test_plan::{LoadedTestPlan, Sources},
         unknown_keys::{
             from_str_with_unknown_keys, from_value_with_unknown_keys, unknown_override_keys,
@@ -83,6 +83,9 @@ impl RawTestPlanConfig {
                 .unwrap_or_default()
                 .into_executions(self.variables.unwrap_or_default()),
         };
+        let warnings: Vec<String> = deprecated_format_warning(&deprecated_keys)
+            .into_iter()
+            .collect();
 
         let res = self
             .environment
@@ -133,8 +136,28 @@ impl RawTestPlanConfig {
             },
             sources,
             unknown_keys: [environment.unknown_keys, scenario.unknown_keys].concat(),
+            warnings,
         })
     }
+}
+
+fn deprecated_format_warning(deprecated_keys: &[String]) -> Option<String> {
+    (!deprecated_keys.is_empty()).then(|| {
+        format!(
+            "{} {} deprecated: move {} under `executions` before support is removed",
+            backticked_list(deprecated_keys),
+            if deprecated_keys.len() == 1 {
+                "is"
+            } else {
+                "are"
+            },
+            if deprecated_keys.len() == 1 {
+                "it"
+            } else {
+                "them"
+            },
+        )
+    })
 }
 
 /// A scenario or environment config resolved from a [ConfigSpec].
@@ -520,6 +543,32 @@ mod tests {
         let loaded = load(yaml).await.expect("test plan to load");
 
         assert_eq!(loaded.test_plan.executions, expected);
+    }
+
+    #[test_case("", &[]; "no executions config")]
+    #[test_case("executions:\n  variables:\n    a: x\n", &[]; "executions")]
+    #[test_case("variables:\n  a: x\n", &["variables"]; "existing variables")]
+    #[test_case("matrix:\n  b: [y]\n", &["matrix"]; "existing matrix")]
+    #[test_case("variables:\n  a: x\nmatrix:\n  b: [y]\n", &["variables", "matrix"]; "existing variables and matrix")]
+    #[tokio::test]
+    async fn try_into_test_plan_warns_on_existing_format(yaml: &str, deprecated_keys: &[&str]) {
+        let loaded = load(yaml).await.expect("test plan to load");
+        let deprecated_keys: Vec<String> = deprecated_keys.iter().map(|k| k.to_string()).collect();
+
+        assert_eq!(
+            loaded.warnings,
+            Vec::from_iter(deprecated_format_warning(&deprecated_keys))
+        );
+    }
+
+    #[test_case(&[], None; "no keys")]
+    #[test_case(&["variables"], Some("`variables` is deprecated: move it under `executions` before support is removed"); "one key")]
+    #[test_case(&["variables", "matrix"], Some("`variables` and `matrix` are deprecated: move them under `executions` before support is removed"); "two keys")]
+    #[test]
+    fn deprecated_format_warning_names_the_deprecated_keys(keys: &[&str], expected: Option<&str>) {
+        let keys: Vec<String> = keys.iter().map(|k| k.to_string()).collect();
+
+        assert_eq!(deprecated_format_warning(&keys).as_deref(), expected);
     }
 
     #[test_case("variables:\n  a: x\n", &["variables"]; "variables")]

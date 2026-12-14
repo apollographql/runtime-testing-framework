@@ -71,6 +71,7 @@ impl GitHubPayload {
             test_plan,
             sources,
             unknown_keys,
+            warnings: _,
         } = OrchestratorTestPlan::try_load_and_resolve_from_github(
             &self.org,
             &self.repo,
