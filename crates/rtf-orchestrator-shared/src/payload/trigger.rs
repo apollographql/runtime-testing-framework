@@ -177,12 +177,12 @@ async fn try_extract_relative_files(
 ) -> providers::Result<()> {
     test_plan
         .environment
-        .execution
+        .spec
         .try_extract_relative_files(files, ctx)
         .await?;
     test_plan
         .scenario
-        .execution
+        .spec
         .try_extract_relative_files(files, ctx)
         .await?;
 

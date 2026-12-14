@@ -109,7 +109,7 @@ mod tests {
             description: String::new(),
             variable_definitions: Vec::new(),
             custom_providers: Vec::new(),
-            execution: K8sEnvironment {
+            spec: K8sEnvironment {
                 resources: K8sResources { resources },
                 file_providers: Vec::new(),
                 env_vars: HashMap::new(),
@@ -142,7 +142,7 @@ mod tests {
             }),
         }]);
         environment.variable_definitions = variable_definitions(field_names);
-        environment.execution.file_providers = templatable_file_providers(&["file"]);
+        environment.spec.file_providers = templatable_file_providers(&["file"]);
 
         let res = environment.try_template(&mut Vec::new(), &StableSource::Environment, &ctx);
         assert!(
@@ -175,7 +175,7 @@ mod tests {
             name: "resource.yaml".to_string(),
             provider: relative_resource,
         }]);
-        environment.execution.file_providers = vec![NamedFileProvider {
+        environment.spec.file_providers = vec![NamedFileProvider {
             name: "file.txt".to_string(),
             env_var: "FILE".to_string(),
             provider: FileProvider::RelativePath(RelativeFile {
@@ -196,7 +196,7 @@ mod tests {
         };
 
         assert_eq!(
-            environment.execution.resources.resources[0], expected_inline_resource,
+            environment.spec.resources.resources[0], expected_inline_resource,
             "Expected resource to be inlined"
         );
     }
@@ -234,7 +234,7 @@ mod tests {
             named_k8s_resource("one.yaml"),
             named_k8s_resource("two.yaml"),
         ])
-        .execution;
+        .spec;
         let mut ctx = Context::new();
 
         let temp_dir = assert_fs::TempDir::new().unwrap();

@@ -422,7 +422,7 @@ mod tests {
                 description: "test".to_string(),
                 variable_definitions: vec![],
                 custom_providers: vec![],
-                execution: DockerScenario {
+                spec: DockerScenario {
                     docker: DockerCommand {
                         image: Field::Resolved("test-image".to_string()),
                         tag: None,
@@ -438,7 +438,7 @@ mod tests {
                 description: "test".to_string(),
                 variable_definitions: vec![],
                 custom_providers: vec![],
-                execution: OrchestratorEnvironment::DockerCompose(DockerComposeEnvironment {
+                spec: OrchestratorEnvironment::DockerCompose(DockerComposeEnvironment {
                     resources: ComposeResources {
                         project_name: None,
                         compose_files,
@@ -505,7 +505,7 @@ mod tests {
             default: None,
             allowed_values: None,
         }];
-        test_plan.scenario.execution.file_providers = vec![
+        test_plan.scenario.spec.file_providers = vec![
             NamedFileProvider {
                 name: "shared".to_string(),
                 env_var: "SHARED".to_string(),

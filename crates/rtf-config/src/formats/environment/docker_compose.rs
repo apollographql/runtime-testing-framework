@@ -542,7 +542,7 @@ pub(crate) mod tests {
         formats::{
             OutputCollection, Sources,
             environment::{
-                EnvironmentConfig, EnvironmentExecution,
+                EnvironmentConfig, EnvironmentSpec,
                 test_helpers::{docker_compose_env, register_compose_paths},
             },
             tests::{
@@ -594,7 +594,7 @@ pub(crate) mod tests {
 
     #[test]
     fn parse_compose_environment_success() {
-        let config: EnvironmentConfig<EnvironmentExecution> =
+        let config: EnvironmentConfig<EnvironmentSpec> =
             yaml_serde::from_str(TEMPLATED_COMPOSE_ENVIRONMENT)
                 .expect("environment config to parse");
 
@@ -615,7 +615,7 @@ pub(crate) mod tests {
 
         let mut environment = EnvironmentConfig {
             variable_definitions: variable_definitions(field_names),
-            execution: EnvironmentExecution::DockerCompose(DockerComposeEnvironment {
+            spec: EnvironmentSpec::DockerCompose(DockerComposeEnvironment {
                 resources: ComposeResources {
                     project_name: None,
                     compose_files: vec![NamedManifestFileProvider {
@@ -668,7 +668,7 @@ pub(crate) mod tests {
         });
 
         let mut environment = EnvironmentConfig {
-            execution: EnvironmentExecution::DockerCompose(DockerComposeEnvironment {
+            spec: EnvironmentSpec::DockerCompose(DockerComposeEnvironment {
                 resources: ComposeResources {
                     project_name: None,
                     compose_files: vec![NamedManifestFileProvider {
@@ -705,9 +705,9 @@ pub(crate) mod tests {
             provider: FileProvider::Inline(InlineFile::new("example file content")),
         };
 
-        let compose = match &environment.execution {
-            EnvironmentExecution::DockerCompose(compose) => compose,
-            _ => panic!("Expected EnvironmentExecution::DockerCompose variant"),
+        let compose = match &environment.spec {
+            EnvironmentSpec::DockerCompose(compose) => compose,
+            _ => panic!("Expected EnvironmentSpec::DockerCompose variant"),
         };
 
         assert_eq!(
@@ -723,7 +723,7 @@ pub(crate) mod tests {
     #[test]
     fn check_docker_compose_success() {
         let environment = EnvironmentConfig {
-            execution: EnvironmentExecution::DockerCompose(DockerComposeEnvironment {
+            spec: EnvironmentSpec::DockerCompose(DockerComposeEnvironment {
                 resources: ComposeResources {
                     project_name: None,
                     compose_files: vec![NamedManifestFileProvider {
@@ -755,7 +755,7 @@ pub(crate) mod tests {
         let variables = &["foo"];
         let environment = EnvironmentConfig {
             variable_definitions: variable_definitions(variables),
-            execution: EnvironmentExecution::DockerCompose(DockerComposeEnvironment {
+            spec: EnvironmentSpec::DockerCompose(DockerComposeEnvironment {
                 resources: ComposeResources {
                     project_name: None,
                     compose_files: vec![NamedManifestFileProvider {
@@ -786,7 +786,7 @@ pub(crate) mod tests {
         let variables = &["foo"];
         let environment = EnvironmentConfig {
             variable_definitions: variable_definitions(variables),
-            execution: EnvironmentExecution::DockerCompose(DockerComposeEnvironment {
+            spec: EnvironmentSpec::DockerCompose(DockerComposeEnvironment {
                 resources: ComposeResources {
                     project_name: None,
                     compose_files: Vec::new(),

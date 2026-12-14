@@ -181,7 +181,7 @@ impl ProvisioningHandle {
         let inline_cache = ctx.inline_cache();
         test_plan
             .environment
-            .execution
+            .spec
             .try_inline(
                 InlineMode::All,
                 ctx.as_ref(),
@@ -191,7 +191,7 @@ impl ProvisioningHandle {
 
         test_plan
             .scenario
-            .execution
+            .spec
             .try_inline(
                 InlineMode::All,
                 ctx.as_ref(),
@@ -203,15 +203,15 @@ impl ProvisioningHandle {
         test_plan.environment.custom_providers = Vec::new();
         test_plan.scenario.custom_providers = Vec::new();
 
-        let image = test_plan.scenario.execution.docker_image();
-        let command = test_plan.scenario.execution.command();
+        let image = test_plan.scenario.spec.docker_image();
+        let command = test_plan.scenario.spec.command();
 
         let execution_variables = serde_json::to_string_pretty(&test_plan.variables)
             .map_err(|e| ResolverError::Serialisation(e.to_string()))?;
 
         let env_prom_queries = test_plan
             .environment
-            .execution
+            .spec
             .prometheus_queries()
             .iter()
             .map(|q| {
@@ -221,7 +221,7 @@ impl ProvisioningHandle {
             .collect();
         let scenario_prom_queries = test_plan
             .scenario
-            .execution
+            .spec
             .output_collection
             .prometheus
             .iter()

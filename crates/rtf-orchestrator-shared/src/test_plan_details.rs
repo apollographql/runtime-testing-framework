@@ -439,7 +439,7 @@ impl EnvironmentSummary {
             )
         };
 
-        match variant.environment.execution {
+        match variant.environment.spec {
             OrchestratorEnvironment::K8s(env) => {
                 Ok(Some(Self::K8s(summary(env.manifest_summaries(ctx)))))
             }
@@ -458,7 +458,7 @@ fn manifests_vary_by_matrix(test_plan: &OrchestratorTestPlan) -> bool {
 
     test_plan
         .environment
-        .execution
+        .spec
         .manifest_template_variables()
         .iter()
         .any(|name| matrix_keys.contains(name))

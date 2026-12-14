@@ -43,10 +43,10 @@ pub struct ScenarioConfig<T: ValidateScenario> {
     pub custom_providers: Vec<CustomProviderDeclaration>,
     /// The command to execute as this scenario
     #[serde(flatten)]
-    pub execution: T,
+    pub spec: T,
 }
 
-impl ScenarioConfig<ScenarioExecution> {
+impl ScenarioConfig<ScenarioSpec> {
     pub fn try_load_from_path(p: impl AsRef<Path>) -> Result<Self> {
         let content = fs::read_to_string(p)?;
 
@@ -54,9 +54,9 @@ impl ScenarioConfig<ScenarioExecution> {
     }
 
     pub fn output_collection(&self) -> Option<&OutputCollection> {
-        match &self.execution {
-            ScenarioExecution::Docker(ex) => Some(&ex.output_collection),
-            ScenarioExecution::Script(_) => None,
+        match &self.spec {
+            ScenarioSpec::Docker(ex) => Some(&ex.output_collection),
+            ScenarioSpec::Script(_) => None,
         }
     }
 
@@ -68,13 +68,13 @@ impl ScenarioConfig<ScenarioExecution> {
 
     /// Create an empty [ScenarioConfig] for tests
     #[cfg(test)]
-    pub(crate) fn empty() -> ScenarioConfig<ScenarioExecution> {
+    pub(crate) fn empty() -> ScenarioConfig<ScenarioSpec> {
         ScenarioConfig {
             name: Default::default(),
             description: Default::default(),
             variable_definitions: Default::default(),
             custom_providers: Default::default(),
-            execution: ScenarioExecution::Script(CommandSection::empty()),
+            spec: ScenarioSpec::Script(CommandSection::empty()),
         }
     }
 }
@@ -86,13 +86,13 @@ impl<T: ValidateScenario> Inline for ScenarioConfig<T> {
         ctx: &'a impl ResolutionContext,
         cache: &'a mut HashMap<ProviderCacheKey, InlinedProvider>,
     ) -> Pin<Box<dyn Future<Output = inlining::Result<()>> + Send + 'a>> {
-        self.execution.try_inline(mode, ctx, cache)
+        self.spec.try_inline(mode, ctx, cache)
     }
 }
 
 impl<T: ValidateScenario> Template for ScenarioConfig<T> {
     fn required_variables(&self) -> Vec<String> {
-        self.execution.required_variables()
+        self.spec.required_variables()
     }
 
     fn validate_context(
@@ -111,7 +111,7 @@ impl<T: ValidateScenario> Template for ScenarioConfig<T> {
             self.variable_definitions.iter(),
         );
 
-        self.execution
+        self.spec
             .validate_context(path, &allowed_variables, file_source, &ctx)
     }
 
@@ -131,7 +131,7 @@ impl<T: ValidateScenario> Template for ScenarioConfig<T> {
         if path.last().map(String::as_str) != Some("scenario") {
             path.push("scenario".to_string());
         }
-        self.execution.try_template(&mut path, source, &ctx)
+        self.spec.try_template(&mut path, source, &ctx)
     }
 }
 
@@ -147,7 +147,7 @@ impl<T: ValidateScenario> Check for ScenarioConfig<T> {
 
         let mut errs = checks::ErrorBuilder::new();
 
-        errs.append(self.execution.try_check(path, ctx));
+        errs.append(self.spec.try_check(path, ctx));
 
         errs.into_result(())
     }
@@ -161,7 +161,7 @@ impl<T: ValidateScenario> CheckArrayDuplicates for ScenarioConfig<T> {
             "variables",
             DedupArray::VariableDef(&mut self.variable_definitions),
         )];
-        arrays.extend(self.execution.deduplicated_arrays());
+        arrays.extend(self.spec.deduplicated_arrays());
 
         arrays
     }
@@ -169,12 +169,12 @@ impl<T: ValidateScenario> CheckArrayDuplicates for ScenarioConfig<T> {
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema, Template)]
 #[serde(untagged)]
-pub enum ScenarioExecution {
+pub enum ScenarioSpec {
     Docker(DockerScenario),
     Script(CommandSection),
 }
 
-impl ScenarioExecution {
+impl ScenarioSpec {
     /// Return all environment variables for this scenario command with absolute host paths.
     ///
     /// This includes explicit env_vars, file provider paths, OUTDIR, and OUTPUT_PATH.
@@ -197,10 +197,10 @@ impl ScenarioExecution {
     }
 }
 
-impl ValidateScenario for ScenarioExecution {}
-impl RunScenario for ScenarioExecution {}
+impl ValidateScenario for ScenarioSpec {}
+impl RunScenario for ScenarioSpec {}
 
-impl RunProviders for ScenarioExecution {
+impl RunProviders for ScenarioSpec {
     fn named_providers<'a>(&'a self) -> Vec<(&'a str, Provider<'a>)> {
         match self {
             Self::Docker(inner) => inner.named_providers(),
@@ -209,7 +209,7 @@ impl RunProviders for ScenarioExecution {
     }
 }
 
-impl Inline for ScenarioExecution {
+impl Inline for ScenarioSpec {
     fn try_inline<'a>(
         &'a mut self,
         mode: InlineMode,
@@ -223,7 +223,7 @@ impl Inline for ScenarioExecution {
     }
 }
 
-impl Execute for ScenarioExecution {
+impl Execute for ScenarioSpec {
     fn command_name(&self) -> &str {
         match self {
             Self::Docker(inner) => inner.command_name(),
@@ -244,7 +244,7 @@ impl Execute for ScenarioExecution {
     }
 }
 
-impl Check for ScenarioExecution {
+impl Check for ScenarioSpec {
     fn try_check(
         &self,
         path: &mut Vec<String>,
@@ -257,8 +257,8 @@ impl Check for ScenarioExecution {
     }
 }
 
-impl CheckArrayDuplicates for ScenarioExecution {
-    const BASE_PATH: &str = "scenario_execution";
+impl CheckArrayDuplicates for ScenarioSpec {
+    const BASE_PATH: &str = "scenario_spec";
 
     fn deduplicated_arrays<'a>(&'a mut self) -> Vec<(&'static str, DedupArray<'a>)> {
         match self {
@@ -537,10 +537,10 @@ pub(crate) mod test_helpers {
     pub(crate) fn scenario_with_fields(
         fields: &[Field<String>],
         custom_providers: &[CustomProviderDeclaration],
-    ) -> ScenarioConfig<ScenarioExecution> {
+    ) -> ScenarioConfig<ScenarioSpec> {
         ScenarioConfig {
             custom_providers: custom_providers.to_vec(),
-            execution: ScenarioExecution::Script(CommandSection {
+            spec: ScenarioSpec::Script(CommandSection {
                 file_providers: named_file_providers_with_fields(fields),
                 ..CommandSection::empty()
             }),
@@ -553,11 +553,11 @@ pub(crate) mod test_helpers {
         variable_names: &[&str],
         scenario_fields: &[&str],
         custom_providers: &[CustomProviderDeclaration],
-    ) -> ScenarioConfig<ScenarioExecution> {
+    ) -> ScenarioConfig<ScenarioSpec> {
         ScenarioConfig {
             custom_providers: custom_providers.to_vec(),
             variable_definitions: variable_definitions(variable_names),
-            execution: ScenarioExecution::Script(CommandSection {
+            spec: ScenarioSpec::Script(CommandSection {
                 file_providers: templatable_file_providers(scenario_fields),
                 ..CommandSection::empty()
             }),
@@ -699,7 +699,7 @@ mod tests {
     #[test_case(TEMPLATED_DOCKER_SCENARIO; "docker based")]
     #[test]
     fn parse_and_template(raw: &str) {
-        let config: ScenarioConfig<ScenarioExecution> =
+        let config: ScenarioConfig<ScenarioSpec> =
             yaml_serde::from_str(raw).expect("scenario config to parse");
 
         let mut res = config.required_variables();
@@ -800,7 +800,7 @@ mod tests {
     #[test]
     fn check_success() {
         let scenario = ScenarioConfig {
-            execution: ScenarioExecution::Docker(DockerScenario {
+            spec: ScenarioSpec::Docker(DockerScenario {
                 docker: DockerCommand {
                     image: Field::Resolved("alpine".to_string()),
                     tag: Some(Field::Resolved("latest".to_string())),
@@ -828,7 +828,7 @@ mod tests {
     #[test]
     fn check_command_errors() {
         let scenario = ScenarioConfig {
-            execution: ScenarioExecution::Script(cmd_with_required_file()),
+            spec: ScenarioSpec::Script(cmd_with_required_file()),
             ..ScenarioConfig::empty()
         };
 
@@ -840,7 +840,7 @@ mod tests {
     #[test]
     fn check_output_errors() {
         let scenario = ScenarioConfig {
-            execution: ScenarioExecution::Docker(DockerScenario {
+            spec: ScenarioSpec::Docker(DockerScenario {
                 docker: DockerCommand {
                     image: Field::Resolved("alpine".to_string()),
                     tag: Some(Field::Resolved("latest".to_string())),
@@ -867,7 +867,7 @@ mod tests {
     #[test]
     fn output_collection_defined_false_for_docker_scenario_without_prometheus_queries() {
         let scenario = ScenarioConfig {
-            execution: ScenarioExecution::Docker(DockerScenario {
+            spec: ScenarioSpec::Docker(DockerScenario {
                 docker: DockerCommand {
                     image: Field::Resolved("alpine".to_string()),
                     tag: Some(Field::Resolved("latest".to_string())),
@@ -886,7 +886,7 @@ mod tests {
     #[test]
     fn output_collection_defined_true_for_docker_scenario_with_prometheus_queries() {
         let scenario = ScenarioConfig {
-            execution: ScenarioExecution::Docker(DockerScenario {
+            spec: ScenarioSpec::Docker(DockerScenario {
                 docker: DockerCommand {
                     image: Field::Resolved("alpine".to_string()),
                     tag: Some(Field::Resolved("latest".to_string())),
@@ -963,7 +963,7 @@ mod tests {
             "#
         );
 
-        let scenario_config: ScenarioConfig<ScenarioExecution> =
+        let scenario_config: ScenarioConfig<ScenarioSpec> =
             yaml_serde::from_str(scenario_config_yaml).expect("scenario config to parse");
 
         assert_eq!(scenario_config.custom_providers.len(), 1);
@@ -1175,7 +1175,7 @@ mod tests {
         ));
 
         let mut scenario = ScenarioConfig {
-            execution: ScenarioExecution::Script(CommandSection {
+            spec: ScenarioSpec::Script(CommandSection {
                 command: CommandSpec {
                     name: "example.sh".to_string(),
                     command_provider: CommandProvider::RelativePath(RelativeFile {
@@ -1194,9 +1194,9 @@ mod tests {
             .await;
 
         assert!(result.is_ok(), "Expected inline to succeed, got {result:?}");
-        let command_provider = match scenario.execution {
-            ScenarioExecution::Script(inner) => inner.command.command_provider,
-            ScenarioExecution::Docker(_) => panic!("scenario command should be a script"),
+        let command_provider = match scenario.spec {
+            ScenarioSpec::Script(inner) => inner.command.command_provider,
+            ScenarioSpec::Docker(_) => panic!("scenario command should be a script"),
         };
 
         assert_eq!(
@@ -1269,7 +1269,7 @@ mod tests {
 
     #[test]
     fn docker_scenario_check_passes_with_valid_config() {
-        let scenario = ScenarioExecution::Docker(DockerScenario {
+        let scenario = ScenarioSpec::Docker(DockerScenario {
             docker: DockerCommand {
                 image: Field::Resolved("alpine".to_string()),
                 tag: None,
@@ -1296,7 +1296,7 @@ mod tests {
 
     #[test]
     fn docker_scenario_check_duplicate_env_var_between_env_vars_and_file_provider() {
-        let scenario = ScenarioExecution::Docker(DockerScenario {
+        let scenario = ScenarioSpec::Docker(DockerScenario {
             docker: DockerCommand {
                 image: Field::Resolved("alpine".to_string()),
                 tag: None,
@@ -1326,7 +1326,7 @@ mod tests {
 
     #[test]
     fn docker_scenario_check_duplicate_file_provider_names() {
-        let scenario = ScenarioExecution::Docker(DockerScenario {
+        let scenario = ScenarioSpec::Docker(DockerScenario {
             docker: DockerCommand {
                 image: Field::Resolved("alpine".to_string()),
                 tag: None,

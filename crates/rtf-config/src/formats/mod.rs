@@ -5,8 +5,8 @@ use std::io;
 
 mod custom_provider;
 mod environment;
-mod execution;
 mod matrix;
+mod mode;
 mod output_collection;
 mod scenario;
 mod test_plan;
@@ -14,14 +14,14 @@ mod unknown_keys;
 
 pub use custom_provider::{CustomProviderDeclaration, CustomProviderDefinition};
 pub use environment::{
-    ComposeResources, DockerComposeEnvironment, EnvironmentConfig, EnvironmentExecution,
-    EnvironmentPrepare, FileProviderServices, K8sEnvironment, K8sResources, ManifestEnvironment,
+    ComposeResources, DockerComposeEnvironment, EnvironmentConfig, EnvironmentPrepare,
+    EnvironmentSpec, FileProviderServices, K8sEnvironment, K8sResources, ManifestEnvironment,
     ManifestSummary, NamedManifestFiles, NullEnvironment, PullPolicyServices, ScriptEnvironment,
 };
-pub use execution::{Generic, Prepare, PrepareOnly, Run};
 pub use matrix::Matrix;
+pub use mode::{Generic, Prepare, PrepareOnly, Run};
 pub use output_collection::{OutputCollection, PrometheusQuery};
-pub use scenario::{DockerCommand, DockerScenario, ScenarioConfig, ScenarioExecution};
+pub use scenario::{DockerCommand, DockerScenario, ScenarioConfig, ScenarioSpec};
 pub use test_plan::{
     LoadedTestPlan, PrepareOnlyTestPlanConfig, RawTestPlanConfig, Sources, TestPlan, TestPlanConfig,
 };

@@ -277,9 +277,9 @@ mod tests {
             CustomProviderDeclaration, CustomProviderDefinition, EnvironmentConfig, Matrix,
             ScenarioConfig, TestPlanConfig,
             environment::{
-                EnvironmentExecution, ScriptEnvironment, test_helpers::templatable_environment,
+                EnvironmentSpec, ScriptEnvironment, test_helpers::templatable_environment,
             },
-            scenario::{ScenarioExecution, test_helpers::templatable_scenario},
+            scenario::{ScenarioSpec, test_helpers::templatable_scenario},
             test_plan::Sources,
             tests::{named_file_provider_with_field, p, template_context},
         },
@@ -677,7 +677,7 @@ mod tests {
                     variable_with_default("setup", "setup"),
                     variable_with_default("teardown", "teardown"),
                 ],
-                execution: EnvironmentExecution::Script(ScriptEnvironment {
+                spec: EnvironmentSpec::Script(ScriptEnvironment {
                     setup: CommandSection {
                         file_providers: vec![named_file_provider_with_field("setup", p("setup"))],
                         ..CommandSection::empty()
@@ -694,7 +694,7 @@ mod tests {
             },
             scenario: ScenarioConfig {
                 variable_definitions: vec![variable_with_default("scenario", "scenario")],
-                execution: ScenarioExecution::Script(CommandSection {
+                spec: ScenarioSpec::Script(CommandSection {
                     file_providers: vec![named_file_provider_with_field("scenario", p("scenario"))],
                     ..CommandSection::empty()
                 }),

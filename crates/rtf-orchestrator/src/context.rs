@@ -139,13 +139,13 @@ impl OrchestratorContext {
 
         variant
             .environment
-            .execution
+            .spec
             .inline_manifest_files(self, inline_cache)
             .await?;
 
         Ok(variant
             .environment
-            .execution
+            .spec
             .file_provider_services_from_inline())
     }
 }

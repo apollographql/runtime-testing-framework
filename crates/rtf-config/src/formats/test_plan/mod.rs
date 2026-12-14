@@ -47,7 +47,7 @@ pub struct TestPlan<P: Prepare> {
     pub environment: EnvironmentConfig<P::Environment>,
 }
 
-/// Test plan that accepts any scenario/environment execution type.
+/// Test plan that accepts any scenario/environment spec.
 pub type TestPlanConfig = TestPlan<Generic>;
 
 /// Test plans that can be prepared but not executed.
@@ -191,9 +191,9 @@ impl<P: Prepare> TestPlan<P> {
     /// This will only produce the correct keys if this test plan has been successfully templated.
     pub fn file_provider_cache_keys(&self) -> HashSet<ProviderCacheKey> {
         self.environment
-            .execution
+            .spec
             .file_provider_cache_keys()
-            .chain(self.scenario.execution.file_provider_cache_keys())
+            .chain(self.scenario.spec.file_provider_cache_keys())
             .collect()
     }
 }
@@ -233,7 +233,7 @@ where
         ctx: &mut impl ResolutionContext,
     ) -> Result<()> {
         self.scenario
-            .execution
+            .spec
             .run_providers_and_execute_for_output(SCENARIO_PROVIDER_DIR, out_dir, ctx)
             .await?;
 
@@ -343,9 +343,9 @@ mod tests {
         formats::{
             Error,
             environment::{
-                EnvironmentExecution, ScriptEnvironment, test_helpers::environment_with_fields,
+                EnvironmentSpec, ScriptEnvironment, test_helpers::environment_with_fields,
             },
-            scenario::{ScenarioExecution, test_helpers::scenario_with_fields},
+            scenario::{ScenarioSpec, test_helpers::scenario_with_fields},
             tests::{
                 assert_check_errors, assert_template_errors, expected_error_details, p, r,
                 templatable_file_providers, template_context, variable_definitions,
@@ -1329,7 +1329,7 @@ mod tests {
             .expect("failed to write environment file");
 
         let expected_scenario_name = "scenario";
-        let expected_scenario_command = ScenarioExecution::Script(CommandSection {
+        let expected_scenario_command = ScenarioSpec::Script(CommandSection {
             command: CommandSpec {
                 name: "scenario.sh".to_string(),
                 args: Vec::new(),
@@ -1365,15 +1365,15 @@ mod tests {
             "test the scenario name comes from overrides"
         );
 
-        let scenario_command = &test_plan.scenario.execution;
+        let scenario_command = &test_plan.scenario.spec;
         assert_eq!(
             scenario_command, &expected_scenario_command,
             "test the scenario command comes from overrides"
         );
 
-        let script = match &test_plan.environment.execution {
-            EnvironmentExecution::Script(script) => script,
-            _ => panic!("Expected EnvironmentExecution::Script variant"),
+        let script = match &test_plan.environment.spec {
+            EnvironmentSpec::Script(script) => script,
+            _ => panic!("Expected EnvironmentSpec::Script variant"),
         };
         let environment_files = &script.setup.file_providers;
         assert_eq!(
@@ -1438,7 +1438,7 @@ mod tests {
         let mut test_plan = TestPlanConfig {
             scenario: ScenarioConfig {
                 variable_definitions: variable_definitions(scenario_fields),
-                execution: ScenarioExecution::Script(CommandSection {
+                spec: ScenarioSpec::Script(CommandSection {
                     file_providers: templatable_file_providers(scenario_fields),
                     ..CommandSection::empty()
                 }),
@@ -1446,7 +1446,7 @@ mod tests {
             },
             environment: EnvironmentConfig {
                 variable_definitions: variable_definitions(env_fields.as_slice()),
-                execution: EnvironmentExecution::Script(ScriptEnvironment {
+                spec: EnvironmentSpec::Script(ScriptEnvironment {
                     setup: CommandSection::empty(),
                     teardown: CommandSection {
                         file_providers: templatable_file_providers(env_fields.as_slice()),
@@ -1480,7 +1480,7 @@ mod tests {
         TestPlanConfig {
             scenario: ScenarioConfig {
                 variable_definitions: variable_definitions(scenario_variable_defs),
-                execution: ScenarioExecution::Script(CommandSection {
+                spec: ScenarioSpec::Script(CommandSection {
                     file_providers: templatable_file_providers(scenario_fields),
                     ..CommandSection::empty()
                 }),
@@ -1488,7 +1488,7 @@ mod tests {
             },
             environment: EnvironmentConfig {
                 variable_definitions: variable_definitions(env_variable_defs),
-                execution: EnvironmentExecution::Script(ScriptEnvironment {
+                spec: EnvironmentSpec::Script(ScriptEnvironment {
                     setup: CommandSection::empty(),
                     teardown: CommandSection {
                         file_providers: templatable_file_providers(env_fields),
@@ -1763,11 +1763,11 @@ mod tests {
     fn check_success() {
         let test_plan = TestPlanConfig {
             scenario: ScenarioConfig {
-                execution: ScenarioExecution::Script(cmd_with_inline_file()),
+                spec: ScenarioSpec::Script(cmd_with_inline_file()),
                 ..ScenarioConfig::empty()
             },
             environment: EnvironmentConfig {
-                execution: EnvironmentExecution::Script(ScriptEnvironment {
+                spec: EnvironmentSpec::Script(ScriptEnvironment {
                     setup: CommandSection::empty(),
                     teardown: cmd_with_inline_file(),
                 }),
@@ -1808,11 +1808,11 @@ mod tests {
     ) {
         let test_plan = TestPlanConfig {
             scenario: ScenarioConfig {
-                execution: ScenarioExecution::Script(scenario_cmd),
+                spec: ScenarioSpec::Script(scenario_cmd),
                 ..ScenarioConfig::empty()
             },
             environment: EnvironmentConfig {
-                execution: EnvironmentExecution::Script(ScriptEnvironment {
+                spec: EnvironmentSpec::Script(ScriptEnvironment {
                     setup: CommandSection::empty(),
                     teardown: environment_cmd,
                 }),

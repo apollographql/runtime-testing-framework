@@ -660,14 +660,14 @@ pub(crate) mod tests {
                 description: String::new(),
                 variable_definitions: vec![],
                 custom_providers: vec![],
-                execution: stub_scenario(),
+                spec: stub_scenario(),
             },
             environment: EnvironmentConfig {
                 name: String::new(),
                 description: String::new(),
                 variable_definitions: vec![],
                 custom_providers: vec![],
-                execution: OrchestratorEnvironment::DockerCompose(stub_environment()),
+                spec: OrchestratorEnvironment::DockerCompose(stub_environment()),
             },
         }
     }

@@ -286,7 +286,7 @@ mod test_helpers {
                     description: String::new(),
                     variable_definitions: vec![],
                     custom_providers: vec![],
-                    execution: DockerScenario {
+                    spec: DockerScenario {
                         docker: DockerCommand {
                             image: Field::Resolved("nginx".into()),
                             tag: None,
@@ -302,7 +302,7 @@ mod test_helpers {
                     description: String::new(),
                     variable_definitions: vec![],
                     custom_providers: vec![],
-                    execution: OrchestratorEnvironment::DockerCompose(DockerComposeEnvironment {
+                    spec: OrchestratorEnvironment::DockerCompose(DockerComposeEnvironment {
                         resources: ComposeResources {
                             project_name: None,
                             compose_files: vec![],

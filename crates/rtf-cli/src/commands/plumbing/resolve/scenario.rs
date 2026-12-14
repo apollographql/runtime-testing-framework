@@ -8,7 +8,7 @@ use rtf_config::{
     SourceDir, StableSource,
     checks::Check,
     context::ResolutionContext,
-    formats::{ScenarioConfig, ScenarioExecution, Sources},
+    formats::{ScenarioConfig, ScenarioSpec, Sources},
     run::{OUTPUT_PATH, PROVIDER_DIR, RunProviders},
     templating::{Template, TemplateContext},
 };
@@ -28,10 +28,10 @@ pub async fn resolve_scenario(
 
     info!("loading scenario");
     let (source, mut scenario) =
-        load_config::<ScenarioConfig<ScenarioExecution>>(scenario_path, "scenario", &ctx).await?;
+        load_config::<ScenarioConfig<ScenarioSpec>>(scenario_path, "scenario", &ctx).await?;
 
     // Custom providers are not supported by resolve scenario
-    if scenario.execution.contains_custom_providers() {
+    if scenario.spec.contains_custom_providers() {
         bail!("custom_providers are not supported by resolve scenario");
     }
 
@@ -58,7 +58,7 @@ pub async fn resolve_scenario(
 
     info!("running static checks");
     scenario
-        .execution
+        .spec
         .try_check(&mut vec!["scenario".to_string()], &ctx)?;
 
     info!("creating output directory");
@@ -69,15 +69,13 @@ pub async fn resolve_scenario(
     info!("resolving file providers");
     let providers_dir = out_dir.join(PROVIDER_DIR);
     scenario
-        .execution
+        .spec
         .run_providers(&providers_dir, &mut ctx)
         .await?;
 
     info!("writing scenario.env");
     let output_path = out_dir.join(OUTPUT_PATH);
-    let env_vars = scenario
-        .execution
-        .all_env_vars(&out_dir, &output_path, &ctx)?;
+    let env_vars = scenario.spec.all_env_vars(&out_dir, &output_path, &ctx)?;
     let env_content = generate_env_file(env_vars);
     ctx.write(out_dir.join(SCENARIO_ENV_FILE), env_content)?;
 
