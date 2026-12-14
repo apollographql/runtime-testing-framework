@@ -26,6 +26,14 @@ pub use test_plan::{
     LoadedTestPlan, PrepareOnlyTestPlanConfig, RawTestPlanConfig, Sources, TestPlan, TestPlanConfig,
 };
 
+/// Format config keys as "`a`", "`a` and `b`" for user facing messages.
+pub(crate) fn backticked_list(keys: &[String]) -> String {
+    keys.iter()
+        .map(|k| format!("`{k}`"))
+        .collect::<Vec<_>>()
+        .join(" and ")
+}
+
 /// Errors that can be encountered resolving config files
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -40,6 +48,13 @@ pub enum Error {
 
     #[error("The provided query is invalid PromQL")]
     InvalidPromQl,
+
+    #[error(
+        "The test plan sets `executions` alongside the deprecated {}: move {} under `executions`",
+        backticked_list(deprecated_keys),
+        if deprecated_keys.len() == 1 { "it" } else { "them" },
+    )]
+    MixedExecutionsFormat { deprecated_keys: Vec<String> },
 
     #[error("The provided variant_names template produced duplicate names: {duplicates:?}")]
     NonUniqueMatrixVariantNames { duplicates: Vec<String> },
