@@ -215,9 +215,13 @@ impl Executions {
                     errs.push(
                         templating::ErrorKind::InconsistentMatrixCompound,
                         format!(
-                            "matrix compound group {name:?} entries must share consistent keys and types"
+                            "compound dimension {name:?} entries must set the same variables with the same types"
                         ),
-                        &["test_plan".to_string()],
+                        &[
+                            "executions".to_string(),
+                            "compound_dimensions".to_string(),
+                            name.clone(),
+                        ],
                     );
                 }
             }
@@ -263,11 +267,14 @@ impl Executions {
             } else {
                 "test plan variable"
             };
-            check(name, value, source, vec!["variables".into(), name.clone()]);
+            check(
+                name,
+                value,
+                source,
+                vec!["executions".into(), "variables".into(), name.clone()],
+            );
         }
 
-        // Paths and messages name the existing `matrix` keys until the `executions` format is
-        // parsed from test plans.
         for (name, values) in self.matrix_dimensions.iter() {
             let source = if variable_sources.contains_key(name) {
                 "CLI matrix dimension"
@@ -279,7 +286,11 @@ impl Executions {
                     name,
                     value,
                     source,
-                    vec!["matrix".into(), "dimensions".into(), name.clone()],
+                    vec![
+                        "executions".into(),
+                        "matrix_dimensions".into(),
+                        name.clone(),
+                    ],
                 );
             }
         }
@@ -290,10 +301,10 @@ impl Executions {
                     check(
                         name,
                         value,
-                        &format!("matrix compound[{group}][{idx}]"),
+                        &format!("compound dimension {group}[{idx}]"),
                         vec![
-                            "matrix".into(),
-                            "compound".into(),
+                            "executions".into(),
+                            "compound_dimensions".into(),
                             group.clone(),
                             idx.to_string(),
                             name.clone(),

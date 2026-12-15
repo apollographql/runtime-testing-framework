@@ -56,15 +56,13 @@ pub enum Error {
     )]
     MixedExecutionsFormat { deprecated_keys: Vec<String> },
 
-    #[error("The provided variant_names template produced duplicate names: {duplicates:?}")]
+    #[error("The `executions.name_template` produced duplicate names: {duplicates:?}")]
     NonUniqueMatrixVariantNames { duplicates: Vec<String> },
 
     #[error("The 'namespace' label is reserved and must not appear in PromQL selectors")]
     ReservedNamespaceLabel,
 
-    #[error(
-        "The provided matrix.variant_names template references unknown matrix variables: {variables:?}"
-    )]
+    #[error("The `executions.name_template` references unknown variables: {variables:?}")]
     UnknownMatrixVariantTemplateVariables { variables: Vec<String> },
 
     #[error("The config file being parsed was invalid:\n{0}")]
