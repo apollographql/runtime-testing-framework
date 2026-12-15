@@ -12,12 +12,12 @@ fn is_executable() {
     res.stderr(contains("Usage: rtf expand-matrix"));
 }
 
-#[test_case("backwards-compatible-variable-config"; "backwards compatible variable config")]
 #[test_case("command-from-spec"; "command from spec")]
 #[test_case("compound-dimensions"; "compound dimensions")]
 #[test_case("custom-matrix-variant-names"; "custom matrix variant names")]
 #[test_case("deprecated-executions-format"; "deprecated executions format")]
 #[test_case("deprecated-matrix-short-form"; "deprecated matrix short form")]
+#[test_case("deprecated-values-aliases"; "deprecated values aliases")]
 #[test_case("matrix-variables"; "matrix variables")]
 #[test_case("sanity-check"; "sanity check")]
 #[test_case("variable-overrides"; "variable overrides")]

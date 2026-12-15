@@ -1,4 +1,6 @@
-name: backwards-compatible-variable-config
+# Kept using the deprecated `values` aliases until support for them is removed, to check that they
+# are still accepted in the test plan, scenario and environment.
+name: deprecated-values-aliases
 description: |
   Check that the old names for variables and variable definitions 
   parse successfully

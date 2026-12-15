@@ -24,8 +24,8 @@ fn basic_completes() {
 }
 
 #[test]
-fn backwards_compatible_variable_config() {
-    is_valid_test_plan("resources/test-plans/valid/backwards-compatible-variable-config");
+fn deprecated_values_aliases() {
+    is_valid_test_plan("resources/test-plans/valid/deprecated-values-aliases");
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn variables_override_works() {
 }
 
 #[test]
-fn variables_override_with_backwards_compatible_flag_works() {
+fn variables_override_with_deprecated_flags_works() {
     // default echo arg should be foo
     prepare_rtf_run("resources/test-plans/valid/variable-overrides")
         .assert()

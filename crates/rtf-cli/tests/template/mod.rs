@@ -18,13 +18,13 @@ fn is_executable() {
 }
 
 #[test_case("allowed-values-variable"; "allowed values variable")]
-#[test_case("backwards-compatible-variable-config"; "backwards compatible variable config")]
 #[test_case("command-from-spec"; "command from spec")]
 #[test_case("compound-dimensions"; "compound dimensions")]
 #[test_case("custom-matrix-variant-names"; "custom matrix variant names")]
 #[test_case("custom-provider-default-value"; "custom provider default value")]
 #[test_case("custom-provider-static-argument"; "custom provider static argument")]
 #[test_case("custom-provider-templated-variable"; "custom provider templated variable")]
+#[test_case("deprecated-values-aliases"; "deprecated values aliases")]
 #[test_case("k8s-environment"; "k8s environment")]
 #[test_case("matrix-variables"; "matrix variables")]
 #[test_case("output-collection"; "output collection")]
@@ -82,7 +82,7 @@ fn check_fails_when_cli_variable_overrides_compound_group_member() {
 }
 
 #[test]
-fn check_completes_with_backwards_compatible_cli_variables_flag() {
+fn check_completes_with_deprecated_value_flag() {
     let mut cmd = cargo_bin_cmd!("rtf");
     let res = cmd
         .env_clear() // Clear the environment to ensure no keys have been provided
@@ -375,11 +375,6 @@ fn check_fails_for_execution_that_is_not_the_first() {
 }
 
 #[test_case(
-    "backwards-compatible-variable-config",
-    "`variables` is deprecated: move it under `executions` before support is removed";
-    "backwards compatible variable config"
-)]
-#[test_case(
     "deprecated-executions-format",
     "`variables` and `matrix` are deprecated: move them under `executions` before support is removed";
     "deprecated executions format"
@@ -388,6 +383,11 @@ fn check_fails_for_execution_that_is_not_the_first() {
     "deprecated-matrix-short-form",
     "`matrix` is deprecated: move it under `executions` before support is removed";
     "deprecated matrix short form"
+)]
+#[test_case(
+    "deprecated-values-aliases",
+    "`variables` is deprecated: move it under `executions` before support is removed";
+    "deprecated values aliases"
 )]
 #[test]
 fn warns_on_deprecated_executions_format(test_plan_dir: &str, warning: &str) {
@@ -420,7 +420,6 @@ fn warns_on_unknown_keys() {
 
 #[test_case("all-sections-relative-paths", &[]; "all sections relative paths")]
 #[test_case("allowed-values-variable", &[]; "allowed values variable")]
-#[test_case("backwards-compatible-variable-config", &["values", "scenario.inline.values", "environment.inline.values"]; "backwards compatible variable config")]
 #[test_case("command-from-spec", &[]; "command from spec")]
 #[test_case("compound-dimensions", &[]; "compound dimensions")]
 #[test_case("custom-matrix-variant-names", &[]; "custom matrix variant names")]
@@ -429,6 +428,7 @@ fn warns_on_unknown_keys() {
 #[test_case("custom-provider-templated-variable", &[]; "custom provider templated variable")]
 #[test_case("deprecated-executions-format", &[]; "deprecated executions format")]
 #[test_case("deprecated-matrix-short-form", &[]; "deprecated matrix short form")]
+#[test_case("deprecated-values-aliases", &["values", "scenario.inline.values", "environment.inline.values"]; "deprecated values aliases")]
 #[test_case("docker-all", &[]; "docker all")]
 #[test_case("docker-compose-environment", &[]; "docker compose environment")]
 #[test_case("docker-compose-environment-with-label", &[]; "docker compose environment with label")]

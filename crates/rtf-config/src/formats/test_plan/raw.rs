@@ -488,7 +488,7 @@ mod tests {
               a: x
         "),
         expected_executions(None, &[("a", "x")], &[], &[]);
-        "existing variables"
+        "deprecated variables"
     )]
     #[test_case(
         indoc!("
@@ -496,7 +496,7 @@ mod tests {
               a: x
         "),
         expected_executions(None, &[("a", "x")], &[], &[]);
-        "existing values alias"
+        "deprecated values alias"
     )]
     #[test_case(
         indoc!("
@@ -509,7 +509,7 @@ mod tests {
                   - c: w
         "),
         expected_executions(Some("run_${b}"), &[], &[("b", &["y", "z"])], &[("group", &[("c", "w")])]);
-        "existing matrix"
+        "deprecated matrix"
     )]
     #[test_case(
         indoc!("
@@ -517,7 +517,7 @@ mod tests {
               b: [y, z]
         "),
         expected_executions(None, &[], &[("b", &["y", "z"])], &[]);
-        "existing matrix short form"
+        "deprecated matrix short form"
     )]
     #[test_case(
         indoc!("
@@ -526,7 +526,7 @@ mod tests {
                 - c: w
         "),
         expected_executions(None, &[], &[], &[("include", &[("c", "w")])]);
-        "existing matrix include"
+        "deprecated matrix include"
     )]
     #[test_case(
         indoc!("
@@ -536,7 +536,7 @@ mod tests {
               b: [y, z]
         "),
         expected_executions(None, &[("a", "x")], &[("b", &["y", "z"])], &[]);
-        "existing variables and matrix"
+        "deprecated variables and matrix"
     )]
     #[tokio::test]
     async fn try_into_test_plan_reads_executions(yaml: &str, expected: Executions) {
@@ -547,11 +547,11 @@ mod tests {
 
     #[test_case("", &[]; "no executions config")]
     #[test_case("executions:\n  variables:\n    a: x\n", &[]; "executions")]
-    #[test_case("variables:\n  a: x\n", &["variables"]; "existing variables")]
-    #[test_case("matrix:\n  b: [y]\n", &["matrix"]; "existing matrix")]
-    #[test_case("variables:\n  a: x\nmatrix:\n  b: [y]\n", &["variables", "matrix"]; "existing variables and matrix")]
+    #[test_case("variables:\n  a: x\n", &["variables"]; "deprecated variables")]
+    #[test_case("matrix:\n  b: [y]\n", &["matrix"]; "deprecated matrix")]
+    #[test_case("variables:\n  a: x\nmatrix:\n  b: [y]\n", &["variables", "matrix"]; "deprecated variables and matrix")]
     #[tokio::test]
-    async fn try_into_test_plan_warns_on_existing_format(yaml: &str, deprecated_keys: &[&str]) {
+    async fn try_into_test_plan_warns_on_deprecated_format(yaml: &str, deprecated_keys: &[&str]) {
         let loaded = load(yaml).await.expect("test plan to load");
         let deprecated_keys: Vec<String> = deprecated_keys.iter().map(|k| k.to_string()).collect();
 
@@ -576,7 +576,7 @@ mod tests {
     #[test_case("variables:\n  a: x\nmatrix:\n  b: [y]\n", &["variables", "matrix"]; "variables and matrix")]
     #[test_case("variables: {}\n", &["variables"]; "empty variables")]
     #[tokio::test]
-    async fn try_into_test_plan_rejects_mixed_formats(
+    async fn try_into_test_plan_rejects_executions_with_deprecated_keys(
         existing: &str,
         expected_deprecated_keys: &[&str],
     ) {

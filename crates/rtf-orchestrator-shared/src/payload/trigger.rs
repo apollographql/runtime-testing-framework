@@ -296,12 +296,12 @@ mod tests {
             "matrix": { "variant_names": null, "dimensions": {}, "compound": {} }
         }),
         Executions::default();
-        "API version 1 shape without dimensions"
+        "deprecated API version 1 shape without dimensions"
     )]
     #[test_case(
         json!({ "values": { "a": "x" } }),
         Executions { variables: scalars(&[("a", "x")]), ..Default::default() };
-        "values alias"
+        "deprecated values alias"
     )]
     #[test_case(
         json!({
@@ -318,7 +318,7 @@ mod tests {
             matrix_dimensions: HashMap::from([("b".into(), vec!["y".into(), "z".into()])]),
             compound_dimensions: HashMap::from([("group".into(), vec![scalars(&[("c", "w")])])]),
         };
-        "API version 1 shape"
+        "deprecated API version 1 shape"
     )]
     #[test_case(
         json!({
@@ -333,7 +333,7 @@ mod tests {
             compound_dimensions: HashMap::from([("include".into(), vec![scalars(&[("c", "w")])])]),
             ..Default::default()
         };
-        "API version 0 shape with include"
+        "deprecated API version 0 shape with include"
     )]
     #[test]
     fn prepared_payload_reads_executions(keys: Value, expected: Executions) {
@@ -344,7 +344,7 @@ mod tests {
     }
 
     #[test]
-    fn trigger_payload_reads_api_version_1_prepared_payload() {
+    fn trigger_payload_reads_deprecated_prepared_payload() {
         let keys = json!({ "variables": { "a": "x" } });
 
         let payload: TriggerPayload =
