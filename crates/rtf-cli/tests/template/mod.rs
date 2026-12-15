@@ -20,12 +20,12 @@ fn is_executable() {
 #[test_case("allowed-values-variable"; "allowed values variable")]
 #[test_case("backwards-compatible-variable-config"; "backwards compatible variable config")]
 #[test_case("command-from-spec"; "command from spec")]
+#[test_case("compound-dimensions"; "compound dimensions")]
 #[test_case("custom-matrix-variant-names"; "custom matrix variant names")]
 #[test_case("custom-provider-default-value"; "custom provider default value")]
 #[test_case("custom-provider-static-argument"; "custom provider static argument")]
 #[test_case("custom-provider-templated-variable"; "custom provider templated variable")]
 #[test_case("k8s-environment"; "k8s environment")]
-#[test_case("matrix-include"; "matrix include")]
 #[test_case("matrix-variables"; "matrix variables")]
 #[test_case("output-collection"; "output collection")]
 #[test_case("sanity-check"; "sanity check")]
@@ -70,7 +70,7 @@ fn check_fails_when_cli_variable_overrides_compound_group_member() {
     let res = cmd
         .env_clear() // Clear the environment to ensure no keys have been provided
         .arg("template")
-        .arg("resources/test-plans/valid/matrix-include/test-plan.yaml")
+        .arg("resources/test-plans/valid/compound-dimensions/test-plan.yaml")
         .arg("--check")
         .arg("--var")
         .arg("setup_subject=fish")
@@ -407,6 +407,7 @@ fn warns_on_unknown_keys() {
 #[test_case("allowed-values-variable", &[]; "allowed values variable")]
 #[test_case("backwards-compatible-variable-config", &["values", "scenario.inline.values"]; "backwards compatible variable config")]
 #[test_case("command-from-spec", &[]; "command from spec")]
+#[test_case("compound-dimensions", &[]; "compound dimensions")]
 #[test_case("custom-matrix-variant-names", &[]; "custom matrix variant names")]
 #[test_case("custom-provider-default-value", &[]; "custom provider default value")]
 #[test_case("custom-provider-static-argument", &[]; "custom provider static argument")]
@@ -420,7 +421,6 @@ fn warns_on_unknown_keys() {
 #[test_case("docker-scenario", &[]; "docker scenario")]
 #[test_case("from-command-provider-dir", &[]; "from command provider dir")]
 #[test_case("k8s-environment", &[]; "k8s environment")]
-#[test_case("matrix-include", &[]; "matrix include")]
 #[test_case("matrix-variables", &[]; "matrix variables")]
 #[test_case("output-collection", &[]; "output collection")]
 #[test_case("regression-relative-path-from-template-variable", &[]; "regression relative path from template variable")]

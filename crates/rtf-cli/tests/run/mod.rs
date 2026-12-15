@@ -220,8 +220,8 @@ fn matrix_custom_variant_names_work() {
 }
 
 #[test]
-fn matrix_include_completes() {
-    prepare_rtf_run("resources/test-plans/valid/matrix-include")
+fn compound_dimensions_completes() {
+    prepare_rtf_run("resources/test-plans/valid/compound-dimensions")
         .assert()
         .success()
         .stdout(contains("hello, world!"))
@@ -237,7 +237,7 @@ fn matrix_include_completes() {
 #[test]
 fn matrix_compound_override_replaces_the_whole_group() {
     prepare_rtf_run_with_vars_file(
-        "resources/test-plans/valid/matrix-include",
+        "resources/test-plans/valid/compound-dimensions",
         r#"{
             "include": [
                 {"setup_subject": "fish", "scenario_subject": "chips"},
@@ -260,7 +260,7 @@ fn matrix_compound_override_replaces_the_whole_group() {
 #[test]
 fn matrix_compound_override_removed_via_empty_array_frees_its_inner_variables() {
     prepare_rtf_run_with_vars_file(
-        "resources/test-plans/valid/matrix-include",
+        "resources/test-plans/valid/compound-dimensions",
         r#"{
             "include": [],
             "setup_subject": "beach",
