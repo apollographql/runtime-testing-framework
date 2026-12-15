@@ -2,8 +2,9 @@ name: allowed values variable
 description: |
   Tests that variables with allowed_values work correctly when valid values are provided.
 
-variables:
-  env_type: "dev"
+executions:
+  variables:
+    env_type: "dev"
 
 scenario:
   inline:

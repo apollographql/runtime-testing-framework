@@ -2,11 +2,12 @@ name: conflicting-keys
 description: |
   Check the error shown when there are conflicting keys defined in the variables and matrix
 
-variables:
-  foo: foo
-  bar: bar
-matrix:
-  dimensions:
+executions:
+  variables:
+    foo: foo
+    bar: bar
+
+  matrix_dimensions:
     foo: ["foo1", "foo2"]
 
 scenario:

@@ -2,13 +2,14 @@ name: inconsistent-matrix-include
 description: |
   Check the error shown when there are inconsistent keys in the matrix include
 
-matrix:
-  dimensions:
+executions:
+  matrix_dimensions:
     foo: ["foo"]
-  include:
-    - bar: bar
-      baz: baz
-    - bar: bar
+  compound_dimensions:
+    include:
+      - bar: bar
+        baz: baz
+      - bar: bar
 
 scenario:
   inline:

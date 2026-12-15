@@ -15,14 +15,15 @@ description: |
   To run this test plan locally (from the repo root):
     APOLLO_KEY=<graph_api_key> rtf run test-plans/example-router-test/test-plan.yaml --var 'graph_ref=<graph@variant>'
 
-variables:
-  router_tag: "v2.17.0"
+executions:
+  variables:
+    router_tag: "v2.17.0"
 
-  # k6 configuration - kept low since everything runs on one machine
-  rps: 10
-  duration: "60s"
-  warmup_duration: "10s"
-  top_n: 10
+    # k6 configuration - kept low since everything runs on one machine
+    rps: 10
+    duration: "60s"
+    warmup_duration: "10s"
+    top_n: 10
 
 scenario:
   from:

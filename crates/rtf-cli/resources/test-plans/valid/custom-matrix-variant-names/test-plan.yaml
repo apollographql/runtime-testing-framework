@@ -2,13 +2,13 @@ name: custom-matrix-variant-names
 description: |
   This test plan makes customises the matrix variants' names.
 
-variables:
-  message: "hello, "
+executions:
+  variables:
+    message: "hello, "
 
-matrix:
-  variant_names: "${setup_subject}-${scenario_subject}"
+  name_template: "${setup_subject}-${scenario_subject}"
 
-  dimensions:
+  matrix_dimensions:
     setup_subject: ["world!", "sailor"]
     scenario_subject: ["mother", "father"]
 

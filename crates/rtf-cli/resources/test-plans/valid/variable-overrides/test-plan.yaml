@@ -2,8 +2,9 @@ name: variable overrides
 description: |
   Checks that we correctly apply variable overrides from the CLI.
 
-variables:
-  echo_me: "foo"
+executions:
+  variables:
+    echo_me: "foo"
 
 scenario:
   inline:

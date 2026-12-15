@@ -2,8 +2,8 @@ name: inconsistent-matrix-variable
 description: |
   Check the error shown when there are inconsistent variable types defined in the matrix
 
-matrix:
-  dimensions:
+executions:
+  matrix_dimensions:
     foo: ["foo", 42]
 
 scenario:

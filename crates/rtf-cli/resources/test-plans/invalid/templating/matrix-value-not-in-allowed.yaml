@@ -2,8 +2,8 @@ name: matrix-value-not-in-allowed
 description: |
   Check the error shown when a matrix dimension value is not in the allowed_values
 
-matrix:
-  dimensions:
+executions:
+  matrix_dimensions:
     foo:
       - "x"
       - "y"

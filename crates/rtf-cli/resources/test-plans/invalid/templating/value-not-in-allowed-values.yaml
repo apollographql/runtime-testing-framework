@@ -2,8 +2,9 @@ name: value-not-in-allowed-values
 description: |
   Check the error shown when a provided variable value is not in the allowed_values
 
-variables:
-  foo: "c"
+executions:
+  variables:
+    foo: "c"
 
 scenario:
   inline:

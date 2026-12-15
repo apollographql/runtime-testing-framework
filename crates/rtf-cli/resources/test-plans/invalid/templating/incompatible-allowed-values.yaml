@@ -3,8 +3,9 @@ description: |
   Check the error shown when variable definitions have incompatible allowed_values
   (i.e., no overlapping values between scenario and environment definitions)
 
-variables:
-  foo: "a"
+executions:
+  variables:
+    foo: "a"
 
 scenario:
   inline:

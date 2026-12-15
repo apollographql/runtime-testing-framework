@@ -2,15 +2,16 @@ name: matrix-include
 description: |
   This test plan makes checks that a test plan matrix can be defined using include.
 
-matrix:
-  include:
-    - setup_subject: "world!"
-      scenario_subject: "sailor"
+executions:
+  compound_dimensions:
+    include:
+      - setup_subject: "world!"
+        scenario_subject: "sailor"
 
-    - setup_subject: "mother"
-      scenario_subject: "father"
+      - setup_subject: "mother"
+        scenario_subject: "father"
 
-  dimensions:
+  matrix_dimensions:
     message: ["hello, ", "what a wonderful "]
 
 scenario:

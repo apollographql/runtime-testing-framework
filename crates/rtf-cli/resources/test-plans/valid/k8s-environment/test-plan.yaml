@@ -1,8 +1,9 @@
 name: k8s-environment
 description: Setup and teardown a kubernetes environment
 
-variables:
-  message: "hello, world!"
+executions:
+  variables:
+    message: "hello, world!"
 
 scenario:
   from:

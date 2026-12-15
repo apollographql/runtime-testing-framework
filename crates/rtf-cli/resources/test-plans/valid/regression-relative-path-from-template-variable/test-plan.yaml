@@ -5,8 +5,9 @@ description: |
   set via a template variable were incorrectly resolved relative to the file containing
   the relative_path file provider rather than the source of the template variable.
 
-variables:
-  cat_path: "cat-me.txt"
+executions:
+  variables:
+    cat_path: "cat-me.txt"
 
 scenario:
   from:

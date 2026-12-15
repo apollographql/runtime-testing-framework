@@ -1,8 +1,9 @@
 name: docker-compose-environment
 description: Setup and teardown a docker compose environment
 
-variables:
-  message: "hello, world!"
+executions:
+  variables:
+    message: "hello, world!"
 
 scenario:
   from:
