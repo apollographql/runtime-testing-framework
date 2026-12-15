@@ -1,0 +1,30 @@
+# Kept in the deprecated `matrix` short form until support for it is removed, to check that it is
+# still accepted, expands as before and warns that it is deprecated.
+name: deprecated-matrix-short-form
+description: |
+  Check that dimensions set directly under the deprecated matrix key parse and expand
+
+matrix:
+  foo: ["a", "b"]
+
+scenario:
+  inline:
+    name: inline-scenario
+    description: an inline scenario
+    variable_definitions:
+      - name: foo
+        description: A value foo
+    command:
+      name: scenario.sh
+      kind: inline
+      content: |
+        #!/usr/bin/env sh
+        echo "Hello, World!"
+    env_vars:
+      FOO: "{{ foo }}"
+
+environment:
+  inline:
+    name: inline-environment
+    description: an inline environment
+    skip: true

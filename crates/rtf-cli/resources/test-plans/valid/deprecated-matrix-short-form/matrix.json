@@ -1,0 +1,16 @@
+{
+  "variants": [
+    {
+      "name": "execution_1",
+      "variables": {
+        "foo": "a"
+      }
+    },
+    {
+      "name": "execution_2",
+      "variables": {
+        "foo": "b"
+      }
+    }
+  ]
+}

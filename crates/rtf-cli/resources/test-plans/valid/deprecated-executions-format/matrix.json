@@ -1,17 +1,39 @@
 {
   "variants": [
     {
-      "name": "deprecated_a",
+      "name": "deprecated_a_c",
       "variables": {
         "bar": "a",
-        "foo": "foo"
+        "baz": "c",
+        "foo": "foo",
+        "qux": "e"
       }
     },
     {
-      "name": "deprecated_b",
+      "name": "deprecated_a_d",
+      "variables": {
+        "bar": "a",
+        "baz": "d",
+        "foo": "foo",
+        "qux": "e"
+      }
+    },
+    {
+      "name": "deprecated_b_c",
       "variables": {
         "bar": "b",
-        "foo": "foo"
+        "baz": "c",
+        "foo": "foo",
+        "qux": "e"
+      }
+    },
+    {
+      "name": "deprecated_b_d",
+      "variables": {
+        "bar": "b",
+        "baz": "d",
+        "foo": "foo",
+        "qux": "e"
       }
     }
   ]

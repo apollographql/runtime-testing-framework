@@ -374,19 +374,34 @@ fn check_fails_for_execution_that_is_not_the_first() {
         .stderr(contains("execution_1.").not());
 }
 
+#[test_case(
+    "backwards-compatible-variable-config",
+    "`variables` is deprecated: move it under `executions` before support is removed";
+    "backwards compatible variable config"
+)]
+#[test_case(
+    "deprecated-executions-format",
+    "`variables` and `matrix` are deprecated: move them under `executions` before support is removed";
+    "deprecated executions format"
+)]
+#[test_case(
+    "deprecated-matrix-short-form",
+    "`matrix` is deprecated: move it under `executions` before support is removed";
+    "deprecated matrix short form"
+)]
 #[test]
-fn warns_on_deprecated_executions_format() {
+fn warns_on_deprecated_executions_format(test_plan_dir: &str, warning: &str) {
+    let path = format!("resources/test-plans/valid/{test_plan_dir}/test-plan.yaml");
     let mut cmd = cargo_bin_cmd!("rtf");
     let res = cmd
         .env_clear()
         .arg("template")
-        .arg("resources/test-plans/valid/deprecated-executions-format/test-plan.yaml")
+        .arg(&path)
         .arg("--check")
         .assert();
 
-    res.success().stderr(contains("WARN").and(contains(
-        "Test plan resources/test-plans/valid/deprecated-executions-format/test-plan.yaml: `variables` and `matrix` are deprecated: move them under `executions` before support is removed",
-    )));
+    res.success()
+        .stderr(contains("WARN").and(contains(format!("Test plan {path}: {warning}"))));
 }
 
 #[test]
@@ -413,6 +428,7 @@ fn warns_on_unknown_keys() {
 #[test_case("custom-provider-static-argument", &[]; "custom provider static argument")]
 #[test_case("custom-provider-templated-variable", &[]; "custom provider templated variable")]
 #[test_case("deprecated-executions-format", &[]; "deprecated executions format")]
+#[test_case("deprecated-matrix-short-form", &[]; "deprecated matrix short form")]
 #[test_case("docker-all", &[]; "docker all")]
 #[test_case("docker-compose-environment", &[]; "docker compose environment")]
 #[test_case("docker-compose-environment-with-label", &[]; "docker compose environment with label")]
