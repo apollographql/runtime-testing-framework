@@ -2,7 +2,7 @@ use crate::{payload::SourceKeyedArrayMap, test_plan::OrchestratorTestPlan};
 use rtf_config::{
     SourceDir, StableSource,
     context::ResolutionContext,
-    formats::{self, CustomProviderDefinition, LoadedTestPlan, RawMatrix, Sources},
+    formats::{self, CustomProviderDefinition, RawMatrix, Sources},
     providers,
     run::ExtractRelativeFiles,
     templating::{self, CustomProviderDefinitions, Scalar, Template, TemplateContext},
@@ -67,12 +67,7 @@ impl GitHubPayload {
         self,
         ctx: impl ResolutionContext,
     ) -> Result<PreparedGitHubPayload, PrepareError> {
-        let LoadedTestPlan {
-            test_plan,
-            sources,
-            unknown_keys,
-            warnings: _,
-        } = OrchestratorTestPlan::try_load_and_resolve_from_github(
+        let loaded = OrchestratorTestPlan::try_load_and_resolve_from_github(
             &self.org,
             &self.repo,
             &self.path,
@@ -80,6 +75,8 @@ impl GitHubPayload {
             &ctx,
         )
         .await?;
+        let unknown_keys = loaded.unknown_keys().to_vec();
+        let (test_plan, sources) = loaded.into_parts();
 
         let variables = ParsedVariables::try_from_flat(self.variables.unwrap_or_default())?;
 

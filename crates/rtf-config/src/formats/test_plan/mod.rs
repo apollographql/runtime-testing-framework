@@ -3,7 +3,7 @@ use crate::{
     context::ResolutionContext,
     formats::{
         CustomProviderDeclaration, EnvironmentConfig, Executions, Generic, Prepare, PrepareOnly,
-        Result, Run, ScenarioConfig, unknown_keys::from_str_with_unknown_keys,
+        Result, Run, ScenarioConfig,
     },
     inlining::ProviderCacheKey,
     providers::file::{SourceDir, StableSource},
@@ -135,18 +135,10 @@ impl<P: Prepare> TestPlan<P> {
         ctx: &impl ResolutionContext,
     ) -> Result<LoadedTestPlan<P>> {
         let content = ctx.read_path_to_string(p.as_ref())?;
-        let (raw, unknown_keys): (RawTestPlanConfig, Vec<String>) =
-            from_str_with_unknown_keys(&content)?;
-
         let abs_path = ctx.canonicalize_path(p.as_ref())?;
         let tp_source = SourceDir::local(abs_path.parent().unwrap());
 
-        let mut loaded = raw.try_into_test_plan(tp_source, ctx).await?;
-        // Insert the test plan's own keys at the front so warnings follow the order of the test
-        // plan, rather than appending them after the environment and scenario keys.
-        loaded.unknown_keys.splice(0..0, unknown_keys);
-
-        Ok(loaded)
+        RawTestPlanConfig::try_load(&content, tp_source, ctx).await
     }
 
     pub async fn try_load_and_resolve_from_github(
@@ -165,16 +157,10 @@ impl<P: Prepare> TestPlan<P> {
             .string_file_content(org, repo, path, git_ref.as_ref())
             .await?;
 
-        let (raw, unknown_keys): (RawTestPlanConfig, Vec<String>) =
-            from_str_with_unknown_keys(&content)?;
         let tp_source =
             SourceDir::github(org, repo, PathBuf::from(path).parent().unwrap(), git_ref);
 
-        let mut loaded = raw.try_into_test_plan(tp_source, ctx).await?;
-        // Prepend the test plan's own keys: see `try_load_and_resolve_from_path`.
-        loaded.unknown_keys.splice(0..0, unknown_keys);
-
-        Ok(loaded)
+        RawTestPlanConfig::try_load(&content, tp_source, ctx).await
     }
 
     /// Create an empty [TestPlanConfig] for tests
@@ -318,15 +304,51 @@ impl<P: Prepare> Check for TestPlan<P> {
 
 #[derive(Debug)]
 pub struct LoadedTestPlan<P: Prepare> {
-    pub test_plan: TestPlan<P>,
-    pub sources: Sources,
+    test_plan: TestPlan<P>,
+    sources: Sources,
     /// Dotted paths of keys in the test plan file that were ignored when
     /// parsing it, including inside inline `scenario` and `environment`
     /// sections, the files they reference with `from`, and their `overrides`.
-    pub unknown_keys: Vec<String>,
+    unknown_keys: Vec<String>,
     /// Messages about config that was accepted but should be changed, such as deprecated keys.
     /// Unlike `unknown_keys`, the config they describe still takes effect.
-    pub warnings: Vec<String>,
+    config_warnings: Vec<String>,
+}
+
+impl<P: Prepare> LoadedTestPlan<P> {
+    pub(crate) fn new(
+        test_plan: TestPlan<P>,
+        sources: Sources,
+        unknown_keys: Vec<String>,
+        config_warnings: Vec<String>,
+    ) -> Self {
+        Self {
+            test_plan,
+            sources,
+            unknown_keys,
+            config_warnings,
+        }
+    }
+
+    pub fn test_plan(&self) -> &TestPlan<P> {
+        &self.test_plan
+    }
+
+    pub fn unknown_keys(&self) -> &[String] {
+        &self.unknown_keys
+    }
+
+    pub fn warnings(&self) -> Vec<String> {
+        self.unknown_keys
+            .iter()
+            .map(|key| format!("Unknown or deprecated key \"{key}\""))
+            .chain(self.config_warnings.iter().cloned())
+            .collect()
+    }
+
+    pub fn into_parts(self) -> (TestPlan<P>, Sources) {
+        (self.test_plan, self.sources)
+    }
 }
 
 #[cfg(test)]
@@ -513,6 +535,7 @@ mod tests {
                 SourceDir::Local {
                     abs_path: "/".into(),
                 },
+                Vec::new(),
                 &ctx,
             )
             .await;
@@ -702,7 +725,7 @@ mod tests {
             test_plan: _,
             sources,
             unknown_keys,
-            warnings: _,
+            config_warnings: _,
         } = res.unwrap();
         assert!(
             unknown_keys.is_empty(),
@@ -1269,7 +1292,7 @@ mod tests {
             test_plan,
             sources,
             unknown_keys,
-            warnings: _,
+            config_warnings: _,
         } = res.unwrap();
         assert_eq!(
             sources, expected_sources,
@@ -1367,7 +1390,7 @@ mod tests {
             test_plan,
             sources: _,
             unknown_keys,
-            warnings: _,
+            config_warnings: _,
         } = res.unwrap();
         assert!(
             unknown_keys.is_empty(),
@@ -1914,6 +1937,33 @@ mod tests {
 
     const FROM_SCENARIO: &str = "from:\n  kind: local\n  relative_path: scenario.yaml\n";
     const FROM_ENVIRONMENT: &str = "from:\n  kind: local\n  relative_path: environment.yaml\n";
+
+    #[tokio::test]
+    async fn all_warnings_lists_each_unknown_key_then_warnings() {
+        let temp = TempDir::new().unwrap();
+        let tp = format!(
+            "name: tp\ndescription: tp\ntypo: 1\nmatrix:\n  foo: [a, b]\nscenario:\n{}environment:\n{}",
+            indent(&inline(&format!("{VALID_SCENARIO}typo: 1\n"))),
+            indent(&inline(VALID_ENVIRONMENT)),
+        );
+        temp.child("test-plan.yaml").write_str(&tp).unwrap();
+
+        let loaded = TestPlanConfig::try_load_and_resolve_from_path(
+            temp.child("test-plan.yaml").to_path_buf(),
+            &Context::new(),
+        )
+        .await
+        .unwrap_or_else(|e| panic!("test plan failed to load: {e}\n{tp}"));
+
+        assert_eq!(
+            loaded.warnings(),
+            [
+                r#"Unknown or deprecated key "typo""#,
+                r#"Unknown or deprecated key "scenario.inline.typo""#,
+                "`matrix` is deprecated: move it under `executions` before support is removed",
+            ]
+        );
+    }
 
     #[tokio::test]
     async fn unknown_keys_in_inline_sections_are_reported() {

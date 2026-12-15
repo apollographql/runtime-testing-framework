@@ -57,9 +57,23 @@ pub struct RawTestPlanConfig {
 }
 
 impl RawTestPlanConfig {
+    /// Parse a test plan file's `content` and load the scenario and environment it refers to.
+    pub(super) async fn try_load<P: Prepare>(
+        content: &str,
+        tp_source: SourceDir,
+        ctx: &impl ResolutionContext,
+    ) -> Result<LoadedTestPlan<P>> {
+        let (raw, unknown_keys): (Self, _) = from_str_with_unknown_keys(content)?;
+
+        raw.try_into_test_plan(tp_source, unknown_keys, ctx).await
+    }
+
+    /// `unknown_keys` are those found in the test plan file itself, outside its `scenario` and
+    /// `environment` sections.
     pub(super) async fn try_into_test_plan<P: Prepare>(
         self,
         tp_source: SourceDir,
+        unknown_keys: Vec<String>,
         ctx: &impl ResolutionContext,
     ) -> Result<LoadedTestPlan<P>> {
         // `Option` rather than defaults so that an empty `variables: {}` still counts as using
@@ -125,8 +139,8 @@ impl RawTestPlanConfig {
             )
             .await?;
 
-        Ok(LoadedTestPlan {
-            test_plan: TestPlan {
+        Ok(LoadedTestPlan::new(
+            TestPlan {
                 name: self.name,
                 description: self.description,
                 executions,
@@ -135,9 +149,14 @@ impl RawTestPlanConfig {
                 environment: environment.config,
             },
             sources,
-            unknown_keys: [environment.unknown_keys, scenario.unknown_keys].concat(),
+            [
+                unknown_keys,
+                environment.unknown_keys,
+                scenario.unknown_keys,
+            ]
+            .concat(),
             warnings,
-        })
+        ))
     }
 }
 
@@ -423,10 +442,7 @@ mod tests {
                 skip: true
             "#
         );
-        let raw: RawTestPlanConfig = yaml_serde::from_str(&yaml).expect("test plan to parse");
-
-        raw.try_into_test_plan::<Generic>(SourceDir::local("/"), &Context::new())
-            .await
+        RawTestPlanConfig::try_load(&yaml, SourceDir::local("/"), &Context::new()).await
     }
 
     fn scalars(vals: &[&str]) -> Vec<Scalar> {
@@ -556,7 +572,7 @@ mod tests {
         let deprecated_keys: Vec<String> = deprecated_keys.iter().map(|k| k.to_string()).collect();
 
         assert_eq!(
-            loaded.warnings,
+            loaded.config_warnings,
             Vec::from_iter(deprecated_format_warning(&deprecated_keys))
         );
     }
