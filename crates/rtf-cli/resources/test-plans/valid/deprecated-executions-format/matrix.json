@@ -1,0 +1,18 @@
+{
+  "variants": [
+    {
+      "name": "deprecated_a",
+      "variables": {
+        "bar": "a",
+        "foo": "foo"
+      }
+    },
+    {
+      "name": "deprecated_b",
+      "variables": {
+        "bar": "b",
+        "foo": "foo"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 # Kept in the existing `variables` and `matrix` format until support for it is removed, to check
-# that it is still accepted with a deprecation warning.
+# that it is still accepted, expands as before and warns that it is deprecated.
 name: deprecated-executions-format
 description: |
   Check that the existing variables and matrix keys parse and warn that they are deprecated
@@ -8,6 +8,7 @@ variables:
   foo: "foo"
 
 matrix:
+  variant_names: "deprecated_${bar}"
   dimensions:
     bar: ["a", "b"]
 
