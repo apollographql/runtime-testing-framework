@@ -173,7 +173,7 @@ struct PayloadWithMeta<T> {
     pinned_pool: Option<PoolId>,
     workload_config_patch: WorkloadConfigPatch,
     requires_dedicated_cluster: bool,
-    unknown_keys_warning: Option<String>,
+    test_plan_warnings: Vec<String>,
     payload: T,
     link: Option<KnownTestPlanLink>,
 }
@@ -192,7 +192,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
                 requires_dedicated_cluster: false,
                 link: None,
                 payload: PreparedOrGitHub::Prepared(payload),
-                unknown_keys_warning: None,
+                test_plan_warnings: Vec::new(),
             }),
 
             TriggerPayload::GitHub(payload) => Ok(Self {
@@ -202,7 +202,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
                 requires_dedicated_cluster: false,
                 link: None,
                 payload: PreparedOrGitHub::GitHub(payload),
-                unknown_keys_warning: None,
+                test_plan_warnings: Vec::new(),
             }),
 
             TriggerPayload::KnownTestPlanUuid(kp) => {
@@ -293,7 +293,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
             workload_config_patch,
             requires_dedicated_cluster,
             payload: PreparedOrGitHub::GitHub(payload),
-            unknown_keys_warning: None,
+            test_plan_warnings: Vec::new(),
             link: Some(known_link),
         })
     }
@@ -306,17 +306,14 @@ impl PayloadWithMeta<PreparedOrGitHub> {
                 workload_config_patch: self.workload_config_patch,
                 requires_dedicated_cluster: self.requires_dedicated_cluster,
                 link: self.link,
-                unknown_keys_warning: None,
+                test_plan_warnings: Vec::new(),
                 payload,
             },
 
             PreparedOrGitHub::GitHub(payload) => {
                 info!("attempting to pull test plan details from GitHub");
-                let location = format!("{}/{}/{}", payload.org, payload.repo, payload.path);
-                let PreparedGitHubPayload {
-                    payload,
-                    unknown_keys,
-                } = payload.into_prepared(cfg.server_context()).await?;
+                let PreparedGitHubPayload { payload, warnings } =
+                    payload.into_prepared(cfg.server_context()).await?;
 
                 PayloadWithMeta {
                     pool: self.pool,
@@ -325,7 +322,7 @@ impl PayloadWithMeta<PreparedOrGitHub> {
                     requires_dedicated_cluster: self.requires_dedicated_cluster,
                     link: self.link,
                     payload,
-                    unknown_keys_warning: unknown_keys_warning(&location, &unknown_keys),
+                    test_plan_warnings: warnings,
                 }
             }
         })
@@ -350,7 +347,7 @@ async fn init_run(
     )
     .await?;
 
-    if let Some(message) = &meta.unknown_keys_warning {
+    for message in &meta.test_plan_warnings {
         conn.record_run_warning(&test_run, Status::Initialising, message.clone())
             .await;
     }
@@ -374,17 +371,6 @@ fn deprecated_api_version_warning(version: ClientApiVersion) -> Option<String> {
     })
 }
 
-fn unknown_keys_warning(location: &str, unknown_keys: &[String]) -> Option<String> {
-    if unknown_keys.is_empty() {
-        return None;
-    }
-
-    Some(format!(
-        "unknown or deprecated keys in test plan {location}: {}",
-        unknown_keys.join(", ")
-    ))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -402,7 +388,7 @@ mod tests {
                 workload_config_patch: Default::default(),
                 requires_dedicated_cluster: false,
                 link: None,
-                unknown_keys_warning: None,
+                test_plan_warnings: Vec::new(),
                 payload: stub_payload(),
             },
             ClientApiVersion(API_VERSION),
@@ -424,14 +410,12 @@ mod tests {
         Ok(())
     }
 
-    #[test_case(None, &[]; "no unknown keys")]
-    #[test_case(Some("unknown keys found"), &["unknown keys found"]; "unknown keys")]
+    #[test_case(&[]; "no warnings")]
+    #[test_case(&["unknown keys found"]; "one warning")]
+    #[test_case(&["unknown keys found", "`matrix` is deprecated"]; "several warnings")]
     #[cfg_attr(not(feature = "db_tests"), ignore)]
     #[tokio::test]
-    async fn init_run_records_unknown_keys_warning(
-        unknown_keys_warning: Option<&str>,
-        expected_warnings: &[&str],
-    ) -> Result<()> {
+    async fn init_run_records_test_plan_warnings(expected_warnings: &[&str]) -> Result<()> {
         let test_run = init_run(
             &PayloadWithMeta {
                 pool: DEFAULT_POOL.clone(),
@@ -439,7 +423,7 @@ mod tests {
                 workload_config_patch: Default::default(),
                 requires_dedicated_cluster: false,
                 link: None,
-                unknown_keys_warning: unknown_keys_warning.map(String::from),
+                test_plan_warnings: expected_warnings.iter().map(|w| w.to_string()).collect(),
                 payload: stub_payload(),
             },
             ClientApiVersion(API_VERSION),
@@ -463,6 +447,7 @@ mod tests {
         let warnings: Vec<&str> = summary
             .status_history
             .iter()
+            .rev() // status history is newest first
             .filter_map(|u| u.warning())
             .collect();
 
@@ -491,7 +476,7 @@ mod tests {
                 workload_config_patch: Default::default(),
                 requires_dedicated_cluster: false,
                 link: None,
-                unknown_keys_warning: None,
+                test_plan_warnings: Vec::new(),
                 payload: stub_payload(),
             },
             ClientApiVersion(version),
@@ -512,20 +497,5 @@ mod tests {
         assert_eq!(warnings, expected_warnings);
 
         Ok(())
-    }
-
-    #[test]
-    fn unknown_keys_warning_is_none_without_unknown_keys() {
-        assert_eq!(unknown_keys_warning("org/repo/path", &[]), None);
-    }
-
-    #[test]
-    fn unknown_keys_warning_lists_location_and_keys() {
-        let keys = ["key0".to_string(), "key1".to_string()];
-
-        assert_eq!(
-            unknown_keys_warning("org/repo/path", &keys).as_deref(),
-            Some("unknown or deprecated keys in test plan org/repo/path: key0, key1")
-        );
     }
 }

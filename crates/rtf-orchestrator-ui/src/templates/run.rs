@@ -52,7 +52,7 @@ mod tests {
                 StatusUpdate {
                     status: Status::Initialising,
                     message: Some(as_warning(
-                        "unknown or deprecated keys in test plan org/repo/test-plan.yaml: scenario.typo",
+                        r#"Test plan org/repo/test-plan.yaml: Unknown or deprecated key "scenario.typo""#,
                     )),
                     updated_at: started,
                 },
