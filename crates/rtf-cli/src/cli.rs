@@ -82,12 +82,22 @@ pub enum Command {
     },
 
     // Plumbing commands
-    /// Expand a test plan matrix into JSON
-    ExpandMatrix {
-        /// Relative path to the test-plan.yaml file that should have its matrix expanded
+    /// Expand a test plan into its executions, output as JSON
+    ExpandExecutions {
+        /// Relative path to the test-plan.yaml file that should have its executions expanded
         test_plan_path: String,
 
-        /// Return the expanded matrix JSON in compact form
+        /// Return the expanded executions JSON in compact form
+        #[arg(long, short, action)]
+        compact: bool,
+    },
+
+    /// Deprecated name for `expand-executions`. It still outputs a `variants` key so existing
+    /// scripts keep working.
+    #[command(hide = true)]
+    ExpandMatrix {
+        test_plan_path: String,
+
         #[arg(long, short, action)]
         compact: bool,
     },

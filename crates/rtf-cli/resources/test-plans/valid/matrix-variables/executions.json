@@ -1,10 +1,10 @@
 {
-    "variants": [
+    "executions": [
         {
             "name": "execution_1",
             "variables": {
                 "message": "hello, ",
-                "scenario_subject": "sailor",
+                "scenario_subject": "darkness my old friend",
                 "setup_subject": "world!"
             }
         },
@@ -12,24 +12,24 @@
             "name": "execution_2",
             "variables": {
                 "message": "hello, ",
-                "scenario_subject": "father",
-                "setup_subject": "mother"
+                "scenario_subject": "darkness my old friend",
+                "setup_subject": "sailor"
             }
         },
         {
             "name": "execution_3",
             "variables": {
-                "message": "what a wonderful ",
-                "scenario_subject": "sailor",
+                "message": "hello, ",
+                "scenario_subject": "is it me you're looking for?",
                 "setup_subject": "world!"
             }
         },
         {
             "name": "execution_4",
             "variables": {
-                "message": "what a wonderful ",
-                "scenario_subject": "father",
-                "setup_subject": "mother"
+                "message": "hello, ",
+                "scenario_subject": "is it me you're looking for?",
+                "setup_subject": "sailor"
             }
         }
     ]

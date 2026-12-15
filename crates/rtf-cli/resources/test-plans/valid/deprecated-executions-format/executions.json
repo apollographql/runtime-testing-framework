@@ -1,5 +1,5 @@
 {
-  "variants": [
+  "executions": [
     {
       "name": "deprecated_a_c",
       "variables": {

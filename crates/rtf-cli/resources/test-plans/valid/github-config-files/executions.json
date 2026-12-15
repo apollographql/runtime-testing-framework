@@ -1,10 +1,9 @@
 {
-    "variants": [
+    "executions": [
         {
             "name": "execution_1",
             "variables": {
-                "bar": "bar",
-                "foo": "foo"
+                "message": "hello, world!"
             }
         }
     ]

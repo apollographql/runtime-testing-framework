@@ -1,0 +1,36 @@
+{
+    "executions": [
+        {
+            "name": "execution_1",
+            "variables": {
+                "message": "hello, ",
+                "scenario_subject": "sailor",
+                "setup_subject": "world!"
+            }
+        },
+        {
+            "name": "execution_2",
+            "variables": {
+                "message": "hello, ",
+                "scenario_subject": "father",
+                "setup_subject": "mother"
+            }
+        },
+        {
+            "name": "execution_3",
+            "variables": {
+                "message": "what a wonderful ",
+                "scenario_subject": "sailor",
+                "setup_subject": "world!"
+            }
+        },
+        {
+            "name": "execution_4",
+            "variables": {
+                "message": "what a wonderful ",
+                "scenario_subject": "father",
+                "setup_subject": "mother"
+            }
+        }
+    ]
+}
