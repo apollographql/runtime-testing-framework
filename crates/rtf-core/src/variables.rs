@@ -103,7 +103,7 @@ impl Variables {
         let mut variable_sources = HashMap::new();
 
         // --vars variables read from a file can be individual variables, matrix dimensions, or
-        // compound matrix dimension groups
+        // compound dimension groups
         if let Some((source, from_variables)) = variable_json_data {
             validate_keys(&from_variables)?;
 
@@ -208,7 +208,7 @@ impl ParsedVariables {
     }
 
     /// Reconstruct the flat map of runtime overrides — scalars, matrix-dimension arrays, and
-    /// compound matrix dimension groups in a single object, mirroring the user's `--vars` / `-v`
+    /// compound dimension groups in a single object, mirroring the user's `--vars` / `-v`
     /// input. This is the form captured for the Orchestrator's trigger payload.
     ///
     /// A key can appear in more than one of these maps when the same name is supplied as a `-v`

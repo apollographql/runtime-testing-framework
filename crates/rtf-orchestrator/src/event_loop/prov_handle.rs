@@ -155,14 +155,14 @@ impl ProvisioningHandle {
         ex: &TestExecution,
     ) -> resolver::Result<(OrchestratorTestPlan, Arc<OrchestratorContext>)> {
         let (mut test_plan, ctx) = self
-            .with_shared(|shared| shared.variant_with_context(ex))
+            .with_shared(|shared| shared.execution_with_context(ex))
             .await?;
 
         let template_ctx = ctx.new_template_context(test_plan.executions.variables.clone());
 
         test_plan
             .try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)
-            .map_err(ResolverError::VariantTemplating)?;
+            .map_err(ResolverError::ExecutionTemplating)?;
 
         test_plan.try_check(&mut Vec::new(), ctx.as_ref())?;
 

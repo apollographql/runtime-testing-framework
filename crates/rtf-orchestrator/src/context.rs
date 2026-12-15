@@ -100,13 +100,13 @@ impl OrchestratorContext {
         let mut inline_cache = HashMap::new();
         let mut invalid = HashSet::new();
 
-        let variants = test_plan
+        let executions = test_plan
             .try_iter_executions()
-            .map_err(resolver::ResolverError::MatrixExpansion)?;
+            .map_err(resolver::ResolverError::ExecutionExpansion)?;
 
-        for (_, variant) in variants {
+        for (_, execution) in executions {
             let fps = self
-                .inline_and_check_variant(variant, &mut inline_cache)
+                .inline_and_check_execution(execution, &mut inline_cache)
                 .await?;
 
             if !fps.explicit_mount.is_empty() {
@@ -124,26 +124,26 @@ impl OrchestratorContext {
         }
     }
 
-    async fn inline_and_check_variant(
+    async fn inline_and_check_execution(
         &self,
-        mut variant: OrchestratorTestPlan,
+        mut execution: OrchestratorTestPlan,
         inline_cache: &mut HashMap<ProviderCacheKey, InlinedProvider>,
     ) -> resolver::Result<FileProviderServices> {
-        let variables = take(&mut variant.executions.variables);
+        let variables = take(&mut execution.executions.variables);
         let template_ctx = self.new_template_context(variables);
 
-        variant
+        execution
             .try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)
-            .map_err(ResolverError::VariantTemplating)?;
-        variant.try_check(&mut Vec::new(), self)?;
+            .map_err(ResolverError::ExecutionTemplating)?;
+        execution.try_check(&mut Vec::new(), self)?;
 
-        variant
+        execution
             .environment
             .spec
             .inline_manifest_files(self, inline_cache)
             .await?;
 
-        Ok(variant
+        Ok(execution
             .environment
             .spec
             .file_provider_services_from_inline())

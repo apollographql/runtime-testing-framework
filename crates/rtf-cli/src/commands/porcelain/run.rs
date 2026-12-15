@@ -121,7 +121,7 @@ async fn run_one(
     info!("templating test plan");
     test_plan.try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)?;
 
-    // checks are already run for all variants check_and_run_test_plan_with_context
+    // checks are already run for all executions in check_and_run_test_plan_with_context
     // so we don't need to run them again here.
 
     let (run_setup, run_scenario, run_teardown) = run_target.as_flags();

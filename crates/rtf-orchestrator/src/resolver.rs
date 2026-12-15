@@ -44,7 +44,7 @@ pub enum ResolverError {
     Inlining(#[from] rtf_config::inlining::Errors),
 
     #[error("unable to expand executions: {0}")]
-    MatrixExpansion(#[from] rtf_config::formats::Error),
+    ExecutionExpansion(#[from] rtf_config::formats::Error),
 
     #[error("serialisation error: {0}")]
     Serialisation(String),
@@ -62,10 +62,10 @@ pub enum ResolverError {
     UnknownPool(String),
 
     #[error("static checks failed: {0}")]
-    VariantCheck(#[from] rtf_config::checks::Errors),
+    ExecutionCheck(#[from] rtf_config::checks::Errors),
 
     #[error("templating failed: {0}")]
-    VariantTemplating(rtf_config::templating::Errors),
+    ExecutionTemplating(rtf_config::templating::Errors),
 }
 
 pub(crate) type Result<T> = std::result::Result<T, ResolverError>;
@@ -73,7 +73,7 @@ pub(crate) type Result<T> = std::result::Result<T, ResolverError>;
 /// A long lived Tokio task that is responsible for running all RTF related logic that executes
 /// within the server.
 ///
-/// See `resolve_variant` below for the specific [rtf_config] logic that is run on the server.
+/// See `resolve_config` below for the specific [rtf_config] logic that is run on the server.
 ///
 /// # Differences compared to `rtf_cli`
 /// The resolution logic used here only supports processing a [OrchestratorTestPlan] that has been submitted
@@ -206,7 +206,7 @@ where
         .await;
 
     let (ctx, test_plan, cache_keys_by_name) = prepare_resolution(cfg, payload.clone()).await?;
-    let expanded_matrix = test_plan.executions.try_expand()?;
+    let executions = test_plan.executions.try_expand()?;
 
     let pool = test_run.workload_pool();
     if !cfg.workload_clusters.available_pools().contains(&pool) {
@@ -229,7 +229,7 @@ where
 
     try_provision_executions(
         test_run,
-        expanded_matrix,
+        executions,
         cache_keys_by_name,
         executions_per_file_provider,
         update_handle,
@@ -292,15 +292,15 @@ async fn prepare_resolution(
     let mut cache_keys_by_name = HashMap::new();
 
     // Run full static checks up front before creating executions and pushing to the queue
-    for (name, mut variant) in test_plan.try_iter_executions()? {
-        let variables = take(&mut variant.executions.variables);
+    for (name, mut execution) in test_plan.try_iter_executions()? {
+        let variables = take(&mut execution.executions.variables);
         let template_ctx = ctx.new_template_context(variables);
 
-        variant
+        execution
             .try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)
-            .map_err(ResolverError::VariantTemplating)?;
-        variant.try_check(&mut Vec::new(), &ctx)?;
-        cache_keys_by_name.insert(name, variant.file_provider_cache_keys());
+            .map_err(ResolverError::ExecutionTemplating)?;
+        execution.try_check(&mut Vec::new(), &ctx)?;
+        cache_keys_by_name.insert(name, execution.file_provider_cache_keys());
 
         // If running on a single CPU then this loop becomes blocking
         // yield_now gives other tasks the chance to schedule if required
@@ -312,7 +312,7 @@ async fn prepare_resolution(
 
 async fn try_provision_executions<H>(
     test_run: &TestRun,
-    expanded_matrix: Vec<(String, HashMap<String, Scalar>)>,
+    executions: Vec<(String, HashMap<String, Scalar>)>,
     mut cache_keys_by_name: HashMap<String, HashSet<ProviderCacheKey>>,
     executions_per_file_provider: Arc<Mutex<HashMap<ProviderCacheKey, HashSet<Uuid>>>>,
     update_handle: &mut H,
@@ -326,7 +326,7 @@ where
     let run_id = test_run.uuid();
     let pool = test_run.workload_pool();
 
-    for (i, (name, _)) in expanded_matrix.iter().enumerate() {
+    for (i, (name, _)) in executions.iter().enumerate() {
         let res = prov_handle
             .request_provisioning(test_run, name, i, pool.clone(), update_handle)
             .await;
@@ -524,7 +524,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn prepare_resolution_builds_file_provider_cache_keys_by_variant_name() {
+    async fn prepare_resolution_builds_file_provider_cache_keys_by_execution_name() {
         let cfg = Config::for_test();
 
         let (_, _, cache_keys_by_name) =
@@ -555,7 +555,7 @@ mod tests {
         let mut handle = mock_handle_with_run(&tr);
 
         let tp = payload_with_shared_and_unique_file_providers().test_plan;
-        let expanded_matrix = tp.executions.try_expand().unwrap();
+        let executions = tp.executions.try_expand().unwrap();
         let ctx = OrchestratorContext::new(&cfg);
         let executions_per_file_provider = ctx.executions_per_file_provider();
 
@@ -580,7 +580,7 @@ mod tests {
 
         let res = try_provision_executions(
             &tr,
-            expanded_matrix,
+            executions,
             cache_keys_by_name,
             executions_per_file_provider.clone(),
             &mut handle,
@@ -640,7 +640,7 @@ mod tests {
     }
 
     fn payload_with_bad_variant_names() -> PreparedPayload {
-        // name_template references a variable not in dimensions → MatrixExpansion fails
+        // name_template references a variable not in dimensions → ExecutionExpansion fails
         let mut test_plan = minimal_orchestrator_test_plan(vec![]);
         test_plan.executions = Executions {
             name_template: Some("${nonexistent}".to_string()),
@@ -817,7 +817,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn resolve_test_plan_variant_static_check_fails_sets_run_unrunnable() {
+    async fn resolve_test_plan_execution_static_check_fails_sets_run_unrunnable() {
         let test_run = TestRun::create_stub(1, "test");
         let mut handle = mock_handle_with_run(&test_run);
         let cfg = Config::for_test();
@@ -960,7 +960,7 @@ mod tests {
         let tr = TestRun::create_stub(1, "test");
 
         // No `test_runs` registered on the handle: init_execution will fail with
-        // `UnknownTestRun` for every variant.
+        // `UnknownTestRun` for every execution.
         let mut handle = MockUpdateHandle::default();
         let cfg = Config::for_test();
         let (_eq, ph, _, _) = EventQueue::new(&cfg.workload_clusters);

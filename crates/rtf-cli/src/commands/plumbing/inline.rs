@@ -70,15 +70,15 @@ async fn inline_file_providers_with_context(
 
     let n = test_plan.executions.n_executions();
 
-    for (mut i, (variant_name, mut variant)) in test_plan.try_iter_executions()?.enumerate() {
+    for (mut i, (execution_name, mut execution)) in test_plan.try_iter_executions()?.enumerate() {
         i += 1;
         info!("inlining relative file providers for execution {i}/{n}");
         inline_one(
-            &mut variant,
+            &mut execution,
             mode,
             &variable_sources,
             &outdir,
-            Some(variant_name),
+            Some(execution_name),
             &mut ctx,
             &mut inline_cache,
         )

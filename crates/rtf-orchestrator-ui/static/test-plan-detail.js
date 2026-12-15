@@ -16,7 +16,7 @@ if (dataEl) init(JSON.parse(dataEl.textContent));
 function init(data) {
     const {
         VARS, PLAN_GROUPS, PLAN_GROUP_MEMBERS, freshState, defaults, isRequired, groupOf, standaloneVars, valuesOf,
-        isChanged, countOf, formulaOf, variantsOf, problemsOf, groupChanged, toOverrides, fromOverrides,
+        isChanged, countOf, formulaOf, executionsOf, problemsOf, groupChanged, toOverrides, fromOverrides,
         addToGroup, removeFromGroup, dissolveGroup, createGroup, resetGroup,
     } = createModel(data);
     const EMPTY_GROUP = { vars: [], entries: [] };
@@ -54,7 +54,7 @@ function init(data) {
                 saveName: "",
                 toastMessage: "",
                 toastShow: false,
-                variants: { total: 0, subtitle: "", cols: [], rows: [] },
+                executionPreview: { total: 0, subtitle: "", cols: [], rows: [] },
 
                 init() {
                     if (!initialRaw.trim()) return;
@@ -283,16 +283,16 @@ function init(data) {
                     if (!confirm(`Delete the registered variables “${name}” for everyone?`)) event.preventDefault();
                 },
 
-                showVariants() {
-                    const { cols, rows } = variantsOf(this);
+                showExecutions() {
+                    const { cols, rows } = executionsOf(this);
                     const total = this.total;
-                    this.variants = {
+                    this.executionPreview = {
                         total,
                         cols,
                         rows,
                         subtitle: `${this.formula}. Only varying variables are shown${rows.length < total ? `; first ${rows.length} listed` : ""}.`,
                     };
-                    this.$refs.variantsDialog.showModal();
+                    this.$refs.executionsDialog.showModal();
                 },
                 toast(message) {
                     this.toastMessage = message;

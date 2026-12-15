@@ -155,7 +155,7 @@ impl DockerComposeEnvironment {
     /// Host paths of each file provider's output paired with its name.
     ///
     /// Paths come from the provider cache rather than this run's providers directory because
-    /// providers already resolved by an earlier matrix variant aren't written again.
+    /// providers already resolved by an earlier execution aren't written again.
     fn file_provider_mounts(
         &self,
         ctx: &impl ResolutionContext,

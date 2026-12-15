@@ -93,8 +93,8 @@ impl Executions {
         pairs
     }
 
-    /// We expand out matrix variables as a cartesean product over all possible sets of variables we can
-    /// obtain when combined with any scalar variables we have.
+    /// We expand out matrix and compound dimensions as a cartesian product over all possible sets of
+    /// variables we can obtain when combined with any shared variables we have.
     ///
     /// The ordering for the expanded dimensions is defined as first being by the ascii-betical
     /// sort of the base dimension keys, followed by the user provided ordering of each dimension's

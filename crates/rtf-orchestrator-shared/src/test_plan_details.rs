@@ -396,22 +396,22 @@ impl ManifestLocation {
 }
 
 impl EnvironmentSummary {
-    /// A summary of what the environment will deploy, resolved for the first matrix variant.
+    /// A summary of what the environment will deploy, resolved for the first execution.
     /// `None` if the environment is skipped entirely (there's nothing to summarise).
     pub async fn try_from_test_plan(
         test_plan: &OrchestratorTestPlan,
         config_file_url: &str,
         ctx: &impl ResolutionContext,
     ) -> Result<Option<Self>, EnvironmentSummaryError> {
-        let (variant_name, mut variant) = test_plan
+        let (execution_name, mut execution) = test_plan
             .try_expand_execution(0)
             .map_err(EnvironmentSummaryError::Formats)?
-            .expect("a test plan always expands to at least one variant");
+            .expect("a test plan always expands to at least one execution");
 
-        let variables = take(&mut variant.executions.variables);
+        let variables = take(&mut execution.executions.variables);
         let template_ctx =
             TemplateContext::new(variables, HashMap::new(), ctx.custom_provider_definitions());
-        let missing = variant
+        let missing = execution
             .try_template_known(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)
             .map_err(EnvironmentSummaryError::Templating)?;
 
@@ -434,11 +434,11 @@ impl EnvironmentSummary {
                 summaries,
                 config_file_url,
                 manifests_vary_by_execution(test_plan),
-                (test_plan.executions.has_dimensions()).then_some(variant_name),
+                (test_plan.executions.has_dimensions()).then_some(execution_name),
             )
         };
 
-        match variant.environment.spec {
+        match execution.environment.spec {
             OrchestratorEnvironment::K8s(env) => {
                 Ok(Some(Self::K8s(summary(env.manifest_summaries(ctx)))))
             }
@@ -450,17 +450,18 @@ impl EnvironmentSummary {
     }
 }
 
-/// Whether any manifest provider is templated on a matrix variable, which is what would make
+/// Whether any manifest provider is templated on a dimension variable, which is what would make
 /// different executions deploy a different set of manifests.
 fn manifests_vary_by_execution(test_plan: &OrchestratorTestPlan) -> bool {
-    let matrix_keys: HashSet<&String> = test_plan.executions.dimension_variable_names().collect();
+    let dimension_names: HashSet<&String> =
+        test_plan.executions.dimension_variable_names().collect();
 
     test_plan
         .environment
         .spec
         .manifest_template_variables()
         .iter()
-        .any(|name| matrix_keys.contains(name))
+        .any(|name| dimension_names.contains(name))
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]

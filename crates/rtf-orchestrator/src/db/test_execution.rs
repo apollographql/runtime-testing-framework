@@ -12,7 +12,7 @@ use rtf_orchestrator_shared::{
 use sqlx::{Executor, FromRow, PgConnection};
 use uuid::Uuid;
 
-/// An individual `TestExecution` has the same semantics as a single RTF matrix variant and is our
+/// An individual `TestExecution` has the same semantics as a single RTF execution and is our
 /// unit of execution under the orchestrator.
 ///
 /// Each execution represents the running of a user provided RTF scenario inside of an ephemeral
