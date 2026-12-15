@@ -77,7 +77,7 @@ fn check_fails_when_cli_variable_overrides_compound_group_member() {
         .assert();
 
     res.failure().stderr(contains(
-        "cannot override members of compound matrix groups (\"setup_subject\" is a member of \"subjects\"): override the whole group or remove it by setting it to an empty array",
+        "cannot override members of compound dimensions (\"setup_subject\" is a member of \"subjects\"): override the whole group or remove it by setting it to an empty array",
     ));
 }
 
@@ -148,7 +148,7 @@ fn load_and_resolve_fails(file: &str, err_contains: &str) {
 
 #[test_case(
     "conflicting-keys.yaml",
-    "(test_plan) Conflicting variable and matrix definitions\nfoo";
+    "(test_plan) Variable defined more than once\nfoo";
     "conflicting keys"
 )]
 #[test_case(

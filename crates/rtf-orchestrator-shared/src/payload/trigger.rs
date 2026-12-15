@@ -170,7 +170,7 @@ impl PreparedPayload {
                 ctx.custom_provider_definitions(),
             );
 
-            debug!("extracting relative file providers for matrix variant {i}/{n}");
+            debug!("extracting relative file providers for execution {i}/{n}");
             variant.try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)?;
             try_extract_relative_files(&variant, &mut files, &ctx).await?;
         }

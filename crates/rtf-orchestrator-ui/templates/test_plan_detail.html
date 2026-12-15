@@ -172,9 +172,9 @@
         <p class="muted">This environment applies whatever is in these manifests to the cluster namespace &mdash; open them on GitHub to see exactly what will be deployed.</p>
         {% endif %}
         {% if env.manifests_vary_by_execution %}
-        <p class="muted">Different matrix combinations may use different {% if env.is_docker_compose() %}compose files{% else %}manifests{% endif %}.</p>
+        <p class="muted">Different executions may use different {% if env.is_docker_compose() %}compose files{% else %}manifests{% endif %}.</p>
         {% else %}
-        <p class="muted">Every matrix combination uses these same {% if env.is_docker_compose() %}compose files{% else %}manifests{% endif %}.</p>
+        <p class="muted">Every execution uses these same {% if env.is_docker_compose() %}compose files{% else %}manifests{% endif %}.</p>
         {% endif %}
         {% if env.has_unresolved() %}
         <div class="info-box">

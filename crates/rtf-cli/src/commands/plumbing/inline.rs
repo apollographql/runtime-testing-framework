@@ -72,7 +72,7 @@ async fn inline_file_providers_with_context(
 
     for (mut i, (variant_name, mut variant)) in test_plan.try_iter_executions()?.enumerate() {
         i += 1;
-        info!("inlining relative file providers for matrix variant {i}/{n}");
+        info!("inlining relative file providers for execution {i}/{n}");
         inline_one(
             &mut variant,
             mode,

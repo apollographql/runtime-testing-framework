@@ -43,7 +43,7 @@ pub enum ResolverError {
     #[error("inlining failed: {0}")]
     Inlining(#[from] rtf_config::inlining::Errors),
 
-    #[error("unable to expand matrix variants: {0}")]
+    #[error("unable to expand executions: {0}")]
     MatrixExpansion(#[from] rtf_config::formats::Error),
 
     #[error("serialisation error: {0}")]
@@ -775,7 +775,7 @@ mod tests {
     }
 
     #[test_case(payload_with_conflicting_var(), "templating pre-check failed:"; "templating_check_fails")]
-    #[test_case(payload_with_bad_variant_names(), "unable to expand matrix variants:"; "matrix_expansion_fails")]
+    #[test_case(payload_with_bad_variant_names(), "unable to expand executions:"; "matrix_expansion_fails")]
     #[tokio::test]
     async fn resolve_test_plan_prepare_failure_sets_run_unrunnable(
         payload: PreparedPayload,

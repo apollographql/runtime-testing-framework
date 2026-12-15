@@ -16,7 +16,7 @@ pub enum Error {
     ConflictingKeys(Vec<String>),
 
     #[error(
-        "cannot override members of compound matrix groups ({}): override the whole group or remove it by setting it to an empty array",
+        "cannot override members of compound dimensions ({}): override the whole group or remove it by setting it to an empty array",
         format_member_overrides(.0)
     )]
     CompoundMemberConflict(Vec<CompoundMemberConflict>),
