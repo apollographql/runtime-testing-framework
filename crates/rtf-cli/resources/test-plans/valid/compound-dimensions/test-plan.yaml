@@ -4,7 +4,7 @@ description: |
 
 executions:
   compound_dimensions:
-    include:
+    subjects:
       - setup_subject: "world!"
         scenario_subject: "sailor"
 

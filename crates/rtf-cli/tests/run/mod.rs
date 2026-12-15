@@ -239,7 +239,7 @@ fn matrix_compound_override_replaces_the_whole_group() {
     prepare_rtf_run_with_vars_file(
         "resources/test-plans/valid/compound-dimensions",
         r#"{
-            "include": [
+            "subjects": [
                 {"setup_subject": "fish", "scenario_subject": "chips"},
                 {"setup_subject": "bread", "scenario_subject": "butter"}
             ]
@@ -262,7 +262,7 @@ fn matrix_compound_override_removed_via_empty_array_frees_its_inner_variables() 
     prepare_rtf_run_with_vars_file(
         "resources/test-plans/valid/compound-dimensions",
         r#"{
-            "include": [],
+            "subjects": [],
             "setup_subject": "beach",
             "scenario_subject": "towel"
         }"#,

@@ -77,7 +77,7 @@ fn check_fails_when_cli_variable_overrides_compound_group_member() {
         .assert();
 
     res.failure().stderr(contains(
-        "cannot override members of compound matrix groups (\"setup_subject\" is a member of \"include\"): override the whole group or remove it by setting it to an empty array",
+        "cannot override members of compound matrix groups (\"setup_subject\" is a member of \"subjects\"): override the whole group or remove it by setting it to an empty array",
     ));
 }
 
@@ -177,9 +177,9 @@ fn load_and_resolve_fails(file: &str, err_contains: &str) {
     "inconsistent matrix variables"
 )]
 #[test_case(
-    "inconsistent-matrix-include.yaml",
-    "(executions.compound_dimensions.include) Inconsistent compound dimension entries\ncompound dimension \"include\" entries must set the same variables with the same types";
-    "inconsistent matrix include"
+    "inconsistent-compound-dimensions.yaml",
+    "(executions.compound_dimensions.pairs) Inconsistent compound dimension entries\ncompound dimension \"pairs\" entries must set the same variables with the same types";
+    "inconsistent compound dimensions"
 )]
 #[test_case(
     "missing-variables.yaml",
