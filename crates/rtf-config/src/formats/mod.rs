@@ -37,6 +37,11 @@ pub(crate) fn backticked_list(keys: &[String]) -> String {
 /// Errors that can be encountered resolving config files
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error(
+        "The `executions.name_template` {name_template:?} contains `{{{{`: it uses `${{variable}}` substitution, not `{{{{ variable }}}}` templating"
+    )]
+    DoubleBraceNameTemplate { name_template: String },
+
     #[error("One or more file providers failed to run:\n{}", .errs.join("\n"))]
     FailedFileProviders { errs: Vec<String> },
 

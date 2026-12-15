@@ -104,6 +104,14 @@ impl Executions {
     /// When generating execution names from a user provided template we validate the template
     /// itself and also ensure that the generated names are unique.
     pub fn try_expand(&self) -> Result<Vec<(String, HashMap<String, Scalar>)>> {
+        if let Some(name_template) = &self.name_template
+            && name_template.contains("{{")
+        {
+            return Err(Error::DoubleBraceNameTemplate {
+                name_template: name_template.clone(),
+            });
+        }
+
         let executions: Vec<_> = self
             .sorted_dimensions()
             .into_iter()
@@ -625,6 +633,27 @@ mod tests {
         match m.try_expand() {
             Err(Error::UnknownMatrixVariantTemplateVariables { variables }) => {
                 assert_eq!(variables, expected)
+            }
+
+            Ok(ok) => panic!("expected error, got {ok:?}"),
+            Err(e) => panic!("unexpected error: {e}"),
+        }
+    }
+
+    // Two values would otherwise give duplicate names, hiding the real mistake.
+    #[test_case(&["X"]; "one execution")]
+    #[test_case(&["X", "Y"]; "several executions")]
+    #[test]
+    fn try_expand_rejects_double_brace_name_template(values: &[&str]) {
+        let m = Executions {
+            name_template: Some("run_{{ a }}".into()),
+            matrix_dimensions: dims(&[("a", values)]),
+            ..Default::default()
+        };
+
+        match m.try_expand() {
+            Err(Error::DoubleBraceNameTemplate { name_template }) => {
+                assert_eq!(name_template, "run_{{ a }}")
             }
 
             Ok(ok) => panic!("expected error, got {ok:?}"),

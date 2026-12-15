@@ -1,0 +1,25 @@
+name: double-brace-name-template
+description: |
+  Check the error shown when the name template uses `{{ }}` instead of `${}`
+
+executions:
+  name_template: "run_{{ foo }}"
+  matrix_dimensions:
+    foo: ["foo1", "foo2"]
+
+scenario:
+  inline:
+    name: inline-scenario
+    description: an inline scenario
+    command:
+      name: scenario.sh
+      kind: inline
+      content: |
+        #!/usr/bin/env sh
+        echo "Hello, World!"
+
+environment:
+  inline:
+    name: inline-environment
+    description: an inline environment
+    skip: true

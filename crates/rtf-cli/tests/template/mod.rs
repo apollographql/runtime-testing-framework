@@ -240,6 +240,19 @@ fn duplicate_variant_names_fails() {
     ));
 }
 
+#[test]
+fn double_brace_name_template_fails() {
+    let mut cmd = cargo_bin_cmd!("rtf");
+    let res = cmd
+        .arg("template")
+        .arg("resources/test-plans/invalid/templating/double-brace-name-template.yaml")
+        .assert();
+
+    res.failure().stderr(contains(
+        "The `executions.name_template` \"run_{{ foo }}\" contains `{{`: it uses `${variable}` substitution, not `{{ variable }}` templating",
+    ));
+}
+
 #[test_case(
     "missing-graphos-key.yaml",
     "(scenario.LICENSE_FILE) No API key provided for calling the Apollo GraphOS API\nexpected os env key APOLLO_KEY";
