@@ -199,7 +199,7 @@ impl Default for RawMatrix {
 }
 
 impl RawMatrix {
-    fn into_executions(self, variables: HashMap<String, Scalar>) -> Executions {
+    pub fn into_executions(self, variables: HashMap<String, Scalar>) -> Executions {
         match self {
             RawMatrix::Full(raw) => {
                 let mut e = Executions {

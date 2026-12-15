@@ -3,7 +3,7 @@
 
 TP_PATH="./resources/test-plans/valid/minimal/test-plan.yaml"
 # Keep in step with API_VERSION in rtf-orchestrator-shared
-API_VERSION_HEADER="x-rtf-api-version: 1"
+API_VERSION_HEADER="x-rtf-api-version: 2"
 # ../../../rtf-morgue/test-plans/router-validation/rep-compatible/test-plan.yaml
 
 echo ":: Triggering test run using $TP_PATH"
