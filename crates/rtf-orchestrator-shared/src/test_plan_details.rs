@@ -145,6 +145,10 @@ pub struct TestPlanDetails {
     pub registered_variables: BTreeMap<String, HashMap<String, VariableOverride>>,
     #[serde(default)]
     pub unknown_keys: Vec<String>,
+    /// Everything to show the test plan's owners about its config, including each of
+    /// `unknown_keys`: see [LoadedTestPlan::warnings](rtf_config::formats::LoadedTestPlan::warnings).
+    #[serde(default)]
+    pub warnings: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, SimpleObject)]

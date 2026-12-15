@@ -348,8 +348,15 @@ type TestPlanDetails {
   environment: EnvironmentSummary
   matrix: MatrixSummary!
   source: TestPlanSource!
+  """
+  Keys in the test plan's config that RTF doesn't recognise. `warnings` already lists them.
+  """
   unknownKeys: [String!]!
   variables: [TestPlanVariable!]!
+  """
+  Everything to show the test plan's owners about its config, including its unknown keys.
+  """
+  warnings: [String!]!
 }
 
 type TestPlanHistory {

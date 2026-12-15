@@ -169,9 +169,9 @@ mod tests {
     }
 
     #[test]
-    fn warnings_snapshot_unknown_keys() {
+    fn warnings_snapshot() {
         insta::assert_snapshot!(render_fragment!(
-            preview::test_plan_detail_unknown_keys().as_warnings()
+            preview::test_plan_detail_warnings().as_warnings()
         ));
     }
 

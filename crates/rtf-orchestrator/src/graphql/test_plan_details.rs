@@ -119,8 +119,14 @@ impl TestPlanDetails {
         self.0.environment.clone().map(EnvironmentSummary)
     }
 
+    /// Keys in the test plan's config that RTF doesn't recognise. `warnings` already lists them.
     async fn unknown_keys(&self) -> &[String] {
         &self.0.unknown_keys
+    }
+
+    /// Everything to show the test plan's owners about its config, including its unknown keys.
+    async fn warnings(&self) -> &[String] {
+        &self.0.warnings
     }
 }
 

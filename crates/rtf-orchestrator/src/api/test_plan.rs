@@ -77,6 +77,7 @@ async fn test_plan_details_from_github_at_sha(
         &ctx,
     )
     .await?;
+    let warnings = loaded.warnings();
     let unknown_keys = loaded.unknown_keys().to_vec();
     let (test_plan, sources) = loaded.into_parts();
 
@@ -105,6 +106,7 @@ async fn test_plan_details_from_github_at_sha(
         pool: Default::default(),
         history: Default::default(),
         registered_variables: Default::default(),
+        warnings,
         unknown_keys,
     })
 }
