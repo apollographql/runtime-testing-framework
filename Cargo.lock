@@ -4730,6 +4730,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "rtf-testplan-builder"
+version = "0.1.0"
+dependencies = [
+ "assert_fs",
+ "predicates",
+ "rtf-config",
+ "simple_test_case",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "rust-embed"
 version = "8.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,14 @@
+[package]
+name = "rtf-testplan-builder"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+rtf-config = { path = "../rtf-config" }
+thiserror.workspace = true
+
+[dev-dependencies]
+assert_fs.workspace = true
+predicates.workspace = true
+simple_test_case.workspace = true
