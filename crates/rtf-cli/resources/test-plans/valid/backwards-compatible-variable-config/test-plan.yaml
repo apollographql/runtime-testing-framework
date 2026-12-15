@@ -27,6 +27,9 @@ environment:
   inline:
     name: inline-environment
     description: an inline environment
+    values:
+      - name: bar
+        description: A value bar
     setup:
       command:
         name: setup.sh
@@ -34,6 +37,8 @@ environment:
         content: |
           #!/usr/bin/env sh
           echo "Hello, World!"
+      env_vars:
+        BAR: "{{ bar }}"
     teardown:
       command:
         name: teardown.sh
