@@ -639,7 +639,7 @@ mod tests {
         }
     }
 
-    fn payload_with_bad_variant_names() -> PreparedPayload {
+    fn payload_with_bad_name_template() -> PreparedPayload {
         // name_template references a variable not in dimensions → ExecutionExpansion fails
         let mut test_plan = minimal_orchestrator_test_plan(vec![]);
         test_plan.executions = Executions {
@@ -775,7 +775,7 @@ mod tests {
     }
 
     #[test_case(payload_with_conflicting_var(), "templating pre-check failed:"; "templating_check_fails")]
-    #[test_case(payload_with_bad_variant_names(), "unable to expand executions:"; "matrix_expansion_fails")]
+    #[test_case(payload_with_bad_name_template(), "unable to expand executions:"; "execution_expansion_fails")]
     #[tokio::test]
     async fn resolve_test_plan_prepare_failure_sets_run_unrunnable(
         payload: PreparedPayload,

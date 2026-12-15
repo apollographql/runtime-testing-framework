@@ -1,6 +1,6 @@
-name: matrix-later-variant-fails-check
+name: later-execution-fails-check
 description: |
-  Check that errors are reported for a matrix variant that is not the first one. The second variant
+  Check that errors are reported for an execution that is not the first one. The second execution
   has a graph_ref that is not in the form graph@variant. APOLLO_KEY must be set to a (dummy) value
   in the environment so that only the invalid graph ref is reported.
 
@@ -20,7 +20,7 @@ scenario:
       kind: inline
       content: |
         #!/usr/bin/env sh
-        echo "variant has executed"
+        echo "execution has run"
     file_providers:
       - name: supergraph.graphql
         env_var: SUPERGRAPH
@@ -37,11 +37,11 @@ environment:
         kind: inline
         content: |
           #!/usr/bin/env sh
-          echo "variant has executed"
+          echo "execution has run"
     teardown:
       command:
         name: teardown.sh
         kind: inline
         content: |
           #!/usr/bin/env sh
-          echo "variant has executed"
+          echo "execution has run"

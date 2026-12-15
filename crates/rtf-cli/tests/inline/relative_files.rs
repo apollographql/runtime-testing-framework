@@ -41,9 +41,9 @@ fn matrix_succeeds() {
 }
 
 #[test]
-fn matrix_custom_variant_names_succeeds() {
+fn custom_name_template_succeeds() {
     let mut cmd =
-        prepare_rtf_inline_relative_files("resources/test-plans/valid/custom-matrix-variant-names");
+        prepare_rtf_inline_relative_files("resources/test-plans/valid/custom-name-template");
     cmd.assert().success();
 
     cmd.list_files();

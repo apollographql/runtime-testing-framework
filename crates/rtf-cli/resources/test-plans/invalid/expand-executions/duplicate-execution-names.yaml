@@ -1,9 +1,10 @@
-name: inconsistent-matrix-include
+name: duplicate-execution-names
 description: |
-  Check the error shown when there are inconsistent keys in the matrix include
+  Check the error shown when the name template gives executions duplicate names
 
 executions:
   name_template: "${foo}"
+
   matrix_dimensions:
     foo: ["foo"]
     bar: ["bar1", "bar2"]

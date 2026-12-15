@@ -1,31 +1,23 @@
-name: matrix-later-variant-invalid-graph-ref
+name: duplicate-execution-names
 description: |
-  Check that errors are reported for a matrix variant that is not the first one. The second variant
-  has a graph_ref that is not in the form graph@variant. APOLLO_KEY must be set to a (dummy) value
-  in the environment so that only the invalid graph ref is reported.
+  Check the error shown when the name template gives executions duplicate names
 
 executions:
+  name_template: "${foo}"
   matrix_dimensions:
-    graph_ref: ["starstuff@current", "starstuff-no-variant"]
+    foo: ["foo"]
+    bar: ["bar1", "bar2"]
 
 scenario:
   inline:
     name: inline-scenario
     description: an inline scenario
-    variable_definitions:
-      - name: graph_ref
-        description: the graph ref to use
     command:
       name: scenario.sh
       kind: inline
       content: |
         #!/usr/bin/env sh
         echo "Hello, World!"
-    file_providers:
-      - name: supergraph.graphql
-        env_var: SUPERGRAPH
-        kind: graphos_supergraph
-        graph_ref: "{{ graph_ref }}"
 
 environment:
   inline:

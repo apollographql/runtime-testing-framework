@@ -20,7 +20,7 @@ fn is_executable() {
 #[test_case("allowed-values-variable"; "allowed values variable")]
 #[test_case("command-from-spec"; "command from spec")]
 #[test_case("compound-dimensions"; "compound dimensions")]
-#[test_case("custom-matrix-variant-names"; "custom matrix variant names")]
+#[test_case("custom-name-template"; "custom name template")]
 #[test_case("custom-provider-default-value"; "custom provider default value")]
 #[test_case("custom-provider-static-argument"; "custom provider static argument")]
 #[test_case("custom-provider-templated-variable"; "custom provider templated variable")]
@@ -228,11 +228,11 @@ fn templating_fails(file: &str, err_contains: &str) {
 }
 
 #[test]
-fn duplicate_variant_names_fails() {
+fn duplicate_execution_names_fails() {
     let mut cmd = cargo_bin_cmd!("rtf");
     let res = cmd
         .arg("template")
-        .arg("resources/test-plans/invalid/templating/duplicate-variant-names.yaml")
+        .arg("resources/test-plans/invalid/templating/duplicate-execution-names.yaml")
         .assert();
 
     res.stderr(contains(
@@ -363,7 +363,7 @@ fn check_fails_for_execution_that_is_not_the_first() {
         .env_clear()
         .env("APOLLO_KEY", "dummy")
         .arg("template")
-        .arg("resources/test-plans/invalid/checks/matrix-later-variant-invalid-graph-ref.yaml")
+        .arg("resources/test-plans/invalid/checks/later-execution-invalid-graph-ref.yaml")
         .arg("--check")
         .assert();
 
@@ -422,7 +422,7 @@ fn warns_on_unknown_keys() {
 #[test_case("allowed-values-variable", &[]; "allowed values variable")]
 #[test_case("command-from-spec", &[]; "command from spec")]
 #[test_case("compound-dimensions", &[]; "compound dimensions")]
-#[test_case("custom-matrix-variant-names", &[]; "custom matrix variant names")]
+#[test_case("custom-name-template", &[]; "custom name template")]
 #[test_case("custom-provider-default-value", &[]; "custom provider default value")]
 #[test_case("custom-provider-static-argument", &[]; "custom provider static argument")]
 #[test_case("custom-provider-templated-variable", &[]; "custom provider templated variable")]

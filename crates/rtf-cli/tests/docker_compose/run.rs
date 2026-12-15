@@ -23,7 +23,7 @@ fn docker_compose_with_label_environment_produces_expected_output() {
 
 #[test]
 #[ignore = "requires docker on the PATH"]
-fn docker_compose_with_label_environment_runs_every_matrix_variant() {
+fn docker_compose_with_label_environment_runs_every_execution() {
     prepare_rtf_run("resources/test-plans/valid/docker-compose-environment-with-label-matrix")
         .assert()
         .success()

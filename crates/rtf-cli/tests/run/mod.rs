@@ -210,8 +210,8 @@ fn regression_relative_path_from_variable() {
 }
 
 #[test]
-fn matrix_custom_variant_names_work() {
-    let mut cmd = prepare_rtf_run("resources/test-plans/valid/custom-matrix-variant-names");
+fn custom_name_template_works() {
+    let mut cmd = prepare_rtf_run("resources/test-plans/valid/custom-name-template");
     cmd.assert().success();
     cmd.assert_path_exists("output/world!-mother");
     cmd.assert_path_exists("output/world!-father");
@@ -413,13 +413,13 @@ fn run_with_existing_outdir_and_force_succeeds() {
 }
 
 #[test]
-fn check_errors_in_a_later_execution_fail_before_any_variant_executes() {
-    prepare_rtf_run("resources/test-plans/invalid/run/matrix-later-variant-fails-check")
+fn check_errors_in_a_later_execution_fail_before_any_execution_runs() {
+    prepare_rtf_run("resources/test-plans/invalid/run/later-execution-fails-check")
         .env("APOLLO_KEY", "dummy")
         .assert()
         .failure()
         .stderr(contains("(execution_2.scenario.SUPERGRAPH)"))
-        .stdout(contains("variant has executed").not());
+        .stdout(contains("execution has run").not());
 }
 
 #[test]
