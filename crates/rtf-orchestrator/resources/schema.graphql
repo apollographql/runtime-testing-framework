@@ -98,8 +98,8 @@ enum EnvironmentKind {
 type EnvironmentSummary {
   kind: EnvironmentKind!
   manifests: [ManifestEntry!]!
-  manifestsVaryByMatrix: Boolean!
-  resolvedForVariant: String
+  manifestsVaryByExecution: Boolean!
+  resolvedForExecution: String
 }
 
 type EventQueueSnapshot {

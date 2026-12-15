@@ -908,8 +908,8 @@ pub(crate) mod mocks {
                             "https://github.com/apollographql/runtime-testing-framework/blob/main/test-plans/example.yaml",
                         )),
                     ],
-                    manifests_vary_by_matrix: false,
-                    resolved_for_variant: Some("region_us-east-1".to_owned()),
+                    manifests_vary_by_execution: false,
+                    resolved_for_execution: Some("region_us-east-1".to_owned()),
                 },
             )),
             history: TestPlanHistory::default(),
@@ -946,8 +946,8 @@ pub(crate) mod mocks {
                         "https://github.com/apollographql/runtime-testing-framework/blob/main/test-plans/example.yaml",
                     )),
                 ],
-                manifests_vary_by_matrix: true,
-                resolved_for_variant: Some("region_us-east-1".to_owned()),
+                manifests_vary_by_execution: true,
+                resolved_for_execution: Some("region_us-east-1".to_owned()),
             })),
             ..sample_test_plan_details(uuid)
         }

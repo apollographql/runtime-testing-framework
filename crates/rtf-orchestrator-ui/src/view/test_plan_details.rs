@@ -79,7 +79,7 @@ pub enum EnvironmentKind {
 pub struct EnvironmentDetailView {
     pub kind: EnvironmentKind,
     pub manifests: Vec<ManifestEntry>,
-    pub manifests_vary_by_matrix: bool,
+    pub manifests_vary_by_execution: bool,
 }
 
 impl EnvironmentDetailView {
@@ -92,7 +92,7 @@ impl EnvironmentDetailView {
         Self {
             kind,
             manifests: summary.manifests,
-            manifests_vary_by_matrix: summary.manifests_vary_by_matrix,
+            manifests_vary_by_execution: summary.manifests_vary_by_execution,
         }
     }
 
@@ -383,8 +383,8 @@ mod tests {
     fn manifest_summary(manifests: Vec<ManifestEntry>) -> ManifestEnvironmentSummary {
         ManifestEnvironmentSummary {
             manifests,
-            manifests_vary_by_matrix: false,
-            resolved_for_variant: None,
+            manifests_vary_by_execution: false,
+            resolved_for_execution: None,
         }
     }
 

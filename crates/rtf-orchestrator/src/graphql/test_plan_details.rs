@@ -257,12 +257,12 @@ impl EnvironmentSummary {
         &self.manifest_summary().manifests
     }
 
-    async fn manifests_vary_by_matrix(&self) -> bool {
-        self.manifest_summary().manifests_vary_by_matrix
+    async fn manifests_vary_by_execution(&self) -> bool {
+        self.manifest_summary().manifests_vary_by_execution
     }
 
-    async fn resolved_for_variant(&self) -> Option<&str> {
-        self.manifest_summary().resolved_for_variant.as_deref()
+    async fn resolved_for_execution(&self) -> Option<&str> {
+        self.manifest_summary().resolved_for_execution.as_deref()
     }
 }
 
