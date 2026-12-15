@@ -40,7 +40,7 @@ pub enum ErrorKind {
     IncompatibleAllowedValues,
 
     #[strum(to_string = "Inconsistent compound dimension entries")]
-    InconsistentMatrixCompound,
+    InconsistentCompoundDimension,
 
     #[strum(to_string = "Inconsistent types for matrix variable")]
     InconsistentMatrixVariable,

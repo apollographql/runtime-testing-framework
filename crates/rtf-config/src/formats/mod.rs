@@ -43,6 +43,9 @@ pub enum Error {
     )]
     DoubleBraceNameTemplate { name_template: String },
 
+    #[error("The `executions.name_template` produced duplicate names: {duplicates:?}")]
+    DuplicateExecutionNames { duplicates: Vec<String> },
+
     #[error("One or more file providers failed to run:\n{}", .errs.join("\n"))]
     FailedFileProviders { errs: Vec<String> },
 
@@ -62,14 +65,11 @@ pub enum Error {
     )]
     MixedExecutionsFormat { deprecated_keys: Vec<String> },
 
-    #[error("The `executions.name_template` produced duplicate names: {duplicates:?}")]
-    NonUniqueMatrixVariantNames { duplicates: Vec<String> },
-
     #[error("The 'namespace' label is reserved and must not appear in PromQL selectors")]
     ReservedNamespaceLabel,
 
     #[error("The `executions.name_template` references unknown variables: {variables:?}")]
-    UnknownMatrixVariantTemplateVariables { variables: Vec<String> },
+    UnknownNameTemplateVariables { variables: Vec<String> },
 
     #[error("The config file being parsed was invalid:\n{0}")]
     Validation(#[from] checks::Errors),

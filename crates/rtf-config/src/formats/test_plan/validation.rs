@@ -475,7 +475,7 @@ mod tests {
         let mut test_plan =
             templatable_test_plan(variables, dimensions, include, &[], &[], &[], &[]);
 
-        let expected_err_kind = ErrorKind::InconsistentMatrixCompound;
+        let expected_err_kind = ErrorKind::InconsistentCompoundDimension;
         let expected_err_message = "compound dimension \"include\" entries must set the same variables with the same types";
 
         let res = test_plan.check_templating_will_work(&HashMap::new(), &Context::new());
