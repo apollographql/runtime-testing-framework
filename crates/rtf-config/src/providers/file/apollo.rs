@@ -32,6 +32,15 @@ use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, path::Path, pin::Pin, sync::Arc};
 use tracing::warn;
 
+/// Template variables can't be null, so an empty launch ID is how a test plan asks for the latest
+/// launch while still exposing `launch_id` as a variable.
+fn resolved_launch_id(field: &Option<Field<String>>) -> Option<String> {
+    field
+        .as_ref()
+        .map(|f| f.as_resolved().to_string())
+        .filter(|id| !id.is_empty())
+}
+
 /// # GraphOS supergraph SDL
 ///
 /// The supergraph SDL for a graph ref, fetched from the GraphOS API.
@@ -58,7 +67,7 @@ pub struct GraphosSupergraph {
     pub graph_ref: Field<String>,
     /// The launch ID to fetch the supergraph SDL for.
     ///
-    /// If unset, the latest supergraph SDL will be fetched.
+    /// If unset or empty, the latest supergraph SDL will be fetched.
     pub launch_id: Option<Field<String>>,
     /// Replace the subgraph URLs within the supergraph using the given URL format.
     ///
@@ -126,7 +135,7 @@ impl AsUtf8FileContent for GraphosSupergraph {
             .split_once('@')
             .expect("validated graph_ref");
 
-        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+        let launch_id = resolved_launch_id(&self.launch_id);
 
         let sg = ctx
             .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
@@ -180,7 +189,7 @@ pub struct GraphosSubgraphs {
     pub graph_ref: Field<String>,
     /// The launch ID to fetch the subgraph SDL files for.
     ///
-    /// If unset, the latest subgraph SDL files will be fetched.
+    /// If unset or empty, the latest subgraph SDL files will be fetched.
     pub launch_id: Option<Field<String>>,
 }
 
@@ -212,7 +221,7 @@ impl ResolveFileContent for GraphosSubgraphs {
             .split_once('@')
             .expect("validated graph_ref");
 
-        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+        let launch_id = resolved_launch_id(&self.launch_id);
 
         let sg = ctx
             .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
@@ -265,7 +274,7 @@ pub struct GraphosSubgraphNames {
     pub graph_ref: Field<String>,
     /// The launch ID to fetch the subgraph names for.
     ///
-    /// If unset, the latest subgraph names will be fetched.
+    /// If unset or empty, the latest subgraph names will be fetched.
     pub launch_id: Option<Field<String>>,
 }
 
@@ -280,7 +289,7 @@ impl AsUtf8FileContent for GraphosSubgraphNames {
             .split_once('@')
             .expect("validated graph_ref");
 
-        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+        let launch_id = resolved_launch_id(&self.launch_id);
 
         let subgraphs = ctx
             .with_supergraph_details(graph_id, variant, launch_id, |details| {
@@ -344,7 +353,7 @@ pub struct GraphosSubgraphRouterUrlOverrides {
     pub graph_ref: Field<String>,
     /// The launch ID to fetch the subgraphs from.
     ///
-    /// If unset, the subgraphs from the latest launch will be used.
+    /// If unset or empty, the subgraphs from the latest launch will be used.
     pub launch_id: Option<Field<String>>,
     /// The format to use for the overridden subgraph URLs.
     ///
@@ -580,7 +589,7 @@ impl AsUtf8FileContent for GraphosSubgraphRouterUrlOverrides {
             .split_once('@')
             .expect("validated graph_ref");
 
-        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+        let launch_id = resolved_launch_id(&self.launch_id);
 
         let sg = ctx
             .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
@@ -638,8 +647,8 @@ pub struct GraphosCannedOps {
     pub graph_ref: Field<String>,
     /// The launch ID to fetch the supergraph SDL for.
     ///
-    /// If unset, the latest supergraph SDL will be fetched and its launch ID logged at info
-    /// level.
+    /// If unset or empty, the latest supergraph SDL will be fetched and its launch ID logged at
+    /// info level.
     ///
     /// Operation data is generated and validated against this schema. Set this so that a fixed
     /// `seed` produces the same output across runs.
@@ -691,7 +700,7 @@ impl AsUtf8FileContent for GraphosCannedOps {
             .as_resolved()
             .split_once('@')
             .expect("validated graph_ref");
-        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+        let launch_id = resolved_launch_id(&self.launch_id);
 
         let details: Arc<SupergraphDetails> = ctx
             .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
@@ -794,8 +803,8 @@ pub struct GraphosCannedOpsById {
     pub graph_ref: Field<String>,
     /// The launch ID to fetch the supergraph SDL for.
     ///
-    /// If unset, the latest supergraph SDL will be fetched and its launch ID logged at info
-    /// level.
+    /// If unset or empty, the latest supergraph SDL will be fetched and its launch ID logged at
+    /// info level.
     ///
     /// Operation data is generated and validated against this schema. Set this so that a fixed
     /// `seed` produces the same output across runs.
@@ -824,7 +833,7 @@ impl AsUtf8FileContent for GraphosCannedOpsById {
             .as_resolved()
             .split_once('@')
             .expect("validated graph_ref");
-        let launch_id = self.launch_id.as_ref().map(|f| f.as_resolved().to_string());
+        let launch_id = resolved_launch_id(&self.launch_id);
 
         let details: Arc<SupergraphDetails> = ctx
             .with_supergraph_details(graph_id, variant, launch_id, |details| Ok(details.clone()))
@@ -1162,6 +1171,16 @@ mod tests {
     use assert_fs::{TempDir, fixture::PathChild};
     use predicates::{Predicate, str::contains};
     use simple_test_case::test_case;
+
+    #[test_case(None, None; "unset")]
+    #[test_case(Some(""), None; "empty")]
+    #[test_case(Some("abc123"), Some("abc123"); "set")]
+    #[test]
+    fn resolved_launch_id_treats_empty_as_unset(input: Option<&str>, expected: Option<&str>) {
+        let field = input.map(|id| Field::Resolved(id.to_string()));
+
+        assert_eq!(resolved_launch_id(&field).as_deref(), expected);
+    }
 
     /// Create a GraphOS Supergraph
     fn supergraph_fp(graph_ref: &str) -> FileProvider {

@@ -430,7 +430,7 @@ The graph ref (`graph_id@variant`) to fetch operations for.
 
 The launch ID to fetch the supergraph SDL for.
 
-If unset, the latest supergraph SDL will be fetched and its launch ID logged at info level.
+If unset or empty, the latest supergraph SDL will be fetched and its launch ID logged at info level.
 
 Operation data is generated and validated against this schema. Set this so that a fixed `seed`
 produces the same output across runs.
@@ -521,7 +521,7 @@ fetch, one per line.
 
 The launch ID to fetch the supergraph SDL for.
 
-If unset, the latest supergraph SDL will be fetched and its launch ID logged at info level.
+If unset or empty, the latest supergraph SDL will be fetched and its launch ID logged at info level.
 
 Operation data is generated and validated against this schema. Set this so that a fixed `seed`
 produces the same output across runs.
@@ -577,7 +577,7 @@ The graph ref (`graph_id@variant`) to fetch the subgraphs for.
 
 The launch ID to fetch the subgraphs from.
 
-If unset, the subgraphs from the latest launch will be used.
+If unset or empty, the subgraphs from the latest launch will be used.
 
 ### `url_format`
 
@@ -669,7 +669,7 @@ The graph ref (`graph_id@variant`) to fetch the subgraph SDL files for.
 
 The launch ID to fetch the subgraph SDL files for.
 
-If unset, the latest subgraph SDL files will be fetched.
+If unset or empty, the latest subgraph SDL files will be fetched.
 
 </details>
 
@@ -705,7 +705,7 @@ The graph ref (`graph_id@variant`) to fetch the subgraph names for.
 
 The launch ID to fetch the subgraph names for.
 
-If unset, the latest subgraph names will be fetched.
+If unset or empty, the latest subgraph names will be fetched.
 
 </details>
 
@@ -744,7 +744,7 @@ The graph ref (`graph_id@variant`) to fetch the supergraph SDL for.
 
 The launch ID to fetch the supergraph SDL for.
 
-If unset, the latest supergraph SDL will be fetched.
+If unset or empty, the latest supergraph SDL will be fetched.
 
 ### `with_connector_overrides`
 
