@@ -15,8 +15,8 @@ use rtf_cli::{
         },
         porcelain::{
             check_and_run_test_plan, ci_run, ci_run_known, execution_log, execution_status,
-            open_docs, pull_execution_output, pull_run_output, remote_run, remote_run_cancel,
-            remote_run_known, run_status,
+            new_test_plan, open_docs, pull_execution_output, pull_run_output, remote_run,
+            remote_run_cancel, remote_run_known, run_status,
         },
     },
 };
@@ -77,6 +77,8 @@ async fn main() {
             )
             .await
         }
+
+        Command::New { name, outdir, k8s } => new_test_plan(&name, outdir.as_deref(), k8s),
 
         Command::Docs { search_term } => open_docs(&search_term),
 

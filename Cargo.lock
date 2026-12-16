@@ -4485,6 +4485,7 @@ dependencies = [
  "rtf-core",
  "rtf-integrations",
  "rtf-orchestrator-shared",
+ "rtf-testplan-builder",
  "rustls",
  "schemars 1.2.3",
  "serde",

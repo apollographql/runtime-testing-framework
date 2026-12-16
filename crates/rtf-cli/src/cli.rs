@@ -74,6 +74,27 @@ pub enum Command {
         force: bool,
     },
 
+    /// Create a new test plan in a new directory
+    ///
+    /// Writes a simple test plan (`test-plan.yaml`, `environment.yaml` and `scenario.yaml`) to a
+    /// new directory.
+    New {
+        /// The name of the test plan
+        name: String,
+
+        /// The directory to create the test plan in. Defaults to the test plan name.
+        /// The directory must not already exist or must be empty.
+        #[arg(long)]
+        outdir: Option<PathBuf>,
+
+        /// Create a kubernetes based test plan.
+        ///
+        /// Kubernetes test plans can be templated and checked locally but can't be run with
+        /// `rtf run`.
+        #[arg(long, default_value = "false")]
+        k8s: bool,
+    },
+
     /// Open the RTF documentation in your browser
     #[command(alias = "m")]
     Docs {
