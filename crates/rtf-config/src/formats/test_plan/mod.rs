@@ -23,7 +23,7 @@ mod validation;
 pub(crate) mod raw;
 pub(crate) mod sources;
 
-pub use raw::RawTestPlanConfig;
+pub use raw::{ConfigSpec, RawMatrix, RawTestPlanConfig};
 pub use sources::Sources;
 
 // Namespace directories for containing the file provider output from each command section
