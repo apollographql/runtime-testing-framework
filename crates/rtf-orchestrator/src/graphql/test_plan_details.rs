@@ -111,8 +111,8 @@ impl TestPlanDetails {
             .collect()
     }
 
-    async fn matrix(&self) -> MatrixSummary {
-        MatrixSummary(self.0.matrix.clone())
+    async fn executions(&self) -> ExecutionsSummary {
+        ExecutionsSummary(self.0.executions.clone())
     }
 
     async fn environment(&self) -> Option<EnvironmentSummary> {
@@ -197,17 +197,17 @@ impl VariableValue {
     }
 }
 
-pub struct MatrixSummary(shared::MatrixSummary);
+pub struct ExecutionsSummary(shared::ExecutionsSummary);
 
 #[Object]
-impl MatrixSummary {
+impl ExecutionsSummary {
     async fn n_executions(&self) -> usize {
         self.0.n_executions
     }
 
-    async fn dimensions(&self) -> Vec<ScalarListEntry> {
+    async fn matrix_dimensions(&self) -> Vec<ScalarListEntry> {
         self.0
-            .dimensions
+            .matrix_dimensions
             .iter()
             .map(|(key, values)| ScalarListEntry {
                 key: key.clone(),
@@ -216,9 +216,9 @@ impl MatrixSummary {
             .collect()
     }
 
-    async fn compound_groups(&self) -> Vec<CompoundGroupEntry> {
+    async fn compound_dimensions(&self) -> Vec<CompoundGroupEntry> {
         self.0
-            .compound_groups
+            .compound_dimensions
             .iter()
             .map(|(key, groups)| CompoundGroupEntry {
                 key: key.clone(),

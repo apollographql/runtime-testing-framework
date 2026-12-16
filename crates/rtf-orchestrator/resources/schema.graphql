@@ -116,6 +116,12 @@ type EventSummary {
   executionId: ID!
 }
 
+type ExecutionsSummary {
+  compoundDimensions: [CompoundGroupEntry!]!
+  matrixDimensions: [ScalarListEntry!]!
+  nExecutions: Int!
+}
+
 type HistoryWindow {
   from: DateTime!
   to: DateTime!
@@ -142,12 +148,6 @@ type ManifestLocation {
   isInline: Boolean!
   name: String!
   url: String!
-}
-
-type MatrixSummary {
-  compoundGroups: [CompoundGroupEntry!]!
-  dimensions: [ScalarListEntry!]!
-  nExecutions: Int!
 }
 
 type NodeLabelWeightEntry {
@@ -346,7 +346,7 @@ type TestPlan {
 
 type TestPlanDetails {
   environment: EnvironmentSummary
-  matrix: MatrixSummary!
+  executions: ExecutionsSummary!
   source: TestPlanSource!
   """
   Keys in the test plan's config that RTF doesn't recognise. `warnings` already lists them.

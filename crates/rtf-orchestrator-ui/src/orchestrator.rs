@@ -706,9 +706,9 @@ pub(crate) mod mocks {
         status::{Status, StatusUpdate},
         summary::TestExecutionSummary,
         test_plan_details::{
-            ConfigSection, EnvironmentSummary, ManifestEntry, ManifestEnvironmentSummary,
-            ManifestLocation, MatrixSummary, TestPlanHistory, TestPlanSource, TestPlanVariable,
-            UnresolvedManifest, VariableDeclaration, VariableValue,
+            ConfigSection, EnvironmentSummary, ExecutionsSummary, ManifestEntry,
+            ManifestEnvironmentSummary, ManifestLocation, TestPlanHistory, TestPlanSource,
+            TestPlanVariable, UnresolvedManifest, VariableDeclaration, VariableValue,
         },
         workload_config::WorkloadConfigPatch,
     };
@@ -857,13 +857,13 @@ pub(crate) mod mocks {
                     required: true,
                 },
             ],
-            matrix: MatrixSummary {
+            executions: ExecutionsSummary {
                 n_executions: 8,
-                dimensions: BTreeMap::from([(
+                matrix_dimensions: BTreeMap::from([(
                     "region".to_owned(),
                     vec![Scalar::from("us-east-1"), Scalar::from("eu-west-1")],
                 )]),
-                compound_groups: BTreeMap::from([
+                compound_dimensions: BTreeMap::from([
                     (
                         "subjects".to_owned(),
                         vec![

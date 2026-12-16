@@ -138,7 +138,7 @@ pub struct TestPlanDetails {
     pub source: TestPlanSource,
     pub pool: String,
     pub variables: Vec<TestPlanVariable>,
-    pub matrix: MatrixSummary,
+    pub executions: ExecutionsSummary,
     pub environment: Option<EnvironmentSummary>,
     pub history: TestPlanHistory,
     #[serde(default)]
@@ -266,22 +266,22 @@ impl VariableValue {
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MatrixSummary {
+pub struct ExecutionsSummary {
     pub n_executions: usize,
-    pub dimensions: BTreeMap<String, Vec<Scalar>>,
-    pub compound_groups: BTreeMap<String, Vec<BTreeMap<String, Scalar>>>,
+    pub matrix_dimensions: BTreeMap<String, Vec<Scalar>>,
+    pub compound_dimensions: BTreeMap<String, Vec<BTreeMap<String, Scalar>>>,
 }
 
-impl MatrixSummary {
+impl ExecutionsSummary {
     pub fn new(executions: &Executions) -> Self {
         Self {
             n_executions: executions.n_executions(),
-            dimensions: executions
+            matrix_dimensions: executions
                 .matrix_dimensions
                 .iter()
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect(),
-            compound_groups: executions
+            compound_dimensions: executions
                 .compound_dimensions
                 .iter()
                 .map(|(name, entries)| {
@@ -726,24 +726,24 @@ mod tests {
     }
 
     #[test]
-    fn matrix_summary_multiplies_dimensions_by_compound_groups() {
-        let summary = MatrixSummary::new(&test_plan(TEST_PLAN).executions);
+    fn executions_summary_multiplies_dimensions_by_compound_groups() {
+        let summary = ExecutionsSummary::new(&test_plan(TEST_PLAN).executions);
 
         assert_eq!(
             summary.n_executions, 4,
             "2 regions x 2 compound group entries"
         );
-        assert_eq!(summary.dimensions.len(), 1);
-        assert_eq!(summary.compound_groups.len(), 1);
-        assert_eq!(summary.compound_groups["include"].len(), 2);
+        assert_eq!(summary.matrix_dimensions.len(), 1);
+        assert_eq!(summary.compound_dimensions.len(), 1);
+        assert_eq!(summary.compound_dimensions["include"].len(), 2);
         assert_eq!(
-            summary.compound_groups["include"][0].get("tier"),
+            summary.compound_dimensions["include"][0].get("tier"),
             Some(&Scalar::from("free"))
         );
     }
 
     #[test]
-    fn matrix_summary_reports_multiple_compound_groups_separately() {
+    fn executions_summary_reports_multiple_compound_groups_separately() {
         let executions = Executions {
             compound_dimensions: HashMap::from([
                 (
@@ -764,16 +764,16 @@ mod tests {
             ..Default::default()
         };
 
-        let summary = MatrixSummary::new(&executions);
+        let summary = ExecutionsSummary::new(&executions);
 
         assert_eq!(summary.n_executions, 4, "2 subjects x 2 colours");
         assert_eq!(
-            summary.compound_groups.keys().collect::<Vec<_>>(),
+            summary.compound_dimensions.keys().collect::<Vec<_>>(),
             vec!["colours", "subjects"],
             "groups are reported separately and ordered by name"
         );
-        assert_eq!(summary.compound_groups["subjects"].len(), 2);
-        assert_eq!(summary.compound_groups["colours"].len(), 2);
+        assert_eq!(summary.compound_dimensions["subjects"].len(), 2);
+        assert_eq!(summary.compound_dimensions["colours"].len(), 2);
     }
 
     const CONFIG_FILE_URL: &str = "https://github.com/org/repo/blob/main/plan.yaml";

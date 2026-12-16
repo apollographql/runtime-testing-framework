@@ -155,7 +155,7 @@
             <dl>
                 <dt>Executions per run at test plan defaults</dt>
                 <dd id="stat-executions">{{ d.n_executions }}</dd>
-                <dd class="muted" id="stat-formula">{{ d.matrix_formula }}</dd>
+                <dd class="muted" id="stat-formula">{{ d.executions_formula }}</dd>
 
                 <dt>Variables</dt>
                 <dd>{{ d.variables_summary }}</dd>
@@ -509,7 +509,7 @@
 
 <div class="trigger-bar">
     <div class="trigger-bar__inner">
-        <div><span class="trigger-bar__count" x-text="total.toLocaleString()">{{ d.n_executions }}</span> executions<br><span class="muted" x-text="formula">{{ d.matrix_formula }}</span></div>
+        <div><span class="trigger-bar__count" x-text="total.toLocaleString()">{{ d.n_executions }}</span> executions<br><span class="muted" x-text="formula">{{ d.executions_formula }}</span></div>
         <div class="trigger-problems" x-text="problems.length ? `⚠ ${problems.join('; ')}` : ''"></div>
         <span class="spacer"></span>
         <button type="button" class="secondary" @click="showExecutions()">Preview executions</button>

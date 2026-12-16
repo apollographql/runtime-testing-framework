@@ -126,7 +126,7 @@ pub struct TestPlanDetailsView {
     pub pool: String,
     pub variables: Vec<TriggerVariableView>,
     pub n_executions: usize,
-    pub matrix_formula: String,
+    pub executions_formula: String,
     pub variables_summary: String,
     pub compound_groups: CompoundGroups,
     pub environment: Option<EnvironmentDetailView>,
@@ -143,7 +143,7 @@ pub struct TestPlanDetailsView {
 impl TestPlanDetailsView {
     pub fn new(details: TestPlanDetails, days_back: u32, days: u32) -> Self {
         let source = details.source;
-        let matrix = details.matrix;
+        let executions = details.executions;
         let environment = details.environment;
         let history = details.history;
 
@@ -152,20 +152,20 @@ impl TestPlanDetailsView {
             source.org, source.repo, source.sha, source.path
         );
 
-        let mut matrix_formula_parts: Vec<String> = matrix
-            .dimensions
+        let mut formula_parts: Vec<String> = executions
+            .matrix_dimensions
             .iter()
             .map(|(name, values)| format!("{} {name}", values.len()))
             .collect();
-        matrix_formula_parts.extend(
-            matrix
-                .compound_groups
+        formula_parts.extend(
+            executions
+                .compound_dimensions
                 .iter()
                 .map(|(name, entries)| format!("{} {name}", entries.len())),
         );
 
-        let n_compound_members: usize = matrix
-            .compound_groups
+        let n_compound_members: usize = executions
+            .compound_dimensions
             .values()
             .map(|entries| entries.first().map_or(0, BTreeMap::len))
             .sum();
@@ -176,12 +176,12 @@ impl TestPlanDetailsView {
                 "variables",
             ),
             plural(
-                matrix.dimensions.len(),
+                executions.matrix_dimensions.len(),
                 "matrix dimension",
                 "matrix dimensions",
             ),
             plural(
-                matrix.compound_groups.len(),
+                executions.compound_dimensions.len(),
                 "compound dimension",
                 "compound dimensions",
             ),
@@ -193,10 +193,10 @@ impl TestPlanDetailsView {
             github_url,
             source_sha: source.sha,
             pool: details.pool,
-            n_executions: matrix.n_executions,
-            matrix_formula: matrix_formula_parts.join(" × "),
+            n_executions: executions.n_executions,
+            executions_formula: formula_parts.join(" × "),
             variables_summary,
-            compound_groups: matrix.compound_groups,
+            compound_groups: executions.compound_dimensions,
             environment: environment.map(EnvironmentDetailView::new),
             history_from_label: format_day(history.window.from),
             history_to_label: format_day(history.window.to - SignedDuration::from_hours(24)),
@@ -250,9 +250,9 @@ mod tests {
     use super::*;
     use rtf_config::templating::Scalar;
     use rtf_orchestrator_shared::test_plan_details::{
-        DEFAULT_DAYS, DEFAULT_DAYS_BACK, EnvironmentSummary, HistoryWindow,
-        ManifestEnvironmentSummary, ManifestLocation, MatrixSummary, TestPlanSource,
-        UnresolvedManifest, VariableDeclaration,
+        DEFAULT_DAYS, DEFAULT_DAYS_BACK, EnvironmentSummary, ExecutionsSummary, HistoryWindow,
+        ManifestEnvironmentSummary, ManifestLocation, TestPlanSource, UnresolvedManifest,
+        VariableDeclaration,
     };
     use simple_test_case::test_case;
     use std::collections::BTreeMap;
@@ -409,10 +409,10 @@ mod tests {
                 sha: "abcdef1234567890".to_owned(),
             },
             variables: Vec::new(),
-            matrix: MatrixSummary {
+            executions: ExecutionsSummary {
                 n_executions: 1,
-                dimensions: BTreeMap::new(),
-                compound_groups: BTreeMap::new(),
+                matrix_dimensions: BTreeMap::new(),
+                compound_dimensions: BTreeMap::new(),
             },
             environment: Some(EnvironmentSummary::DockerCompose(manifest_summary(
                 Vec::new(),
@@ -452,25 +452,25 @@ mod tests {
     fn test_plan_details_view_formula_omits_compound_groups_when_there_are_none() {
         let uuid = Uuid::from_u128(1);
         let mut details = sample_details(uuid);
-        details.matrix.dimensions.insert(
+        details.executions.matrix_dimensions.insert(
             "region".to_owned(),
             vec![Scalar::from("a"), Scalar::from("b")],
         );
 
         let view = TestPlanDetailsView::new(details, DEFAULT_DAYS_BACK, DEFAULT_DAYS);
 
-        assert_eq!(view.matrix_formula, "2 region");
+        assert_eq!(view.executions_formula, "2 region");
     }
 
     #[test]
     fn test_plan_details_view_formula_includes_named_compound_groups_separately() {
         let uuid = Uuid::from_u128(1);
         let mut details = sample_details(uuid);
-        details.matrix.dimensions.insert(
+        details.executions.matrix_dimensions.insert(
             "region".to_owned(),
             vec![Scalar::from("a"), Scalar::from("b")],
         );
-        details.matrix.compound_groups = BTreeMap::from([
+        details.executions.compound_dimensions = BTreeMap::from([
             ("colours".to_owned(), vec![BTreeMap::new(), BTreeMap::new()]),
             (
                 "subjects".to_owned(),
@@ -480,7 +480,7 @@ mod tests {
 
         let view = TestPlanDetailsView::new(details, DEFAULT_DAYS_BACK, DEFAULT_DAYS);
 
-        assert_eq!(view.matrix_formula, "2 region × 2 colours × 3 subjects");
+        assert_eq!(view.executions_formula, "2 region × 2 colours × 3 subjects");
     }
 
     #[test]
@@ -488,11 +488,11 @@ mod tests {
         let uuid = Uuid::from_u128(1);
         let mut details = sample_details(uuid);
         details.variables = vec![sample_variable("region", None, None)];
-        details.matrix.dimensions.insert(
+        details.executions.matrix_dimensions.insert(
             "region".to_owned(),
             vec![Scalar::from("a"), Scalar::from("b")],
         );
-        details.matrix.compound_groups = BTreeMap::from([(
+        details.executions.compound_dimensions = BTreeMap::from([(
             "subjects".to_owned(),
             vec![BTreeMap::from([
                 ("setup".to_owned(), Scalar::from("x")),
