@@ -1,7 +1,15 @@
 //! Programmatic construction of test plans for the Apollo Runtime Testing Framework.
-use rtf_config::context::{PathKind, ResolutionContext};
+mod environment;
+mod scenario;
+mod test_plan;
+
+use rtf_config::{
+    context::{PathKind, ResolutionContext},
+    formats::{
+        EnvironmentConfig, EnvironmentPrepare, RawTestPlanConfig, ScenarioConfig, ScenarioExecution,
+    },
+};
 use std::{
-    collections::HashMap,
     io,
     path::{Path, PathBuf},
 };
@@ -9,10 +17,6 @@ use std::{
 /// Errors that can occur while writing out a test plan.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// A different file has already been added at this path.
-    #[error("{} has already been added with different content", .0.display())]
-    FileConflict(PathBuf),
-
     /// An IO error occurred while writing the test plan.
     #[error(transparent)]
     Io(#[from] io::Error),
@@ -24,66 +28,46 @@ pub enum Error {
     /// The target path already exists and is a file.
     #[error("cannot create test plan directory {}: a file with that name already exists", .0.display())]
     TargetPathIsFile(PathBuf),
+
+    /// A config file could not be serialized to YAML.
+    #[error(transparent)]
+    Yaml(#[from] yaml_serde::Error),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+const TEST_PLAN_FILE: &str = "test-plan.yaml";
+const ENVIRONMENT_FILE: &str = "environment.yaml";
+const SCENARIO_FILE: &str = "scenario.yaml";
+const DEFAULT_NAME: &str = "sample-test-plan";
+
 /// Builds a test plan from typed config structs and writes it out to a new directory on disk.
 ///
-/// Describe the test plan with the builder, then call [`TestPlanBuilder::write`] to create the
-/// test plan directory and the config files inside it. This is what powers `rtf new`.
+/// Call [`TestPlanBuilder::write`] to create the test plan directory and the `test-plan.yaml`,
+/// `environment.yaml` and `scenario.yaml` files inside it.
 #[derive(Debug, Clone)]
 pub struct TestPlanBuilder {
-    name: String,
-    /// File content keyed by path relative to the root of the test plan directory.
-    files: HashMap<PathBuf, String>,
+    test_plan: RawTestPlanConfig,
+    environment: EnvironmentConfig<EnvironmentPrepare>,
+    scenario: ScenarioConfig<ScenarioExecution>,
 }
 
 impl TestPlanBuilder {
-    /// Start building a test plan with the given name.
-    pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            name: name.into(),
-            files: HashMap::new(),
-        }
+    /// Start building a test plan.
+    pub fn new() -> Self {
+        Self::default()
     }
 
-    /// The name of the test plan being built.
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
-    /// The paths, relative to the test plan directory, of the files that will be written.
-    pub fn file_paths(&self) -> impl Iterator<Item = &Path> {
-        self.files.keys().map(PathBuf::as_path)
-    }
-
-    /// Add a file to be written at `path`, relative to the test plan directory.
-    ///
-    /// Adding the same content at the same path twice is a no-op. Adding different content at a
-    /// path that is already taken is an error.
-    pub fn add_file(&mut self, path: impl Into<PathBuf>, content: impl Into<String>) -> Result<()> {
-        let path = path.into();
-        let content = content.into();
-
-        if let Some(existing) = self.files.get(&path) {
-            return if *existing == content {
-                Ok(())
-            } else {
-                Err(Error::FileConflict(path))
-            };
-        }
-
-        self.files.insert(path, content);
-
-        Ok(())
-    }
-
-    /// Creates a directory, `dir`, and write all test plan files to it.
+    /// Creates a directory, `dir`, and writes all test plan files to it.
     ///
     /// The target directory must either not exist or be an empty directory.
     pub fn write(&self, dir: impl AsRef<Path>, ctx: &impl ResolutionContext) -> Result<()> {
         let dir = dir.as_ref();
+        let files = [
+            (TEST_PLAN_FILE, yaml_serde::to_string(&self.test_plan)?),
+            (ENVIRONMENT_FILE, yaml_serde::to_string(&self.environment)?),
+            (SCENARIO_FILE, yaml_serde::to_string(&self.scenario)?),
+        ];
 
         match ctx.path_kind(dir) {
             PathKind::File => Err(Error::TargetPathIsFile(dir.to_path_buf())),
@@ -91,14 +75,8 @@ impl TestPlanBuilder {
             PathKind::Missing | PathKind::EmptyDir => {
                 ctx.create_dir_all(dir)?;
 
-                for (relative_path, content) in &self.files {
-                    let path = dir.join(relative_path);
-
-                    if let Some(parent) = path.parent() {
-                        ctx.create_dir_all(parent)?;
-                    }
-
-                    ctx.write(&path, content)?;
+                for (file_name, content) in files {
+                    ctx.write(dir.join(file_name), &content)?;
                 }
 
                 Ok(())
@@ -107,11 +85,27 @@ impl TestPlanBuilder {
     }
 }
 
+impl Default for TestPlanBuilder {
+    /// A simple test plan: an alpine container that requests the welcome page of an nginx
+    /// server running in docker compose.
+    fn default() -> Self {
+        Self {
+            test_plan: test_plan::default(DEFAULT_NAME, SCENARIO_FILE, ENVIRONMENT_FILE),
+            environment: environment::docker_compose::docker_compose(DEFAULT_NAME),
+            scenario: scenario::default(DEFAULT_NAME),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use assert_fs::{TempDir, prelude::*};
-    use rtf_config::context::Context;
+    use rtf_config::{
+        context::Context,
+        formats::{LoadedTestPlan, TestPlanConfig},
+    };
+    use std::collections::HashMap;
 
     #[test]
     fn write_accepts_empty_directory() {
@@ -119,29 +113,23 @@ mod tests {
         let target = tmp.child("my-test-plan");
         target.create_dir_all().unwrap();
 
-        TestPlanBuilder::new("my-test-plan")
+        TestPlanBuilder::new()
             .write(target.path(), &Context::new())
             .unwrap();
     }
 
     #[test]
-    fn write_writes_files_and_creates_nested_directories() {
+    fn write_creates_the_directory_and_the_three_config_files() {
         let tmp = TempDir::new().unwrap();
         let target = tmp.child("my-test-plan");
 
-        let mut builder = TestPlanBuilder::new("my-test-plan");
-        builder
-            .add_file("test-plan.yaml", "name: my-test-plan\n")
+        TestPlanBuilder::new()
+            .write(target.path(), &Context::new())
             .unwrap();
-        builder
-            .add_file("nested/dir/file.txt", "more-content")
-            .unwrap();
-        builder.write(target.path(), &Context::new()).unwrap();
 
-        target
-            .child("test-plan.yaml")
-            .assert("name: my-test-plan\n");
-        target.child("nested/dir/file.txt").assert("more-content");
+        for file in [TEST_PLAN_FILE, ENVIRONMENT_FILE, SCENARIO_FILE] {
+            target.child(file).assert(predicates::path::is_file());
+        }
     }
 
     #[test]
@@ -150,7 +138,7 @@ mod tests {
         let target = tmp.child("my-test-plan");
         target.write_str("not a directory").unwrap();
 
-        let err = TestPlanBuilder::new("my-test-plan")
+        let err = TestPlanBuilder::new()
             .write(target.path(), &Context::new())
             .unwrap_err();
 
@@ -166,42 +154,43 @@ mod tests {
         let target = tmp.child("my-test-plan");
         target.child("existing.txt").write_str("keep me!").unwrap();
 
-        let mut builder = TestPlanBuilder::new("my-test-plan");
-        builder.add_file("test-plan.yaml", "new").unwrap();
-        let err = builder.write(target.path(), &Context::new()).unwrap_err();
+        let err = TestPlanBuilder::new()
+            .write(target.path(), &Context::new())
+            .unwrap_err();
 
         assert!(
             matches!(err, Error::TargetDirectoryNotEmpty(_)),
-            "Expected rror::TargetDirectoryNotEmpty, got: {err:?}"
+            "Expected Error::TargetDirectoryNotEmpty, got: {err:?}"
         );
         target.child("existing.txt").assert("keep me!");
         target
-            .child("test-plan.yaml")
+            .child(TEST_PLAN_FILE)
             .assert(predicates::path::missing());
     }
 
-    #[test]
-    fn add_file_with_identical_content_is_ok() {
-        let mut builder = TestPlanBuilder::new("my-test-plan");
-        builder.add_file("scenario.yaml", "same").unwrap();
-
-        assert!(builder.add_file("scenario.yaml", "same").is_ok());
-    }
-
-    #[test]
-    fn add_file_with_different_content_errors_and_keeps_original() {
+    #[tokio::test]
+    async fn written_plan_loads_and_passes_static_checks() {
         let tmp = TempDir::new().unwrap();
-        let target = tmp.child("my-test-plan");
-        let mut builder = TestPlanBuilder::new("my-test-plan");
-        builder.add_file("scenario.yaml", "original").unwrap();
+        let dir = tmp.path().join("my-plan");
+        let ctx = Context::new();
+        TestPlanBuilder::new().write(&dir, &ctx).unwrap();
 
-        let err = builder.add_file("scenario.yaml", "different").unwrap_err();
-        builder.write(target.path(), &Context::new()).unwrap();
+        let LoadedTestPlan {
+            test_plan,
+            unknown_keys,
+            ..
+        } = TestPlanConfig::try_load_and_resolve_from_path(dir.join(TEST_PLAN_FILE), &ctx)
+            .await
+            .unwrap();
+        let (templated, checked) = test_plan
+            .try_template_and_check_variants(&HashMap::new(), true, &ctx)
+            .unwrap();
 
         assert!(
-            matches!(err, Error::FileConflict(_)),
-            "Expected Error::FileConflict, got: {err:?}"
+            unknown_keys.is_empty(),
+            "Unknown keys found: {unknown_keys:?}"
         );
-        target.child("scenario.yaml").assert("original");
+        assert!(templated.is_ok(), "Templating failed: {templated:?}");
+        assert!(checked.is_ok(), "Static checks failed: {checked:?}");
     }
 }

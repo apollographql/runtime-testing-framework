@@ -7,8 +7,10 @@ publish = false
 [dependencies]
 rtf-config = { path = "../rtf-config" }
 thiserror.workspace = true
+yaml_serde.workspace = true
 
 [dev-dependencies]
 assert_fs.workspace = true
 predicates.workspace = true
 simple_test_case.workspace = true
+tokio.workspace = true

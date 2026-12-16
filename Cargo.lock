@@ -4738,6 +4738,8 @@ dependencies = [
  "rtf-config",
  "simple_test_case",
  "thiserror 2.0.21",
+ "tokio",
+ "yaml_serde",
 ]
 
 [[package]]
