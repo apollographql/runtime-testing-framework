@@ -13,7 +13,7 @@ pub(crate) fn default(
 ) -> RawTestPlanConfig {
     RawTestPlanConfig {
         name: name.to_string(),
-        description: "Runs a scenario against a docker compose environment".to_string(),
+        description: "Requests the welcome page of an nginx server".to_string(),
         variables: HashMap::new(),
         matrix: RawMatrix::default(),
         custom_providers: Vec::new(),

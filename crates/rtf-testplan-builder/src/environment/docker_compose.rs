@@ -11,10 +11,7 @@ use rtf_config::{
 };
 use std::collections::HashMap;
 
-const COMPOSE_MANIFEST: &str = r#"services:
-  hello-world:
-    image: nginx:alpine
-"#;
+const COMPOSE_MANIFEST: &str = include_str!("default-resources/compose.yaml");
 
 pub(crate) fn docker_compose(name: &str) -> EnvironmentConfig<EnvironmentPrepare> {
     EnvironmentConfig {

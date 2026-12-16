@@ -58,6 +58,12 @@ impl TestPlanBuilder {
         Self::default()
     }
 
+    /// Run the test plan against a kubernetes environment.
+    pub fn k8s_environment(mut self) -> Self {
+        self.environment = environment::k8s::default(DEFAULT_NAME);
+        self
+    }
+
     /// Creates a directory, `dir`, and writes all test plan files to it.
     ///
     /// The target directory must either not exist or be an empty directory.
@@ -103,7 +109,7 @@ mod tests {
     use assert_fs::{TempDir, prelude::*};
     use rtf_config::{
         context::Context,
-        formats::{LoadedTestPlan, TestPlanConfig},
+        formats::{LoadedTestPlan, PrepareOnlyTestPlanConfig},
     };
     use std::collections::HashMap;
 
@@ -168,29 +174,38 @@ mod tests {
             .assert(predicates::path::missing());
     }
 
-    #[tokio::test]
-    async fn written_plan_loads_and_passes_static_checks() {
+    async fn assert_loads_and_passes_static_checks(builder: TestPlanBuilder) {
         let tmp = TempDir::new().unwrap();
         let dir = tmp.path().join("my-plan");
         let ctx = Context::new();
-        TestPlanBuilder::new().write(&dir, &ctx).unwrap();
+        builder.write(&dir, &ctx).unwrap();
 
         let LoadedTestPlan {
             test_plan,
             unknown_keys,
             ..
-        } = TestPlanConfig::try_load_and_resolve_from_path(dir.join(TEST_PLAN_FILE), &ctx)
-            .await
-            .unwrap();
+        } = PrepareOnlyTestPlanConfig::try_load_and_resolve_from_path(
+            dir.join(TEST_PLAN_FILE),
+            &ctx,
+        )
+        .await
+        .unwrap();
         let (templated, checked) = test_plan
             .try_template_and_check_variants(&HashMap::new(), true, &ctx)
             .unwrap();
 
-        assert!(
-            unknown_keys.is_empty(),
-            "Unknown keys found: {unknown_keys:?}"
-        );
-        assert!(templated.is_ok(), "Templating failed: {templated:?}");
-        assert!(checked.is_ok(), "Static checks failed: {checked:?}");
+        assert!(unknown_keys.is_empty(), "unknown keys: {unknown_keys:?}");
+        assert!(templated.is_ok(), "templating failed: {templated:?}");
+        assert!(checked.is_ok(), "static checks failed: {checked:?}");
+    }
+
+    #[tokio::test]
+    async fn docker_compose_plan_loads_and_passes_static_checks() {
+        assert_loads_and_passes_static_checks(TestPlanBuilder::new()).await;
+    }
+
+    #[tokio::test]
+    async fn k8s_plan_loads_and_passes_static_checks() {
+        assert_loads_and_passes_static_checks(TestPlanBuilder::new().k8s()).await;
     }
 }
