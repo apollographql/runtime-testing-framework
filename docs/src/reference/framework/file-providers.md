@@ -400,7 +400,8 @@ Defaults to the repository's default branch if unset.
 
 A set of canned GraphQL requests built from the most frequently used operations for a graph ref, as
 reported by the GraphOS API. The environment variable will be set to the path of a file containing
-one JSON request body (with `query` and `variables` keys) per line.
+one JSON request body (with `query` and `variables` keys) per line. Each line also carries the
+Studio operation `id`, which the Router ignores.
 
 The operations this provider selects can change between runs, because they are the top N operations
 reported by Studio. For fully reproducible output, use the `graphos_canned_ops_by_id` provider with
@@ -474,7 +475,8 @@ Defaults to 20 if unset.
 
 A set of canned GraphQL requests built from specific operations for a graph ref, fetched from the
 GraphOS API by operation ID. The environment variable will be set to the path of a file containing
-one JSON request body (with `query` and `variables` keys) per line.
+one JSON request body (with `query` and `variables` keys) per line. Each line also carries the
+Studio operation `id`, which the Router ignores.
 
 For fully reproducible output across runs, set both `seed` and `launch_id`.
 

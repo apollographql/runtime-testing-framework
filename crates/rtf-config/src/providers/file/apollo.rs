@@ -614,7 +614,8 @@ impl ExtractRelativeFiles for GraphosSubgraphRouterUrlOverrides {
 ///
 /// A set of canned GraphQL requests built from the most frequently used operations for a graph
 /// ref, as reported by the GraphOS API. The environment variable will be set to the path of a
-/// file containing one JSON request body (with `query` and `variables` keys) per line.
+/// file containing one JSON request body (with `query` and `variables` keys) per line. Each
+/// line also carries the Studio operation `id`, which the Router ignores.
 ///
 /// The operations this provider selects can change between runs, because they are the top N
 /// operations reported by Studio. For fully reproducible output, use the
@@ -769,7 +770,8 @@ impl ExtractRelativeFiles for GraphosCannedOps {
 ///
 /// A set of canned GraphQL requests built from specific operations for a graph ref, fetched from
 /// the GraphOS API by operation ID. The environment variable will be set to the path of a file
-/// containing one JSON request body (with `query` and `variables` keys) per line.
+/// containing one JSON request body (with `query` and `variables` keys) per line. Each line also
+/// carries the Studio operation `id`, which the Router ignores.
 ///
 /// For fully reproducible output across runs, set both `seed` and `launch_id`.
 ///
@@ -1744,8 +1746,8 @@ mod tests {
 
         let expected_content = indoc!(
             r#"
-            {"query":"query_1","variables":{}}
-            {"query":"query_2","variables":{}}
+            {"id":"1","query":"query_1","variables":{}}
+            {"id":"2","query":"query_2","variables":{}}
             "#
         );
 

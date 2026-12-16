@@ -493,8 +493,12 @@ impl CannedOperation {
 
     /// Attempt to return a JSON string representation of the [CannedOperation] required to
     /// POST this operation to a running Router.
+    ///
+    /// `id` lets results be traced back to the Studio operation. The Router ignores unknown
+    /// top-level request fields, so the line can still be POSTed as-is.
     pub fn to_json_string(&self) -> graphos::Result<String> {
         let data = serde_json::to_string(&json!({
+            "id": self.id,
             "query": self.query,
             "variables": self.vars,
         }))?;
