@@ -35,7 +35,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-644f3af3.js";
+            window.path_to_searchindex_js = "../../searchindex-3a8c14f5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-71b20aad.js"></script>
@@ -469,7 +469,7 @@ a fixed <code>seed</code> and <code>launch_id</code>.</p>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch operations for.</p>
 <h3 id="launch_id"><a class="header" href="#launch_id"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the supergraph SDL for.</p>
-<p>If unset, the latest supergraph SDL will be fetched and its launch ID logged at info level.</p>
+<p>If unset or empty, the latest supergraph SDL will be fetched and its launch ID logged at info level.</p>
 <p>Operation data is generated and validated against this schema. Set this so that a fixed <code>seed</code>
 produces the same output across runs.</p>
 <h3 id="seed"><a class="header" href="#seed"><code>seed</code></a></h3>
@@ -528,7 +528,7 @@ fetch, one per line.</p>
 </details>
 <h3 id="launch_id-1"><a class="header" href="#launch_id-1"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the supergraph SDL for.</p>
-<p>If unset, the latest supergraph SDL will be fetched and its launch ID logged at info level.</p>
+<p>If unset or empty, the latest supergraph SDL will be fetched and its launch ID logged at info level.</p>
 <p>Operation data is generated and validated against this schema. Set this so that a fixed <code>seed</code>
 produces the same output across runs.</p>
 <h3 id="seed-1"><a class="header" href="#seed-1"><code>seed</code></a></h3>
@@ -564,7 +564,7 @@ graphs.</p>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraphs for.</p>
 <h3 id="launch_id-2"><a class="header" href="#launch_id-2"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the subgraphs from.</p>
-<p>If unset, the subgraphs from the latest launch will be used.</p>
+<p>If unset or empty, the subgraphs from the latest launch will be used.</p>
 <h3 id="url_format"><a class="header" href="#url_format"><code>url_format</code></a></h3>
 <p>The format to use for the overridden subgraph URLs.</p>
 <p>Defaults to <code>localhost</code> if unset.</p>
@@ -620,7 +620,7 @@ It will be the last item in the launch page’s URL.</p>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraph SDL files for.</p>
 <h3 id="launch_id-3"><a class="header" href="#launch_id-3"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the subgraph SDL files for.</p>
-<p>If unset, the latest subgraph SDL files will be fetched.</p>
+<p>If unset or empty, the latest subgraph SDL files will be fetched.</p>
 </details>
 <h2 id="graphos-subgraph-names"><a class="header" href="#graphos-subgraph-names">GraphOS subgraph names</a></h2>
 <p><code>kind: graphos_subgraph_names</code></p>
@@ -642,7 +642,7 @@ It will be the last item in the launch page’s URL.</p>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the subgraph names for.</p>
 <h3 id="launch_id-4"><a class="header" href="#launch_id-4"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the subgraph names for.</p>
-<p>If unset, the latest subgraph names will be fetched.</p>
+<p>If unset or empty, the latest subgraph names will be fetched.</p>
 </details>
 <h2 id="graphos-supergraph-sdl"><a class="header" href="#graphos-supergraph-sdl">GraphOS supergraph SDL</a></h2>
 <p><code>kind: graphos_supergraph</code></p>
@@ -666,7 +666,7 @@ are routed to mock servers running as part of your test.</p>
 <p>The graph ref (<code>graph_id@variant</code>) to fetch the supergraph SDL for.</p>
 <h3 id="launch_id-5"><a class="header" href="#launch_id-5"><code>launch_id</code></a></h3>
 <p>The launch ID to fetch the supergraph SDL for.</p>
-<p>If unset, the latest supergraph SDL will be fetched.</p>
+<p>If unset or empty, the latest supergraph SDL will be fetched.</p>
 <h3 id="with_connector_overrides"><a class="header" href="#with_connector_overrides"><code>with_connector_overrides</code></a></h3>
 <p>Replace the connector URLs within the supergraph using the given URL format.</p>
 <p>If unset, the connector URLs are left unchanged.</p>
