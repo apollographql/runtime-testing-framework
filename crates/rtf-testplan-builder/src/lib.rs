@@ -39,7 +39,6 @@ pub type Result<T> = std::result::Result<T, Error>;
 const TEST_PLAN_FILE: &str = "test-plan.yaml";
 const ENVIRONMENT_FILE: &str = "environment.yaml";
 const SCENARIO_FILE: &str = "scenario.yaml";
-const DEFAULT_NAME: &str = "sample-test-plan";
 
 /// Builds a test plan from typed config structs and writes it out to a new directory on disk.
 ///
@@ -47,20 +46,28 @@ const DEFAULT_NAME: &str = "sample-test-plan";
 /// `environment.yaml` and `scenario.yaml` files inside it.
 #[derive(Debug, Clone)]
 pub struct TestPlanBuilder {
+    name: String,
     test_plan: RawTestPlanConfig,
     environment: EnvironmentConfig<EnvironmentPrepare>,
     scenario: ScenarioConfig<ScenarioExecution>,
 }
 
 impl TestPlanBuilder {
-    /// Start building a test plan.
-    pub fn new() -> Self {
-        Self::default()
+    /// Start building a test plan with the given name.
+    pub fn new(name: impl Into<String>) -> Self {
+        let name = name.into();
+
+        Self {
+            test_plan: test_plan::default(&name),
+            environment: environment::docker_compose::docker_compose(&name),
+            scenario: scenario::default(&name),
+            name,
+        }
     }
 
     /// Run the test plan against a kubernetes environment.
     pub fn k8s_environment(mut self) -> Self {
-        self.environment = environment::k8s::default(DEFAULT_NAME);
+        self.environment = environment::k8s::default(&self.name);
         self
     }
 
@@ -69,8 +76,10 @@ impl TestPlanBuilder {
     /// The target directory must either not exist or be an empty directory.
     pub fn write(&self, dir: impl AsRef<Path>, ctx: &impl ResolutionContext) -> Result<()> {
         let dir = dir.as_ref();
+        let test_plan = self.test_plan_with_local_files();
+
         let files = [
-            (TEST_PLAN_FILE, yaml_serde::to_string(&self.test_plan)?),
+            (TEST_PLAN_FILE, yaml_serde::to_string(&test_plan)?),
             (ENVIRONMENT_FILE, yaml_serde::to_string(&self.environment)?),
             (SCENARIO_FILE, yaml_serde::to_string(&self.scenario)?),
         ];
@@ -89,17 +98,14 @@ impl TestPlanBuilder {
             }
         }
     }
-}
 
-impl Default for TestPlanBuilder {
-    /// A simple test plan: an alpine container that requests the welcome page of an nginx
-    /// server running in docker compose.
-    fn default() -> Self {
-        Self {
-            test_plan: test_plan::default(DEFAULT_NAME, SCENARIO_FILE, ENVIRONMENT_FILE),
-            environment: environment::docker_compose::docker_compose(DEFAULT_NAME),
-            scenario: scenario::default(DEFAULT_NAME),
-        }
+    /// Returns the test plan with its `scenario` and `environment` pointed at the files this
+    /// builder writes, so the references can never be out of date.
+    fn test_plan_with_local_files(&self) -> RawTestPlanConfig {
+        let mut test_plan = self.test_plan.clone();
+        test_plan.scenario = test_plan::with_local_file(test_plan.scenario, SCENARIO_FILE);
+        test_plan.environment = test_plan::with_local_file(test_plan.environment, ENVIRONMENT_FILE);
+        test_plan
     }
 }
 
@@ -119,7 +125,7 @@ mod tests {
         let target = tmp.child("my-test-plan");
         target.create_dir_all().unwrap();
 
-        TestPlanBuilder::new()
+        TestPlanBuilder::new("my-test-plan")
             .write(target.path(), &Context::new())
             .unwrap();
     }
@@ -129,7 +135,7 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let target = tmp.child("my-test-plan");
 
-        TestPlanBuilder::new()
+        TestPlanBuilder::new("my-test-plan")
             .write(target.path(), &Context::new())
             .unwrap();
 
@@ -139,12 +145,29 @@ mod tests {
     }
 
     #[test]
+    fn write_points_the_test_plan_at_the_files_it_writes() {
+        let tmp = TempDir::new().unwrap();
+        let target = tmp.child("my-test-plan");
+        let mut builder = TestPlanBuilder::new("my-test-plan");
+        builder.test_plan.scenario =
+            test_plan::with_local_file(builder.test_plan.scenario, "wrong-scenario.yaml");
+        builder.test_plan.environment =
+            test_plan::with_local_file(builder.test_plan.environment, "wrong-environment.yaml");
+
+        builder.write(target.path(), &Context::new()).unwrap();
+
+        let test_plan = target.child(TEST_PLAN_FILE);
+        test_plan.assert(predicates::str::contains("relative_path: scenario.yaml"));
+        test_plan.assert(predicates::str::contains("relative_path: environment.yaml"));
+    }
+
+    #[test]
     fn write_errors_when_target_is_a_file() {
         let tmp = TempDir::new().unwrap();
         let target = tmp.child("my-test-plan");
         target.write_str("not a directory").unwrap();
 
-        let err = TestPlanBuilder::new()
+        let err = TestPlanBuilder::new("my-test-plan")
             .write(target.path(), &Context::new())
             .unwrap_err();
 
@@ -160,7 +183,7 @@ mod tests {
         let target = tmp.child("my-test-plan");
         target.child("existing.txt").write_str("keep me!").unwrap();
 
-        let err = TestPlanBuilder::new()
+        let err = TestPlanBuilder::new("my-test-plan")
             .write(target.path(), &Context::new())
             .unwrap_err();
 
@@ -201,11 +224,14 @@ mod tests {
 
     #[tokio::test]
     async fn docker_compose_plan_loads_and_passes_static_checks() {
-        assert_loads_and_passes_static_checks(TestPlanBuilder::new()).await;
+        assert_loads_and_passes_static_checks(TestPlanBuilder::new("my-test-plan")).await;
     }
 
     #[tokio::test]
     async fn k8s_plan_loads_and_passes_static_checks() {
-        assert_loads_and_passes_static_checks(TestPlanBuilder::new().k8s()).await;
+        assert_loads_and_passes_static_checks(
+            TestPlanBuilder::new("my-test-plan").k8s_environment(),
+        )
+        .await;
     }
 }
