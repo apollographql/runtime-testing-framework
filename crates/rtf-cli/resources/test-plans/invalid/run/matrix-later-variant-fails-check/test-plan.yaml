@@ -4,8 +4,9 @@ description: |
   has a graph_ref that is not in the form graph@variant. APOLLO_KEY must be set to a (dummy) value
   in the environment so that only the invalid graph ref is reported.
 
-matrix:
-  graph_ref: ["starstuff@current", "starstuff-no-variant"]
+executions:
+  matrix_dimensions:
+    graph_ref: ["starstuff@current", "starstuff-no-variant"]
 
 scenario:
   inline:

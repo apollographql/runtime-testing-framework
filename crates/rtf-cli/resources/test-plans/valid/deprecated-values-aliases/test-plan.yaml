@@ -1,4 +1,6 @@
-name: backwards-compatible-variable-config
+# Kept using the deprecated `values` aliases until support for them is removed, to check that they
+# are still accepted in the test plan, scenario and environment.
+name: deprecated-values-aliases
 description: |
   Check that the old names for variables and variable definitions 
   parse successfully
@@ -27,6 +29,9 @@ environment:
   inline:
     name: inline-environment
     description: an inline environment
+    values:
+      - name: bar
+        description: A value bar
     setup:
       command:
         name: setup.sh
@@ -34,6 +39,8 @@ environment:
         content: |
           #!/usr/bin/env sh
           echo "Hello, World!"
+      env_vars:
+        BAR: "{{ bar }}"
     teardown:
       command:
         name: teardown.sh

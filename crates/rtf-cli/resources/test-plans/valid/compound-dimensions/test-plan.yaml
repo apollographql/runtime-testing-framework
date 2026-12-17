@@ -1,16 +1,17 @@
-name: matrix-include
+name: compound-dimensions
 description: |
-  This test plan makes checks that a test plan matrix can be defined using include.
+  Checks that compound dimensions expand alongside matrix dimensions.
 
-matrix:
-  include:
-    - setup_subject: "world!"
-      scenario_subject: "sailor"
+executions:
+  compound_dimensions:
+    subjects:
+      - setup_subject: "world!"
+        scenario_subject: "sailor"
 
-    - setup_subject: "mother"
-      scenario_subject: "father"
+      - setup_subject: "mother"
+        scenario_subject: "father"
 
-  dimensions:
+  matrix_dimensions:
     message: ["hello, ", "what a wonderful "]
 
 scenario:

@@ -18,14 +18,14 @@ fn is_executable() {
 }
 
 #[test_case("allowed-values-variable"; "allowed values variable")]
-#[test_case("backwards-compatible-variable-config"; "backwards compatible variable config")]
 #[test_case("command-from-spec"; "command from spec")]
+#[test_case("compound-dimensions"; "compound dimensions")]
 #[test_case("custom-matrix-variant-names"; "custom matrix variant names")]
 #[test_case("custom-provider-default-value"; "custom provider default value")]
 #[test_case("custom-provider-static-argument"; "custom provider static argument")]
 #[test_case("custom-provider-templated-variable"; "custom provider templated variable")]
+#[test_case("deprecated-values-aliases"; "deprecated values aliases")]
 #[test_case("k8s-environment"; "k8s environment")]
-#[test_case("matrix-include"; "matrix include")]
 #[test_case("matrix-variables"; "matrix variables")]
 #[test_case("output-collection"; "output collection")]
 #[test_case("sanity-check"; "sanity check")]
@@ -70,19 +70,19 @@ fn check_fails_when_cli_variable_overrides_compound_group_member() {
     let res = cmd
         .env_clear() // Clear the environment to ensure no keys have been provided
         .arg("template")
-        .arg("resources/test-plans/valid/matrix-include/test-plan.yaml")
+        .arg("resources/test-plans/valid/compound-dimensions/test-plan.yaml")
         .arg("--check")
         .arg("--var")
         .arg("setup_subject=fish")
         .assert();
 
     res.failure().stderr(contains(
-        "cannot override members of compound matrix groups (\"setup_subject\" is a member of \"include\"): override the whole group or remove it by setting it to an empty array",
+        "cannot override members of compound matrix groups (\"setup_subject\" is a member of \"subjects\"): override the whole group or remove it by setting it to an empty array",
     ));
 }
 
 #[test]
-fn check_completes_with_backwards_compatible_cli_variables_flag() {
+fn check_completes_with_deprecated_value_flag() {
     let mut cmd = cargo_bin_cmd!("rtf");
     let res = cmd
         .env_clear() // Clear the environment to ensure no keys have been provided
@@ -177,9 +177,9 @@ fn load_and_resolve_fails(file: &str, err_contains: &str) {
     "inconsistent matrix variables"
 )]
 #[test_case(
-    "inconsistent-matrix-include.yaml",
-    "(executions.compound_dimensions.include) Inconsistent compound dimension entries\ncompound dimension \"include\" entries must set the same variables with the same types";
-    "inconsistent matrix include"
+    "inconsistent-compound-dimensions.yaml",
+    "(executions.compound_dimensions.pairs) Inconsistent compound dimension entries\ncompound dimension \"pairs\" entries must set the same variables with the same types";
+    "inconsistent compound dimensions"
 )]
 #[test_case(
     "missing-variables.yaml",
@@ -374,19 +374,34 @@ fn check_fails_for_execution_that_is_not_the_first() {
         .stderr(contains("execution_1.").not());
 }
 
+#[test_case(
+    "deprecated-executions-format",
+    "`variables` and `matrix` are deprecated: move them under `executions` before support is removed";
+    "deprecated executions format"
+)]
+#[test_case(
+    "deprecated-matrix-short-form",
+    "`matrix` is deprecated: move it under `executions` before support is removed";
+    "deprecated matrix short form"
+)]
+#[test_case(
+    "deprecated-values-aliases",
+    "`variables` is deprecated: move it under `executions` before support is removed";
+    "deprecated values aliases"
+)]
 #[test]
-fn warns_on_deprecated_executions_format() {
+fn warns_on_deprecated_executions_format(test_plan_dir: &str, warning: &str) {
+    let path = format!("resources/test-plans/valid/{test_plan_dir}/test-plan.yaml");
     let mut cmd = cargo_bin_cmd!("rtf");
     let res = cmd
         .env_clear()
         .arg("template")
-        .arg("resources/test-plans/valid/deprecated-executions-format/test-plan.yaml")
+        .arg(&path)
         .arg("--check")
         .assert();
 
-    res.success().stderr(contains("WARN").and(contains(
-        "Test plan resources/test-plans/valid/deprecated-executions-format/test-plan.yaml: `variables` and `matrix` are deprecated: move them under `executions` before support is removed",
-    )));
+    res.success()
+        .stderr(contains("WARN").and(contains(format!("Test plan {path}: {warning}"))));
 }
 
 #[test]
@@ -405,13 +420,15 @@ fn warns_on_unknown_keys() {
 
 #[test_case("all-sections-relative-paths", &[]; "all sections relative paths")]
 #[test_case("allowed-values-variable", &[]; "allowed values variable")]
-#[test_case("backwards-compatible-variable-config", &["values", "scenario.inline.values"]; "backwards compatible variable config")]
 #[test_case("command-from-spec", &[]; "command from spec")]
+#[test_case("compound-dimensions", &[]; "compound dimensions")]
 #[test_case("custom-matrix-variant-names", &[]; "custom matrix variant names")]
 #[test_case("custom-provider-default-value", &[]; "custom provider default value")]
 #[test_case("custom-provider-static-argument", &[]; "custom provider static argument")]
 #[test_case("custom-provider-templated-variable", &[]; "custom provider templated variable")]
 #[test_case("deprecated-executions-format", &[]; "deprecated executions format")]
+#[test_case("deprecated-matrix-short-form", &[]; "deprecated matrix short form")]
+#[test_case("deprecated-values-aliases", &["values", "scenario.inline.values", "environment.inline.values"]; "deprecated values aliases")]
 #[test_case("docker-all", &[]; "docker all")]
 #[test_case("docker-compose-environment", &[]; "docker compose environment")]
 #[test_case("docker-compose-environment-with-label", &[]; "docker compose environment with label")]
@@ -420,7 +437,6 @@ fn warns_on_unknown_keys() {
 #[test_case("docker-scenario", &[]; "docker scenario")]
 #[test_case("from-command-provider-dir", &[]; "from command provider dir")]
 #[test_case("k8s-environment", &[]; "k8s environment")]
-#[test_case("matrix-include", &[]; "matrix include")]
 #[test_case("matrix-variables", &[]; "matrix variables")]
 #[test_case("output-collection", &[]; "output collection")]
 #[test_case("regression-relative-path-from-template-variable", &[]; "regression relative path from template variable")]

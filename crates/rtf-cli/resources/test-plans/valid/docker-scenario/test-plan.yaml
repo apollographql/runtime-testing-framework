@@ -1,8 +1,9 @@
 name: docker-scenario
 description: Execute a scenario from a docker image
 
-variables:
-  message: "hello, world!"
+executions:
+  variables:
+    message: "hello, world!"
 
 scenario:
   from:

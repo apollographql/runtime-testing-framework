@@ -1,14 +1,15 @@
-name: inconsistent-matrix-include
+name: inconsistent-compound-dimensions
 description: |
-  Check the error shown when there are inconsistent keys in the matrix include
+  Check the error shown when there are inconsistent keys in a compound dimension
 
-matrix:
-  dimensions:
+executions:
+  matrix_dimensions:
     foo: ["foo"]
-  include:
-    - bar: bar
-      baz: baz
-    - bar: bar
+  compound_dimensions:
+    pairs:
+      - bar: bar
+        baz: baz
+      - bar: bar
 
 scenario:
   inline:

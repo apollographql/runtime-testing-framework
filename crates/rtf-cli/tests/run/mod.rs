@@ -24,8 +24,8 @@ fn basic_completes() {
 }
 
 #[test]
-fn backwards_compatible_variable_config() {
-    is_valid_test_plan("resources/test-plans/valid/backwards-compatible-variable-config");
+fn deprecated_values_aliases() {
+    is_valid_test_plan("resources/test-plans/valid/deprecated-values-aliases");
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn variables_override_works() {
 }
 
 #[test]
-fn variables_override_with_backwards_compatible_flag_works() {
+fn variables_override_with_deprecated_flags_works() {
     // default echo arg should be foo
     prepare_rtf_run("resources/test-plans/valid/variable-overrides")
         .assert()
@@ -220,8 +220,8 @@ fn matrix_custom_variant_names_work() {
 }
 
 #[test]
-fn matrix_include_completes() {
-    prepare_rtf_run("resources/test-plans/valid/matrix-include")
+fn compound_dimensions_completes() {
+    prepare_rtf_run("resources/test-plans/valid/compound-dimensions")
         .assert()
         .success()
         .stdout(contains("hello, world!"))
@@ -237,9 +237,9 @@ fn matrix_include_completes() {
 #[test]
 fn matrix_compound_override_replaces_the_whole_group() {
     prepare_rtf_run_with_vars_file(
-        "resources/test-plans/valid/matrix-include",
+        "resources/test-plans/valid/compound-dimensions",
         r#"{
-            "include": [
+            "subjects": [
                 {"setup_subject": "fish", "scenario_subject": "chips"},
                 {"setup_subject": "bread", "scenario_subject": "butter"}
             ]
@@ -260,9 +260,9 @@ fn matrix_compound_override_replaces_the_whole_group() {
 #[test]
 fn matrix_compound_override_removed_via_empty_array_frees_its_inner_variables() {
     prepare_rtf_run_with_vars_file(
-        "resources/test-plans/valid/matrix-include",
+        "resources/test-plans/valid/compound-dimensions",
         r#"{
-            "include": [],
+            "subjects": [],
             "setup_subject": "beach",
             "scenario_subject": "towel"
         }"#,

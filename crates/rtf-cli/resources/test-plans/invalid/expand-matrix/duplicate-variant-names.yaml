@@ -2,10 +2,10 @@ name: duplicate-variant-names
 description: |
   Check the error shown when there are duplicate variant names
 
-matrix:
-  variant_names: "${foo}"
+executions:
+  name_template: "${foo}"
 
-  dimensions:
+  matrix_dimensions:
     foo: ["foo"]
     bar: ["bar1", "bar2"]
 

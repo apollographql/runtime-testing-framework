@@ -695,6 +695,32 @@ mod tests {
         "#
     );
 
+    #[test]
+    fn deprecated_values_alias_reads_variable_definitions() {
+        let yaml = indoc!(
+            r#"
+            name: test
+            description: test
+            values:
+              - name: foo
+                description: A value foo
+            command:
+              name: scenario.sh
+              kind: inline
+              content: echo"#
+        );
+
+        let config: ScenarioConfig<ScenarioSpec> =
+            yaml_serde::from_str(yaml).expect("scenario config to parse");
+
+        let names: Vec<_> = config
+            .variable_definitions
+            .iter()
+            .map(|d| &d.name)
+            .collect();
+        assert_eq!(names, ["foo"]);
+    }
+
     #[test_case(TEMPLATED_SCENARIO; "script based")]
     #[test_case(TEMPLATED_DOCKER_SCENARIO; "docker based")]
     #[test]

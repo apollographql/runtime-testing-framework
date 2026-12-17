@@ -445,9 +445,10 @@ mod tests {
         r#"
             name: inline-test-plan
             description: test plan with inline scenario and environment
-            variables:
-              foo: "foo"
-              bar: "bar"
+            executions:
+              variables:
+                foo: "foo"
+                bar: "bar"
             scenario:
               inline: 
                 name: inline-scenario
@@ -1178,9 +1179,10 @@ mod tests {
         r#"
             name: from-files-test-plan
             description: test plan with scenario and environment from files
-            variables:
-              foo: "foo"
-              bar: "bar"
+            executions:
+              variables:
+                foo: "foo"
+                bar: "bar"
             scenario:
               from:
                 kind: local
@@ -1196,9 +1198,10 @@ mod tests {
         r#"
             name: from-files-test-plan
             description: test plan with scenario and environment from files
-            variables:
-              foo: "foo"
-              bar: "bar"
+            executions:
+              variables:
+                foo: "foo"
+                bar: "bar"
             scenario:
               from:
                 kind: local
@@ -1289,9 +1292,10 @@ mod tests {
         r#"
             name: from-files-test-plan
             description: test plan with scenario and environment from files
-            variables:
-              foo: "foo"
-              bar: "bar"
+            executions:
+              variables:
+                foo: "foo"
+                bar: "bar"
             scenario:
               from:
                 kind: local

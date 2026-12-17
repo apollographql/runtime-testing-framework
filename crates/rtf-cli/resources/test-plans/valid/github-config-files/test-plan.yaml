@@ -6,8 +6,9 @@ description: |
     - github config sources
     - relative file providers under a github source
 
-variables:
-  message: "hello, world!"
+executions:
+  variables:
+    message: "hello, world!"
 
 scenario:
   from:

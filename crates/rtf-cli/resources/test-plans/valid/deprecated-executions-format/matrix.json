@@ -1,0 +1,40 @@
+{
+  "variants": [
+    {
+      "name": "deprecated_a_c",
+      "variables": {
+        "bar": "a",
+        "baz": "c",
+        "foo": "foo",
+        "qux": "e"
+      }
+    },
+    {
+      "name": "deprecated_a_d",
+      "variables": {
+        "bar": "a",
+        "baz": "d",
+        "foo": "foo",
+        "qux": "e"
+      }
+    },
+    {
+      "name": "deprecated_b_c",
+      "variables": {
+        "bar": "b",
+        "baz": "c",
+        "foo": "foo",
+        "qux": "e"
+      }
+    },
+    {
+      "name": "deprecated_b_d",
+      "variables": {
+        "bar": "b",
+        "baz": "d",
+        "foo": "foo",
+        "qux": "e"
+      }
+    }
+  ]
+}

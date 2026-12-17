@@ -2,9 +2,9 @@ name: inconsistent-matrix-include
 description: |
   Check the error shown when there are inconsistent keys in the matrix include
 
-matrix:
-  variant_names: "${foo}"
-  dimensions:
+executions:
+  name_template: "${foo}"
+  matrix_dimensions:
     foo: ["foo"]
     bar: ["bar1", "bar2"]
 

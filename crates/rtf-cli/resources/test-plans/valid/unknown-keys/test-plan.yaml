@@ -3,8 +3,9 @@ description: |
   Contains unknown keys at several levels of the test plan, in nested/scenario.yaml and in the
   environment overrides.
 
-variables:
-  message: "hello, world!"
+executions:
+  variables:
+    message: "hello, world!"
 
 custom_provider: []
 

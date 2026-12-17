@@ -2,12 +2,13 @@ name: matrix-variables
 description: |
   This test plan makes use of a matrix to run variations on an underlying test plan.
 
-variables:
-  message: "hello, "
+executions:
+  variables:
+    message: "hello, "
 
-matrix:
-  setup_subject: ["world!", "sailor"]
-  scenario_subject: ["darkness my old friend", "is it me you're looking for?"]
+  matrix_dimensions:
+    setup_subject: ["world!", "sailor"]
+    scenario_subject: ["darkness my old friend", "is it me you're looking for?"]
 
 scenario:
   inline:

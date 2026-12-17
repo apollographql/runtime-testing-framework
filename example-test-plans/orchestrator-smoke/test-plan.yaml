@@ -13,9 +13,9 @@ custom_providers:
     using:
       test_custom_provider: custom-provider.yaml
 
-matrix:
-  variant_names: "hello_${subject}"
-  dimensions:
+executions:
+  name_template: "hello_${subject}"
+  matrix_dimensions:
     subject: ["world", "sailor"]
 
 scenario:

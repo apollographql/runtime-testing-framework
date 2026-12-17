@@ -1,5 +1,5 @@
 # Kept in the existing `variables` and `matrix` format until support for it is removed, to check
-# that it is still accepted with a deprecation warning.
+# that it is still accepted, expands as before and warns that it is deprecated.
 name: deprecated-executions-format
 description: |
   Check that the existing variables and matrix keys parse and warn that they are deprecated
@@ -8,8 +8,15 @@ variables:
   foo: "foo"
 
 matrix:
+  variant_names: "deprecated_${bar}_${baz}"
   dimensions:
     bar: ["a", "b"]
+  compound:
+    bazzes:
+      - baz: "c"
+      - baz: "d"
+  include:
+    - qux: "e"
 
 scenario:
   inline:
@@ -20,6 +27,10 @@ scenario:
         description: A value foo
       - name: bar
         description: A value bar
+      - name: baz
+        description: A value baz
+      - name: qux
+        description: A value qux
     command:
       name: scenario.sh
       kind: inline
@@ -29,6 +40,8 @@ scenario:
     env_vars:
       FOO: "{{ foo }}"
       BAR: "{{ bar }}"
+      BAZ: "{{ baz }}"
+      QUX: "{{ qux }}"
 
 environment:
   inline:

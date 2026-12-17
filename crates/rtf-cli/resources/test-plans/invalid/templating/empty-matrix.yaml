@@ -2,8 +2,8 @@ name: empty-matrix
 description: |
   Check the error shown when there is an empty
 
-matrix:
-  dimensions:
+executions:
+  matrix_dimensions:
     foo: []
 
 scenario:

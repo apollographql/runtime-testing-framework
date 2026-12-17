@@ -64,8 +64,8 @@ fn matrix_custom_variant_names_succeeds() {
 }
 
 #[test]
-fn matrix_include_succeeds() {
-    let mut cmd = prepare_rtf_inline_all("resources/test-plans/valid/matrix-include");
+fn compound_dimensions_succeeds() {
+    let mut cmd = prepare_rtf_inline_all("resources/test-plans/valid/compound-dimensions");
     cmd.assert().success();
 
     cmd.list_files();

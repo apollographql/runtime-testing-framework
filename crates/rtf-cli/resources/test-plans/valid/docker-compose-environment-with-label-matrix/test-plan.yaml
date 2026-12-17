@@ -4,8 +4,9 @@ description: |
   variants. The file providers don't vary between variants, so later variants reuse the files
   written by the first.
 
-matrix:
-  message: ["hello, world!", "hello, sailor!"]
+executions:
+  matrix_dimensions:
+    message: ["hello, world!", "hello, sailor!"]
 
 scenario:
   from:

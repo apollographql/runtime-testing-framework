@@ -1,8 +1,9 @@
 name: docker-compose-inline-dir
 description: Test that InlineDir compose file provider works with multiple compose files
 
-variables:
-  message: "hello from inline dir"
+executions:
+  variables:
+    message: "hello from inline dir"
 
 scenario:
   from:

@@ -564,6 +564,29 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn deprecated_values_alias_reads_variable_definitions() {
+        let yaml = indoc!(
+            r#"
+            name: test
+            description: test
+            values:
+              - name: foo
+                description: A value foo
+            skip: true"#
+        );
+
+        let config: EnvironmentConfig<EnvironmentSpec> =
+            yaml_serde::from_str(yaml).expect("environment config to parse");
+
+        let names: Vec<_> = config
+            .variable_definitions
+            .iter()
+            .map(|d| &d.name)
+            .collect();
+        assert_eq!(names, ["foo"]);
+    }
+
+    #[test]
     fn skip_false_alongside_valid_non_null_environmment_parses_as_that_environment() {
         let yaml = indoc!(
             r#"

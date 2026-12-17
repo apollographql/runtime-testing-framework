@@ -3,8 +3,9 @@ description: |
   Check that a custom provider can be imported and executed via the test plan using a 
   variable templated via the scenario or test plan config
 
-variables:
-  scenario_file_path: scenario/scenario.txt
+executions:
+  variables:
+    scenario_file_path: scenario/scenario.txt
 
 custom_providers:
   - kind: local
