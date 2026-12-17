@@ -86,6 +86,6 @@ Config handling is tested in four phases:
 1. **Resolve** — Providers and configuration resolve and execute correctly
 
 [0]: https://github.com/apollographql/runtime-testing-framework/tree/main/crates/rtf-config
-[1]: ./unit-tests.md
+[1]: ../unit-tests.md
 [2]: https://docs.rs/simple_test_case/latest/simple_test_case/
-[3]: ./index.md#test-case-naming
+[3]: ../index.md#test-case-naming

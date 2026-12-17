@@ -9,4 +9,4 @@ The crate's tests focus on execution logic and diff/comparison output. Test data
 generated inline or loaded via `include_str!` from resource files.
 
 [0]: https://github.com/apollographql/runtime-testing-framework/tree/main/crates/rtf-core
-[1]: ./unit-tests.md
+[1]: ../unit-tests.md

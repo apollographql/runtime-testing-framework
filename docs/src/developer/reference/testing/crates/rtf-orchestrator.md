@@ -97,9 +97,9 @@ Shared logic between tests should be added as further methods on `TestHelper`.
 | `make ci-tests`                                                   | Full CI flow: stack up → wait → test → stack down   |
 
 [0]: https://github.com/apollographql/runtime-testing-framework/tree/main/crates/rtf-orchestrator
-[1]: ./unit-tests.md
-[2]: ./http-tests.md
-[3]: ../../howto/run-rtf-orchestrator-tests.md
+[1]: ../unit-tests.md
+[2]: ../http-tests.md
+[3]: ../../../howto/run-rtf-orchestrator-tests.md
 [4]: https://docs.rs/tokio/latest/tokio/attr.test.html
 [5]: https://docs.rs/reqwest/latest/reqwest/
 [6]: https://docs.rs/assert_fs/latest/assert_fs/
