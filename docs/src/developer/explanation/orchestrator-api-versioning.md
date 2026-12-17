@@ -41,8 +41,18 @@ Bump `API_VERSION` only for changes that break existing clients. Prefer additive
 When you do make a breaking change:
 
 1. Bump `API_VERSION`. Clients still on the old version keep working but now get the deprecation
-   warning, which gives users time to upgrade.
+   warning, which gives users time to upgrade. For this to hold, the Orchestrator must keep
+   accepting what those clients send until the next step, for example by converting old payload
+   shapes when they are deserialised.
 2. Once users have had time to upgrade, raise `MIN_SUPPORTED_API_VERSION` in `rtf-orchestrator`.
-   Clients below it are then rejected with a `426`.
+   Clients below it are then rejected with a `426`, and the conversions for them can be removed.
+
+## Version history
+
+| Version | Change                                                                                |
+| ------- | ------------------------------------------------------------------------------------- |
+| 0       | Clients from before versioning, which send no header                                  |
+| 1       | Adds the `x-rtf-api-version` header                                                   |
+| 2       | Test plans in prepared payloads use `executions` in place of `variables` and `matrix` |
 
 [0]: ../../reference/glossary.md#rtf-orchestrator-service

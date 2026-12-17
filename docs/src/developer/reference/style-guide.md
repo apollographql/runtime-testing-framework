@@ -287,8 +287,8 @@ Use these exact capitalizations:
 
 Use backticks and exact casing from the YAML schema:
 
-- `variables`, `matrix`, `environment.setup`
-- NOT: "Variables", "the matrix key", "`VARIABLES`"
+- `executions.variables`, `executions.matrix_dimensions`, `environment.setup`
+- NOT: "Variables", "the matrix dimensions key", "`VARIABLES`"
 
 ---
 
