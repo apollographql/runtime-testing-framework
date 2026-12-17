@@ -93,8 +93,8 @@ impl Executions {
         pairs
     }
 
-    /// We expand out matrix variables as a cartesean product over all possible sets of variables we can
-    /// obtain when combined with any scalar variables we have.
+    /// We expand out matrix and compound dimensions as a cartesian product over all possible sets of
+    /// variables we can obtain when combined with any shared variables we have.
     ///
     /// The ordering for the expanded dimensions is defined as first being by the ascii-betical
     /// sort of the base dimension keys, followed by the user provided ordering of each dimension's
@@ -160,7 +160,7 @@ impl Executions {
         let duplicates = duplicate_keys(executions.iter().map(|(name, _)| name.as_str()), |s| s);
         if !duplicates.is_empty() {
             let duplicates: Vec<String> = duplicates.into_iter().map(String::from).collect();
-            return Err(Error::NonUniqueMatrixVariantNames { duplicates });
+            return Err(Error::DuplicateExecutionNames { duplicates });
         }
 
         Ok(executions)
@@ -221,7 +221,7 @@ impl Executions {
                     .collect();
                 if key_types != expected {
                     errs.push(
-                        templating::ErrorKind::InconsistentMatrixCompound,
+                        templating::ErrorKind::InconsistentCompoundDimension,
                         format!(
                             "compound dimension {name:?} entries must set the same variables with the same types"
                         ),
@@ -336,7 +336,7 @@ fn execution_name(
 
     interpolate_variables(template, variables)
         .map(|s| slugify(&s))
-        .map_err(|unresolved| Error::UnknownMatrixVariantTemplateVariables {
+        .map_err(|unresolved| Error::UnknownNameTemplateVariables {
             variables: unresolved,
         })
 }
@@ -631,7 +631,7 @@ mod tests {
         };
 
         match m.try_expand() {
-            Err(Error::UnknownMatrixVariantTemplateVariables { variables }) => {
+            Err(Error::UnknownNameTemplateVariables { variables }) => {
                 assert_eq!(variables, expected)
             }
 
@@ -670,7 +670,7 @@ mod tests {
         };
 
         match m.try_expand() {
-            Err(Error::NonUniqueMatrixVariantNames { duplicates }) => {
+            Err(Error::DuplicateExecutionNames { duplicates }) => {
                 assert_eq!(duplicates, &["X", "Y"])
             }
 
@@ -699,7 +699,7 @@ mod tests {
         let error = errs.unwrap_single();
         assert_eq!(
             error.kind,
-            templating::ErrorKind::InconsistentMatrixCompound
+            templating::ErrorKind::InconsistentCompoundDimension
         );
         assert!(error.message.contains("subjects"));
     }

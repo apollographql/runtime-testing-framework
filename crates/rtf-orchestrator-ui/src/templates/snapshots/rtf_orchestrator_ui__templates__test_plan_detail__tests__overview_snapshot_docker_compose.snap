@@ -25,7 +25,7 @@ expression: "render_fragment!(preview::test_plan_detail().as_overview())"
         <p class="muted">This environment merges these compose files in order, with each file layered on top of the ones before it &mdash; open them on GitHub to see exactly what will be deployed.</p>
         
         
-        <p class="muted">Every matrix combination uses these same compose files.</p>
+        <p class="muted">Every execution uses these same compose files.</p>
         
         
         <div class="info-box">

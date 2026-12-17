@@ -24,7 +24,7 @@ use std::{
 /// Paired with an additional message to form an [Error].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display, strum::EnumString)]
 pub enum ErrorKind {
-    #[strum(to_string = "Conflicting variable and matrix definitions")]
+    #[strum(to_string = "Variable defined more than once")]
     ConflictingVariables,
 
     #[strum(to_string = "Default value for variable not in its allowed values")]
@@ -40,7 +40,7 @@ pub enum ErrorKind {
     IncompatibleAllowedValues,
 
     #[strum(to_string = "Inconsistent compound dimension entries")]
-    InconsistentMatrixCompound,
+    InconsistentCompoundDimension,
 
     #[strum(to_string = "Inconsistent types for matrix variable")]
     InconsistentMatrixVariable,

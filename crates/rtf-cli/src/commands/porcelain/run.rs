@@ -70,7 +70,7 @@ async fn check_and_run_test_plan_with_context(
         )
     }
 
-    info!("templating and checking all test plan variants");
+    info!("templating and checking all test plan executions");
     bail_on_template_and_check_errors(test_plan.try_template_and_check_executions(
         &variable_sources,
         true,
@@ -94,7 +94,7 @@ async fn check_and_run_test_plan_with_context(
     for (mut i, (name, tp)) in test_plan.try_iter_executions()?.enumerate() {
         i += 1;
         let sub_dir = out_dir.join(name);
-        info!("creating output directory for matrix variant {i}/{n}");
+        info!("creating output directory for execution {i}/{n}");
         ctx.create_dir_all(&sub_dir)?;
 
         info!("executing test plan {i}/{n}");
@@ -121,7 +121,7 @@ async fn run_one(
     info!("templating test plan");
     test_plan.try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)?;
 
-    // checks are already run for all variants check_and_run_test_plan_with_context
+    // checks are already run for all executions in check_and_run_test_plan_with_context
     // so we don't need to run them again here.
 
     let (run_setup, run_scenario, run_teardown) = run_target.as_flags();

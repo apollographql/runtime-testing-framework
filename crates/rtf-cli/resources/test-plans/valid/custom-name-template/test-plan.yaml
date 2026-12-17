@@ -1,6 +1,6 @@
-name: custom-matrix-variant-names
+name: custom-name-template
 description: |
-  This test plan makes customises the matrix variants' names.
+  Checks that executions are named by the name template.
 
 executions:
   variables:

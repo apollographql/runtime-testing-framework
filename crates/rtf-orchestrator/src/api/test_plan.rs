@@ -18,7 +18,7 @@ use rtf_orchestrator_shared::{
     known_test_plan::UpdateKnownTestPlanRequest,
     test_plan::OrchestratorTestPlan,
     test_plan_details::{
-        EnvironmentSummary, MatrixSummary, TestPlanDetails, TestPlanSource, TestPlanVariable,
+        EnvironmentSummary, ExecutionsSummary, TestPlanDetails, TestPlanSource, TestPlanVariable,
     },
 };
 use sqlx::PgConnection;
@@ -100,7 +100,7 @@ async fn test_plan_details_from_github_at_sha(
             sha,
         },
         variables: TestPlanVariable::from_test_plan(&test_plan),
-        matrix: MatrixSummary::new(&test_plan.executions),
+        executions: ExecutionsSummary::new(&test_plan.executions),
         environment: EnvironmentSummary::try_from_test_plan(&test_plan, &config_file_url, &ctx)
             .await?,
         pool: Default::default(),

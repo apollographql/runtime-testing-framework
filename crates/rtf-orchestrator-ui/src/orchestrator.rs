@@ -706,9 +706,9 @@ pub(crate) mod mocks {
         status::{Status, StatusUpdate},
         summary::TestExecutionSummary,
         test_plan_details::{
-            ConfigSection, EnvironmentSummary, ManifestEntry, ManifestEnvironmentSummary,
-            ManifestLocation, MatrixSummary, TestPlanHistory, TestPlanSource, TestPlanVariable,
-            UnresolvedManifest, VariableDeclaration, VariableValue,
+            ConfigSection, EnvironmentSummary, ExecutionsSummary, ManifestEntry,
+            ManifestEnvironmentSummary, ManifestLocation, TestPlanHistory, TestPlanSource,
+            TestPlanVariable, UnresolvedManifest, VariableDeclaration, VariableValue,
         },
         workload_config::WorkloadConfigPatch,
     };
@@ -857,13 +857,13 @@ pub(crate) mod mocks {
                     required: true,
                 },
             ],
-            matrix: MatrixSummary {
+            executions: ExecutionsSummary {
                 n_executions: 8,
-                dimensions: BTreeMap::from([(
+                matrix_dimensions: BTreeMap::from([(
                     "region".to_owned(),
                     vec![Scalar::from("us-east-1"), Scalar::from("eu-west-1")],
                 )]),
-                compound_groups: BTreeMap::from([
+                compound_dimensions: BTreeMap::from([
                     (
                         "subjects".to_owned(),
                         vec![
@@ -908,8 +908,8 @@ pub(crate) mod mocks {
                             "https://github.com/apollographql/runtime-testing-framework/blob/main/test-plans/example.yaml",
                         )),
                     ],
-                    manifests_vary_by_matrix: false,
-                    resolved_for_variant: Some("region_us-east-1".to_owned()),
+                    manifests_vary_by_execution: false,
+                    resolved_for_execution: Some("region_us-east-1".to_owned()),
                 },
             )),
             history: TestPlanHistory::default(),
@@ -946,8 +946,8 @@ pub(crate) mod mocks {
                         "https://github.com/apollographql/runtime-testing-framework/blob/main/test-plans/example.yaml",
                     )),
                 ],
-                manifests_vary_by_matrix: true,
-                resolved_for_variant: Some("region_us-east-1".to_owned()),
+                manifests_vary_by_execution: true,
+                resolved_for_execution: Some("region_us-east-1".to_owned()),
             })),
             ..sample_test_plan_details(uuid)
         }

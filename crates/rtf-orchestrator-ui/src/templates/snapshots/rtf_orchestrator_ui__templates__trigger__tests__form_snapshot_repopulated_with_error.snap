@@ -36,7 +36,7 @@ expression: "render_fragment!(preview::trigger_error().as_form())"
             style="vertical-align: baseline;">&#9432;</button>
         <div id="variables-help" popover>
             <p>A JSON object mapping variable names to values. A plain value templates a single
-                variable; an array of values defines a matrix dimension (one variant per element).</p>
+                variable; an array of values defines a matrix dimension (one execution per element).</p>
             <pre>{
   "subject": ["world", "sailor"]
 }</pre>

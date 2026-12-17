@@ -14,7 +14,7 @@ fn is_executable() {
 
 #[test_case("command-from-spec"; "command from spec")]
 #[test_case("compound-dimensions"; "compound dimensions")]
-#[test_case("custom-matrix-variant-names"; "custom matrix variant names")]
+#[test_case("custom-name-template"; "custom name template")]
 #[test_case("deprecated-executions-format"; "deprecated executions format")]
 #[test_case("deprecated-matrix-short-form"; "deprecated matrix short form")]
 #[test_case("deprecated-values-aliases"; "deprecated values aliases")]
@@ -45,7 +45,7 @@ fn pretty_formats_correctly(test_plan_dir: &str) {
 
 #[test_case("command-from-spec"; "command from spec")]
 #[test_case("compound-dimensions"; "compound dimensions")]
-#[test_case("custom-matrix-variant-names"; "custom matrix variant names")]
+#[test_case("custom-name-template"; "custom name template")]
 #[test_case("deprecated-executions-format"; "deprecated executions format")]
 #[test_case("deprecated-matrix-short-form"; "deprecated matrix short form")]
 #[test_case("matrix-variables"; "matrix variables")]
@@ -73,12 +73,12 @@ fn compact_formats_correctly(test_plan_dir: &str) {
 }
 
 #[test]
-fn duplicate_variant_names_fails() {
+fn duplicate_execution_names_fails() {
     let mut cmd = cargo_bin_cmd!("rtf");
     let res = cmd
         .env_clear() // Clear the environment to ensure no keys have been provided
         .arg("expand-executions")
-        .arg("resources/test-plans/invalid/expand-executions/duplicate-variant-names.yaml")
+        .arg("resources/test-plans/invalid/expand-executions/duplicate-execution-names.yaml")
         .arg("--compact")
         .assert();
 

@@ -73,13 +73,13 @@ pub fn check_queued_executions(
     pool: &PoolId,
     user: &UserType,
     current_queued_executions: usize,
-    n_variants: usize,
+    n_executions: usize,
 ) -> Result<(), Error> {
     if user.is_admin() {
         return Ok(());
     }
 
-    let projected = current_queued_executions + n_variants;
+    let projected = current_queued_executions + n_executions;
 
     if projected > per_user.max_queued_executions {
         return Err(Error::RateLimited {

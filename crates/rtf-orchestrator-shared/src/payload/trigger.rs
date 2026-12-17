@@ -160,19 +160,19 @@ impl PreparedPayload {
         let n = test_plan.executions.n_executions();
         let mut files = HashMap::new();
 
-        for (mut i, (_, mut variant)) in test_plan.try_iter_executions()?.enumerate() {
+        for (mut i, (_, mut execution)) in test_plan.try_iter_executions()?.enumerate() {
             i += 1;
 
-            let variables = take(&mut variant.executions.variables);
+            let variables = take(&mut execution.executions.variables);
             let template_ctx = TemplateContext::new(
                 variables,
                 variable_sources.clone(),
                 ctx.custom_provider_definitions(),
             );
 
-            debug!("extracting relative file providers for matrix variant {i}/{n}");
-            variant.try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)?;
-            try_extract_relative_files(&variant, &mut files, &ctx).await?;
+            debug!("extracting relative file providers for execution {i}/{n}");
+            execution.try_template(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)?;
+            try_extract_relative_files(&execution, &mut files, &ctx).await?;
         }
 
         let mut payload = Self {

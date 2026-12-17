@@ -88,7 +88,7 @@ impl Shared {
         }
     }
 
-    pub(super) fn variant_with_context(
+    pub(super) fn execution_with_context(
         &self,
         ex: &TestExecution,
     ) -> resolver::Result<(OrchestratorTestPlan, Arc<OrchestratorContext>)> {
@@ -100,7 +100,7 @@ impl Shared {
 
         match self.runs.get(&run_uuid) {
             Some(run) => match run.test_plan.try_expand_execution(index)? {
-                Some((_, variant)) => Ok((variant, Arc::clone(&run.ctx))),
+                Some((_, execution)) => Ok((execution, Arc::clone(&run.ctx))),
                 None => Err(ResolverError::UnknownExecution(ex.uuid())),
             },
             None => Err(ResolverError::UnknownRun(run_uuid)),

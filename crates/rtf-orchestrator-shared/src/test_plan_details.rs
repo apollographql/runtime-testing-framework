@@ -138,7 +138,7 @@ pub struct TestPlanDetails {
     pub source: TestPlanSource,
     pub pool: String,
     pub variables: Vec<TestPlanVariable>,
-    pub matrix: MatrixSummary,
+    pub executions: ExecutionsSummary,
     pub environment: Option<EnvironmentSummary>,
     pub history: TestPlanHistory,
     #[serde(default)]
@@ -266,22 +266,22 @@ impl VariableValue {
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MatrixSummary {
+pub struct ExecutionsSummary {
     pub n_executions: usize,
-    pub dimensions: BTreeMap<String, Vec<Scalar>>,
-    pub compound_groups: BTreeMap<String, Vec<BTreeMap<String, Scalar>>>,
+    pub matrix_dimensions: BTreeMap<String, Vec<Scalar>>,
+    pub compound_dimensions: BTreeMap<String, Vec<BTreeMap<String, Scalar>>>,
 }
 
-impl MatrixSummary {
+impl ExecutionsSummary {
     pub fn new(executions: &Executions) -> Self {
         Self {
             n_executions: executions.n_executions(),
-            dimensions: executions
+            matrix_dimensions: executions
                 .matrix_dimensions
                 .iter()
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect(),
-            compound_groups: executions
+            compound_dimensions: executions
                 .compound_dimensions
                 .iter()
                 .map(|(name, entries)| {
@@ -314,9 +314,9 @@ pub enum EnvironmentSummary {
 pub struct ManifestEnvironmentSummary {
     /// In provider order, which is the order docker compose merges files in.
     pub manifests: Vec<ManifestEntry>,
-    pub manifests_vary_by_matrix: bool,
+    pub manifests_vary_by_execution: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub resolved_for_variant: Option<String>,
+    pub resolved_for_execution: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -331,8 +331,8 @@ impl ManifestEnvironmentSummary {
     fn new(
         summaries: Vec<ManifestSummary>,
         config_file_url: &str,
-        manifests_vary_by_matrix: bool,
-        resolved_for_variant: Option<String>,
+        manifests_vary_by_execution: bool,
+        resolved_for_execution: Option<String>,
     ) -> Self {
         let manifests = summaries
             .into_iter()
@@ -358,8 +358,8 @@ impl ManifestEnvironmentSummary {
 
         Self {
             manifests,
-            manifests_vary_by_matrix,
-            resolved_for_variant,
+            manifests_vary_by_execution,
+            resolved_for_execution,
         }
     }
 }
@@ -396,22 +396,22 @@ impl ManifestLocation {
 }
 
 impl EnvironmentSummary {
-    /// A summary of what the environment will deploy, resolved for the first matrix variant.
+    /// A summary of what the environment will deploy, resolved for the first execution.
     /// `None` if the environment is skipped entirely (there's nothing to summarise).
     pub async fn try_from_test_plan(
         test_plan: &OrchestratorTestPlan,
         config_file_url: &str,
         ctx: &impl ResolutionContext,
     ) -> Result<Option<Self>, EnvironmentSummaryError> {
-        let (variant_name, mut variant) = test_plan
+        let (execution_name, mut execution) = test_plan
             .try_expand_execution(0)
             .map_err(EnvironmentSummaryError::Formats)?
-            .expect("a test plan always expands to at least one variant");
+            .expect("a test plan always expands to at least one execution");
 
-        let variables = take(&mut variant.executions.variables);
+        let variables = take(&mut execution.executions.variables);
         let template_ctx =
             TemplateContext::new(variables, HashMap::new(), ctx.custom_provider_definitions());
-        let missing = variant
+        let missing = execution
             .try_template_known(&mut Vec::new(), &StableSource::TestPlan, &template_ctx)
             .map_err(EnvironmentSummaryError::Templating)?;
 
@@ -433,12 +433,12 @@ impl EnvironmentSummary {
             ManifestEnvironmentSummary::new(
                 summaries,
                 config_file_url,
-                manifests_vary_by_matrix(test_plan),
-                (test_plan.executions.has_dimensions()).then_some(variant_name),
+                manifests_vary_by_execution(test_plan),
+                (test_plan.executions.has_dimensions()).then_some(execution_name),
             )
         };
 
-        match variant.environment.spec {
+        match execution.environment.spec {
             OrchestratorEnvironment::K8s(env) => {
                 Ok(Some(Self::K8s(summary(env.manifest_summaries(ctx)))))
             }
@@ -450,17 +450,18 @@ impl EnvironmentSummary {
     }
 }
 
-/// Whether any manifest provider is templated on a matrix variable, which is what would make
+/// Whether any manifest provider is templated on a dimension variable, which is what would make
 /// different executions deploy a different set of manifests.
-fn manifests_vary_by_matrix(test_plan: &OrchestratorTestPlan) -> bool {
-    let matrix_keys: HashSet<&String> = test_plan.executions.dimension_variable_names().collect();
+fn manifests_vary_by_execution(test_plan: &OrchestratorTestPlan) -> bool {
+    let dimension_names: HashSet<&String> =
+        test_plan.executions.dimension_variable_names().collect();
 
     test_plan
         .environment
         .spec
         .manifest_template_variables()
         .iter()
-        .any(|name| matrix_keys.contains(name))
+        .any(|name| dimension_names.contains(name))
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -725,24 +726,24 @@ mod tests {
     }
 
     #[test]
-    fn matrix_summary_multiplies_dimensions_by_compound_groups() {
-        let summary = MatrixSummary::new(&test_plan(TEST_PLAN).executions);
+    fn executions_summary_multiplies_dimensions_by_compound_groups() {
+        let summary = ExecutionsSummary::new(&test_plan(TEST_PLAN).executions);
 
         assert_eq!(
             summary.n_executions, 4,
             "2 regions x 2 compound group entries"
         );
-        assert_eq!(summary.dimensions.len(), 1);
-        assert_eq!(summary.compound_groups.len(), 1);
-        assert_eq!(summary.compound_groups["include"].len(), 2);
+        assert_eq!(summary.matrix_dimensions.len(), 1);
+        assert_eq!(summary.compound_dimensions.len(), 1);
+        assert_eq!(summary.compound_dimensions["include"].len(), 2);
         assert_eq!(
-            summary.compound_groups["include"][0].get("tier"),
+            summary.compound_dimensions["include"][0].get("tier"),
             Some(&Scalar::from("free"))
         );
     }
 
     #[test]
-    fn matrix_summary_reports_multiple_compound_groups_separately() {
+    fn executions_summary_reports_multiple_compound_groups_separately() {
         let executions = Executions {
             compound_dimensions: HashMap::from([
                 (
@@ -763,16 +764,16 @@ mod tests {
             ..Default::default()
         };
 
-        let summary = MatrixSummary::new(&executions);
+        let summary = ExecutionsSummary::new(&executions);
 
         assert_eq!(summary.n_executions, 4, "2 subjects x 2 colours");
         assert_eq!(
-            summary.compound_groups.keys().collect::<Vec<_>>(),
+            summary.compound_dimensions.keys().collect::<Vec<_>>(),
             vec!["colours", "subjects"],
             "groups are reported separately and ordered by name"
         );
-        assert_eq!(summary.compound_groups["subjects"].len(), 2);
-        assert_eq!(summary.compound_groups["colours"].len(), 2);
+        assert_eq!(summary.compound_dimensions["subjects"].len(), 2);
+        assert_eq!(summary.compound_dimensions["colours"].len(), 2);
     }
 
     const CONFIG_FILE_URL: &str = "https://github.com/org/repo/blob/main/plan.yaml";
@@ -807,19 +808,19 @@ mod tests {
         let summary = manifest_summary(TEST_PLAN).await;
 
         assert_eq!(summary.manifests, vec![inline("compose.yaml")]);
-        assert!(!summary.manifests_vary_by_matrix);
+        assert!(!summary.manifests_vary_by_execution);
         assert_eq!(
-            summary.resolved_for_variant,
+            summary.resolved_for_execution,
             Some("execution_1".to_string())
         );
     }
 
     #[test]
-    fn manifests_vary_by_matrix_when_a_compose_path_templates_on_a_dimension() {
-        assert!(manifests_vary_by_matrix(&test_plan(
+    fn manifests_vary_by_execution_when_a_compose_path_templates_on_a_dimension() {
+        assert!(manifests_vary_by_execution(&test_plan(
             MATRIX_TEMPLATED_COMPOSE
         )));
-        assert!(!manifests_vary_by_matrix(&test_plan(TEST_PLAN)));
+        assert!(!manifests_vary_by_execution(&test_plan(TEST_PLAN)));
     }
 
     /// A required variable used outside of the environment manifests.
@@ -1030,6 +1031,6 @@ mod tests {
                 )),
             ]
         );
-        assert_eq!(summary.resolved_for_variant, None);
+        assert_eq!(summary.resolved_for_execution, None);
     }
 }

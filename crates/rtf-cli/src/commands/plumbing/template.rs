@@ -42,7 +42,7 @@ async fn template_test_plan_with_context(
     info!("checking if templating will work");
     test_plan.check_templating_will_work(&variable_sources, &ctx)?;
 
-    info!("templating all test plan variants");
+    info!("templating all test plan executions");
     bail_on_template_and_check_errors(test_plan.try_template_and_check_executions(
         &variable_sources,
         check,

@@ -105,7 +105,7 @@ export function createModel(data) {
         return parts.join(" × ") || "1 execution";
     }
 
-    function variantsOf(s, limit = 500) {
+    function executionsOf(s, limit = 500) {
         const ds = dims(s).filter((d) => d.rows.length !== 1 || d.group);
         let acc = [{}];
         for (const d of ds) {
@@ -247,7 +247,7 @@ export function createModel(data) {
         isChanged,
         countOf,
         formulaOf,
-        variantsOf,
+        executionsOf,
         problemsOf,
         groupChanged,
         toOverrides,

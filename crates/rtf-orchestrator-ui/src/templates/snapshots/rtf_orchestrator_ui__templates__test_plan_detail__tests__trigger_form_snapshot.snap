@@ -277,33 +277,33 @@ expression: "render_fragment!(preview::test_plan_detail().as_trigger_form())"
         <div><span class="trigger-bar__count" x-text="total.toLocaleString()">8</span> executions<br><span class="muted" x-text="formula">2 region × 2 colours × 2 subjects</span></div>
         <div class="trigger-problems" x-text="problems.length ? `⚠ ${problems.join('; ')}` : ''"></div>
         <span class="spacer"></span>
-        <button type="button" class="secondary" @click="showVariants()">Preview executions</button>
+        <button type="button" class="secondary" @click="showExecutions()">Preview executions</button>
         <button type="submit" form="trigger-form" class="primary" id="trigger-btn" :disabled="!canTrigger" >Trigger <span x-text="total.toLocaleString()">8</span> executions</button>
     </div>
 </div>
 
-<dialog x-ref="variantsDialog">
-    <h3 x-text="`${variants.total.toLocaleString()} executions`"></h3>
-    <p class="muted" x-text="variants.subtitle"></p>
+<dialog x-ref="executionsDialog">
+    <h3 x-text="`${executionPreview.total.toLocaleString()} executions`"></h3>
+    <p class="muted" x-text="executionPreview.subtitle"></p>
     <div class="dialog-scroll">
         <table>
             <thead>
                 <tr>
                     <th>#</th>
-                    <template x-for="c in variants.cols" :key="c"><th x-text="c"></th></template>
+                    <template x-for="c in executionPreview.cols" :key="c"><th x-text="c"></th></template>
                 </tr>
             </thead>
             <tbody>
-                <template x-for="(r, i) in variants.rows" :key="i">
+                <template x-for="(r, i) in executionPreview.rows" :key="i">
                     <tr>
                         <td class="muted" x-text="i + 1"></td>
-                        <template x-for="c in variants.cols" :key="c"><td><code x-text="short(r[c])"></code></td></template>
+                        <template x-for="c in executionPreview.cols" :key="c"><td><code x-text="short(r[c])"></code></td></template>
                     </tr>
                 </template>
             </tbody>
         </table>
     </div>
-    <div class="dialog-actions"><button type="button" class="secondary" @click="$refs.variantsDialog.close()">Close</button></div>
+    <div class="dialog-actions"><button type="button" class="secondary" @click="$refs.executionsDialog.close()">Close</button></div>
 </dialog>
 
 

@@ -1612,9 +1612,9 @@ mod tests {
         assert_test_plan_template_errors(&mut test_plan, ctx, &["scenario"], &["environment"]);
     }
 
-    // Tests for matrix expansion, variants, and matrix-related functionality
+    // Tests for expanding executions
 
-    fn test_plan_from_matrix_parts(
+    fn test_plan_from_executions_parts(
         variables: &[&str],
         dimensions: &[(&str, Vec<&str>)],
         include: &[HashMap<String, Scalar>],
@@ -1727,13 +1727,13 @@ mod tests {
         "single include single key matrix with multiple entries and one variable"
     )]
     #[test]
-    fn matrix_expansion(
+    fn executions_expansion(
         variables: &[&str],
         dimensions: &[(&str, Vec<&str>)],
         include: &[HashMap<String, Scalar>],
         expected_variables_maps: &[HashMap<String, Scalar>],
     ) {
-        let test_plan = test_plan_from_matrix_parts(variables, dimensions, include);
+        let test_plan = test_plan_from_executions_parts(variables, dimensions, include);
 
         let executions: Vec<_> = test_plan.try_iter_executions().unwrap().collect();
         assert_eq!(
@@ -1784,7 +1784,7 @@ mod tests {
     #[test_case(9, false; "index greater than n_executions")]
     #[test]
     fn try_expand_execution_returns_expected_output(index: usize, is_some: bool) {
-        let tp = test_plan_from_matrix_parts(
+        let tp = test_plan_from_executions_parts(
             &["foo"],
             &[("key1", vec!["a", "b", "c"])],
             &[variables_map!("bar" => "bar")],
