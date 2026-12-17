@@ -107,15 +107,6 @@ impl EnvironmentDetailView {
     }
 }
 
-fn unknown_keys_warning(unknown_keys: &[String]) -> Option<String> {
-    (!unknown_keys.is_empty()).then(|| {
-        format!(
-            "Unknown or deprecated keys in this test plan: {}",
-            unknown_keys.join(", ")
-        )
-    })
-}
-
 pub type CompoundGroups = BTreeMap<String, Vec<BTreeMap<String, Scalar>>>;
 pub type RegisteredVariables = BTreeMap<String, HashMap<String, VariableOverride>>;
 
@@ -216,9 +207,7 @@ impl TestPlanDetailsView {
                 .map(TriggerVariableView::new)
                 .collect(),
             registered_variables: details.registered_variables,
-            warnings: unknown_keys_warning(&details.unknown_keys)
-                .into_iter()
-                .collect(),
+            warnings: details.warnings,
             days_back,
             days,
             history,
@@ -431,6 +420,7 @@ mod tests {
             history: TestPlanHistory::default(),
             registered_variables: Default::default(),
             unknown_keys: Vec::new(),
+            warnings: Vec::new(),
         }
     }
 
@@ -574,20 +564,15 @@ mod tests {
         assert_eq!(view.has_unresolved(), expected);
     }
 
-    #[test_case(&[], &[]; "no unknown keys means no warning")]
-    #[test_case(
-        &["custom_provider", "scenario.typo"],
-        &["Unknown or deprecated keys in this test plan: custom_provider, scenario.typo"];
-        "unknown keys are listed in one warning"
-    )]
     #[test]
-    fn test_plan_details_view_warns_on_unknown_keys(unknown_keys: &[&str], expected: &[&str]) {
+    fn test_plan_details_view_lists_warnings() {
         let mut details = sample_details(Uuid::from_u128(1));
-        details.unknown_keys = unknown_keys.iter().map(|k| k.to_string()).collect();
+        details.unknown_keys = vec!["scenario.typo".to_string()];
+        details.warnings = vec!["`matrix` is deprecated".to_string()];
 
         let view = TestPlanDetailsView::new(details, DEFAULT_DAYS_BACK, DEFAULT_DAYS);
 
-        assert_eq!(view.warnings, expected);
+        assert_eq!(view.warnings, ["`matrix` is deprecated"]);
     }
 
     #[test]

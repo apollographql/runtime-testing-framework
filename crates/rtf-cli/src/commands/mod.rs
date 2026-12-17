@@ -8,7 +8,7 @@ use anyhow::{Context as _, anyhow, bail};
 use rtf_config::{
     Prepare, SourceDir, checks,
     context::{Context, PathKind, ResolutionContext},
-    formats::{self, LoadedTestPlan, Sources, TestPlan},
+    formats::{self, Sources, TestPlan},
     templating,
 };
 use serde::Deserialize;
@@ -85,16 +85,10 @@ pub async fn load_and_resolve_test_plan_from_local<E: Prepare>(
     ctx: &impl ResolutionContext,
 ) -> anyhow::Result<(TestPlan<E>, Sources)> {
     match TestPlan::<E>::try_load_and_resolve_from_path(path, ctx).await {
-        Ok(LoadedTestPlan {
-            test_plan,
-            sources,
-            unknown_keys,
-            warnings,
-        }) => {
-            log_unknown_keys(path, &unknown_keys);
-            log_warnings(path, &warnings);
+        Ok(loaded) => {
+            log_warnings(path, &loaded.warnings());
 
-            Ok((test_plan, sources))
+            Ok(loaded.into_parts())
         }
         Err(e) => match e {
             formats::Error::Io(e) => bail!("Unable to load test plan from {path}: {e}"),
@@ -118,24 +112,12 @@ pub async fn load_and_resolve_test_plan_from_github<E: Prepare>(
     ))?;
 
     match TestPlan::<E>::try_load_and_resolve_from_github(org, repo, path, git_ref, ctx).await {
-        Ok(LoadedTestPlan {
-            test_plan,
-            sources,
-            unknown_keys,
-            warnings,
-        }) => {
-            log_unknown_keys(test_plan_path, &unknown_keys);
-            log_warnings(test_plan_path, &warnings);
+        Ok(loaded) => {
+            log_warnings(test_plan_path, &loaded.warnings());
 
-            Ok((test_plan, sources))
+            Ok(loaded.into_parts())
         }
         Err(e) => bail!("Unable to load and resolve test plan from GitHub: {e}"),
-    }
-}
-
-fn log_unknown_keys(test_plan_path: &str, unknown_keys: &[String]) {
-    for key in unknown_keys {
-        warn!("Unknown or deprecated key \"{key}\" found in test plan {test_plan_path}");
     }
 }
 

@@ -67,7 +67,7 @@ const PAGES: &[(&str, &str)] = &[
         "Known test plan — detail, rejected edit and failed workload pool listing, viewed as an admin",
     ),
     (
-        "/ui/test-plan/detail/unknown-keys",
+        "/ui/test-plan/detail/warnings",
         "Known test plan — detail, with unknown or deprecated keys",
     ),
     ("/ui/test-plan/not-found", "Known test plan — not found"),
@@ -141,8 +141,8 @@ async fn main() -> anyhow::Result<()> {
             get(|| async { render(preview::test_plan_detail_edit_error()) }),
         )
         .route(
-            "/ui/test-plan/detail/unknown-keys",
-            get(|| async { render(preview::test_plan_detail_unknown_keys()) }),
+            "/ui/test-plan/detail/warnings",
+            get(|| async { render(preview::test_plan_detail_warnings()) }),
         )
         .route(
             "/ui/test-plan/not-found",

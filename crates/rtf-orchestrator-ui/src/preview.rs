@@ -67,7 +67,7 @@ pub fn run_running() -> RunTemplate {
         status_history: vec![StatusUpdate {
             status: Status::Initialising,
             message: Some(as_warning(
-                "unknown or deprecated keys in test plan org/repo/test-plan.yaml: scenario.typo",
+                r#"Test plan org/repo/test-plan.yaml: Unknown or deprecated key "scenario.typo""#,
             )),
             updated_at: Timestamp::now(),
         }],
@@ -249,12 +249,17 @@ pub fn test_plan_detail_edit_error() -> TestPlanDetailTemplate {
     }
 }
 
-pub fn test_plan_detail_unknown_keys() -> TestPlanDetailTemplate {
+pub fn test_plan_detail_warnings() -> TestPlanDetailTemplate {
     test_plan_detail_for(
         admin(),
         mocks::sample_known_test_plan(id(10)),
         TestPlanDetails {
             unknown_keys: vec!["custom_provider".to_owned(), "scenario.typo".to_owned()],
+            warnings: vec![
+                r#"Unknown or deprecated key "custom_provider""#.to_owned(),
+                r#"Unknown or deprecated key "scenario.typo""#.to_owned(),
+                "`variables` and `matrix` are deprecated: move them under `executions` before support is removed".to_owned(),
+            ],
             ..mocks::sample_test_plan_details(id(10))
         },
     )

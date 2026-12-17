@@ -921,6 +921,7 @@ pub(crate) mod mocks {
                 )]),
             )]),
             unknown_keys: Vec::new(),
+            warnings: Vec::new(),
         }
     }
 

@@ -1,0 +1,18 @@
+---
+source: crates/rtf-orchestrator-ui/src/templates/test_plan_detail.rs
+expression: "render_fragment!(preview::test_plan_detail_warnings().as_warnings())"
+---
+
+
+<div class="warn-box">
+    <p><strong><span aria-hidden="true">⚠</span> Warning</strong></p>
+    <ul>
+        
+        <li>Unknown or deprecated key &#34;custom_provider&#34;</li>
+        
+        <li>Unknown or deprecated key &#34;scenario.typo&#34;</li>
+        
+        <li>`variables` and `matrix` are deprecated: move them under `executions` before support is removed</li>
+        
+    </ul>
+</div>

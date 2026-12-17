@@ -2,7 +2,7 @@ use crate::{payload::SourceKeyedArrayMap, test_plan::OrchestratorTestPlan};
 use rtf_config::{
     SourceDir, StableSource,
     context::ResolutionContext,
-    formats::{self, CustomProviderDefinition, LoadedTestPlan, RawMatrix, Sources},
+    formats::{self, CustomProviderDefinition, RawMatrix, Sources},
     providers,
     run::ExtractRelativeFiles,
     templating::{self, CustomProviderDefinitions, Scalar, Template, TemplateContext},
@@ -67,12 +67,8 @@ impl GitHubPayload {
         self,
         ctx: impl ResolutionContext,
     ) -> Result<PreparedGitHubPayload, PrepareError> {
-        let LoadedTestPlan {
-            test_plan,
-            sources,
-            unknown_keys,
-            warnings: _,
-        } = OrchestratorTestPlan::try_load_and_resolve_from_github(
+        let location = format!("{}/{}/{}", self.org, self.repo, self.path);
+        let loaded = OrchestratorTestPlan::try_load_and_resolve_from_github(
             &self.org,
             &self.repo,
             &self.path,
@@ -83,12 +79,16 @@ impl GitHubPayload {
 
         let variables = ParsedVariables::try_from_flat(self.variables.unwrap_or_default())?;
 
+        let warnings = loaded
+            .warnings()
+            .into_iter()
+            .map(|warning| format!("Test plan {location}: {warning}"))
+            .collect();
+
+        let (test_plan, sources) = loaded.into_parts();
         let payload = PreparedPayload::prepare(test_plan, sources, variables, None, ctx).await?;
 
-        Ok(PreparedGitHubPayload {
-            payload,
-            unknown_keys,
-        })
+        Ok(PreparedGitHubPayload { payload, warnings })
     }
 }
 
@@ -96,7 +96,8 @@ impl GitHubPayload {
 #[derive(Debug)]
 pub struct PreparedGitHubPayload {
     pub payload: PreparedPayload,
-    pub unknown_keys: Vec<String>,
+    /// Warnings about the test plan's config, each naming the test plan.
+    pub warnings: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
