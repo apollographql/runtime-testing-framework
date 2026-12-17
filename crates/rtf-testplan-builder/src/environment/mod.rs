@@ -5,11 +5,11 @@ use rtf_config::formats::{EnvironmentConfig, EnvironmentPrepare};
 pub(crate) mod docker_compose;
 pub(crate) mod k8s;
 
-/// An environment config together with the files it refers to by relative path.
+/// An environment config together with the file it refers to by relative path.
 #[derive(Debug, Clone)]
 pub(crate) struct Environment {
     config: EnvironmentConfig<EnvironmentPrepare>,
-    files: Vec<EnvironmentFile>,
+    file: EnvironmentFile,
 }
 
 /// A file written to [`DATA_DIR`] and referenced from `environment.yaml` by relative path.
@@ -39,7 +39,7 @@ impl Environment {
         &self.config
     }
 
-    pub(crate) fn files(&self) -> &[EnvironmentFile] {
-        &self.files
+    pub(crate) fn file(&self) -> &EnvironmentFile {
+        &self.file
     }
 }

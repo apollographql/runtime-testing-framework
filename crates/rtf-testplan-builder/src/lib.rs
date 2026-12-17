@@ -96,12 +96,11 @@ impl TestPlanBuilder {
                 yaml_serde::to_string(&self.scenario)?,
             ),
         ];
-        files.extend(
-            self.environment
-                .files()
-                .iter()
-                .map(|file| (file.relative_path(), file.content.to_string())),
-        );
+        let environment_file = self.environment.file();
+        files.push((
+            environment_file.relative_path(),
+            environment_file.content.to_string(),
+        ));
 
         match ctx.path_kind(dir) {
             PathKind::File => Err(Error::TargetPathIsFile(dir.to_path_buf())),

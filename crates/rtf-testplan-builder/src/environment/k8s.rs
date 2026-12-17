@@ -44,6 +44,6 @@ pub(super) fn environment(name: &str) -> Environment {
 
     Environment {
         config,
-        files: vec![manifest],
+        file: manifest,
     }
 }
