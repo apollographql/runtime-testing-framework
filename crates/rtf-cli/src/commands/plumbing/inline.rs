@@ -53,7 +53,7 @@ async fn inline_file_providers_with_context(
 
     let mut inline_cache = HashMap::new();
 
-    if test_plan.matrix.is_empty() {
+    if !test_plan.executions.has_dimensions() {
         info!("inlining relative file providers for test plan");
 
         return inline_one(
@@ -68,9 +68,9 @@ async fn inline_file_providers_with_context(
         .await;
     }
 
-    let n = test_plan.matrix.n_variants();
+    let n = test_plan.executions.n_executions();
 
-    for (mut i, (variant_name, mut variant)) in test_plan.try_iter_matrix_variants()?.enumerate() {
+    for (mut i, (variant_name, mut variant)) in test_plan.try_iter_executions()?.enumerate() {
         i += 1;
         info!("inlining relative file providers for matrix variant {i}/{n}");
         inline_one(
@@ -98,7 +98,7 @@ async fn inline_file_providers(
     let mut errs = inlining::ErrorBuilder::new();
 
     let template_ctx = TemplateContext::new(
-        test_plan.variables.clone(),
+        test_plan.executions.variables.clone(),
         template_variables.clone(),
         ctx.custom_provider_definitions(),
     );

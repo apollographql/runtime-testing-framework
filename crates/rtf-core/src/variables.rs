@@ -241,10 +241,12 @@ impl ParsedVariables {
         self,
         test_plan: &mut TestPlan<P>,
     ) -> Result<HashMap<String, StableSource>> {
+        let executions = &mut test_plan.executions;
+
         self.merge_inner(
-            &mut test_plan.variables,
-            &mut test_plan.matrix.dimensions,
-            &mut test_plan.matrix.compound,
+            &mut executions.variables,
+            &mut executions.matrix_dimensions,
+            &mut executions.compound_dimensions,
         )
     }
 

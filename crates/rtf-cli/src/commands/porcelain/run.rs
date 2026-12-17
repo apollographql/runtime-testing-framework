@@ -71,13 +71,13 @@ async fn check_and_run_test_plan_with_context(
     }
 
     info!("templating and checking all test plan variants");
-    bail_on_template_and_check_errors(test_plan.try_template_and_check_variants(
+    bail_on_template_and_check_errors(test_plan.try_template_and_check_executions(
         &variable_sources,
         true,
         &ctx,
     )?)?;
 
-    if test_plan.matrix.is_empty() {
+    if !test_plan.executions.has_dimensions() {
         info!("executing test plan");
         return run_one(
             test_plan,
@@ -89,9 +89,9 @@ async fn check_and_run_test_plan_with_context(
         .await;
     }
 
-    let n = test_plan.matrix.n_variants();
+    let n = test_plan.executions.n_executions();
 
-    for (mut i, (name, tp)) in test_plan.try_iter_matrix_variants()?.enumerate() {
+    for (mut i, (name, tp)) in test_plan.try_iter_executions()?.enumerate() {
         i += 1;
         let sub_dir = out_dir.join(name);
         info!("creating output directory for matrix variant {i}/{n}");
@@ -111,7 +111,7 @@ async fn run_one(
     run_target: &RunTarget,
     ctx: &mut impl ResolutionContext,
 ) -> anyhow::Result<()> {
-    let variables = take(&mut test_plan.variables);
+    let variables = take(&mut test_plan.executions.variables);
     let template_ctx = TemplateContext::new(
         variables,
         variable_sources.clone(),

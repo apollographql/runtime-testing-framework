@@ -3,7 +3,7 @@ use crate::{
     checks::CheckArrayDuplicates,
     context::ResolutionContext,
     formats::{
-        CustomProviderDeclaration, EnvironmentConfig, Error, Matrix, Result, ScenarioConfig,
+        CustomProviderDeclaration, EnvironmentConfig, Error, Executions, Result, ScenarioConfig,
         TestPlan,
         test_plan::{LoadedTestPlan, Sources},
         unknown_keys::{
@@ -93,8 +93,7 @@ impl RawTestPlanConfig {
             test_plan: TestPlan {
                 name: self.name,
                 description: self.description,
-                variables: self.variables,
-                matrix: self.matrix.into(),
+                executions: self.matrix.into_executions(self.variables),
                 custom_providers: self.custom_providers,
                 scenario: scenario.config,
                 environment: environment.config,
@@ -129,7 +128,7 @@ fn written_path(from: &RawSource) -> String {
 /// We support only providing dimensions at the top level if the user doesn't care about
 /// customising matrix variant names or using more advanced features.
 ///
-/// This enum is only used to upgrade raw dimensions into a [Matrix] when parsing test plans.
+/// This enum is only used to upgrade raw dimensions into [Executions] when parsing test plans.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum RawMatrix {
@@ -143,26 +142,28 @@ impl Default for RawMatrix {
     }
 }
 
-impl From<RawMatrix> for Matrix {
-    fn from(m: RawMatrix) -> Self {
-        match m {
+impl RawMatrix {
+    fn into_executions(self, variables: HashMap<String, Scalar>) -> Executions {
+        match self {
             RawMatrix::Full(raw) => {
-                let mut m = Matrix {
-                    variant_names: raw.variant_names,
-                    dimensions: raw.dimensions,
-                    compound: raw.compound,
+                let mut e = Executions {
+                    name_template: raw.variant_names,
+                    variables,
+                    matrix_dimensions: raw.dimensions,
+                    compound_dimensions: raw.compound,
                 };
                 if !raw.include.is_empty() {
-                    m.compound.insert("include".into(), raw.include);
+                    e.compound_dimensions.insert("include".into(), raw.include);
                 }
 
-                m
+                e
             }
 
-            RawMatrix::Dimensions(dimensions) => Matrix {
-                variant_names: None,
-                dimensions,
-                compound: HashMap::new(),
+            RawMatrix::Dimensions(matrix_dimensions) => Executions {
+                name_template: None,
+                variables,
+                matrix_dimensions,
+                compound_dimensions: HashMap::new(),
             },
         }
     }

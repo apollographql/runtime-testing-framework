@@ -38,7 +38,7 @@ pub async fn resolve_environment(
             .await?;
 
     // Custom providers are not supported by resolve environment
-    if environment.execution.contains_custom_providers() {
+    if environment.spec.contains_custom_providers() {
         bail!("custom_providers are not supported by resolve environment");
     }
 
@@ -71,7 +71,7 @@ pub async fn resolve_environment(
     let out_dir = ctx.canonicalize_path(&out_dir)?;
     ctx.set_output_path(&out_dir);
 
-    match &environment.execution {
+    match &environment.spec {
         EnvironmentPrepare::Null(_) => (),
         EnvironmentPrepare::Script(script) => {
             resolve_script_environment(script, &out_dir, &mut ctx).await?;

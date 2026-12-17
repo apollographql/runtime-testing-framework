@@ -267,7 +267,7 @@ impl EventQueue {
                 .executions
                 .get(&ex_id)
                 .and_then(|e| e.resolved_config.as_ref())
-                .map(|c| c.environment_config.execution.clone())
+                .map(|c| c.environment_config.spec.clone())
         })
         .await
     }
@@ -1180,10 +1180,10 @@ mod tests {
                 "scenario docker command should be cached"
             );
             assert_matches!(
-                cached.environment_config.execution,
+                cached.environment_config.spec,
                 OrchestratorEnvironment::DockerCompose(_),
                 "expected the typed environment to be cached, got {:?}",
-                cached.environment_config.execution
+                cached.environment_config.spec
             );
         })
         .await;
@@ -1197,8 +1197,7 @@ mod tests {
         let ex = TestExecution::create_stub(1, 1, 0, "test");
 
         let mut test_plan = stub_test_plan();
-        test_plan.environment.execution =
-            OrchestratorEnvironment::Null(NullEnvironment { skip: true });
+        test_plan.environment.spec = OrchestratorEnvironment::Null(NullEnvironment { skip: true });
 
         let ctx = OrchestratorContext::new_from_inlined_files(
             &cfg,
@@ -1229,10 +1228,10 @@ mod tests {
                 .expect("execution config should be cached");
 
             assert_matches!(
-                cached.environment_config.execution,
+                cached.environment_config.spec,
                 OrchestratorEnvironment::Null(_),
                 "expected a null environment to be cached, got {:?}",
-                cached.environment_config.execution
+                cached.environment_config.spec
             );
             assert!(
                 cached.output_collection.prometheus.environment.is_empty(),
@@ -1260,9 +1259,7 @@ mod tests {
                     run_uuid: Uuid::new_v4(),
                     resolved_config: Some(ResolvedExecutionConfig {
                         environment_config: EnvironmentConfig {
-                            execution: OrchestratorEnvironment::Null(NullEnvironment {
-                                skip: true,
-                            }),
+                            spec: OrchestratorEnvironment::Null(NullEnvironment { skip: true }),
                             ..stub_test_plan().environment
                         },
                         scenario_config: stub_test_plan().scenario,

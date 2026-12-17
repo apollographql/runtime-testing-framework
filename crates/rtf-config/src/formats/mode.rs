@@ -1,5 +1,5 @@
 use crate::{
-    formats::{EnvironmentExecution, EnvironmentPrepare, ScenarioExecution},
+    formats::{EnvironmentPrepare, EnvironmentSpec, ScenarioSpec},
     run::{RunEnvironment, RunScenario, ValidateEnvironment, ValidateScenario},
 };
 use serde::{Serialize, de::DeserializeOwned};
@@ -17,13 +17,13 @@ where
 {
 }
 
-/// Marker for the generic (multi-execution-type) test plan variant.
+/// Marker for test plans that accept any scenario/environment spec.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Generic;
 
 impl Prepare for Generic {
-    type Scenario = ScenarioExecution;
-    type Environment = EnvironmentExecution;
+    type Scenario = ScenarioSpec;
+    type Environment = EnvironmentSpec;
 }
 
 impl Run for Generic {}
@@ -33,6 +33,6 @@ impl Run for Generic {}
 pub struct PrepareOnly;
 
 impl Prepare for PrepareOnly {
-    type Scenario = ScenarioExecution;
+    type Scenario = ScenarioSpec;
     type Environment = EnvironmentPrepare;
 }

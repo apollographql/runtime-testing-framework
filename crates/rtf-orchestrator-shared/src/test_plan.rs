@@ -121,7 +121,7 @@ impl Inline for OrchestratorEnvironment {
 }
 
 impl CheckArrayDuplicates for OrchestratorEnvironment {
-    const BASE_PATH: &str = "environment_execution";
+    const BASE_PATH: &str = "environment_spec";
 
     fn deduplicated_arrays<'a>(&'a mut self) -> Vec<(&'static str, DedupArray<'a>)> {
         match self {

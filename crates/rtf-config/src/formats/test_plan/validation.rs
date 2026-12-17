@@ -9,17 +9,17 @@ use std::collections::{HashMap, HashSet};
 impl<P: Prepare> TestPlan<P> {
     /// The set of allowed templating variables that this test plan supports.
     ///
-    /// This is the union of variables defined as a scalars and those that are part of a matrix
+    /// This is the union of shared variables and those that are part of a matrix or compound dimension.
     pub(super) fn allowed_variables(&self) -> HashSet<&String> {
-        self.variables.keys().chain(self.matrix.keys()).collect()
+        self.executions.variable_names().collect()
     }
 
     /// Checks whether templating will work for the current test plan configuration.
     ///
     /// This method performs a comprehensive validation of the test plan's templating variables and their values,
     /// ensuring that all variable definitions are valid, all variable values conform to their allowed values,
-    /// and that there are no conflicting or incompatible variable definitions. It also validates the matrix
-    /// configuration for conflicting keys and dimensions, and checks the overall template context for errors.
+    /// and that there are no conflicting or incompatible variable definitions. It also validates the
+    /// executions config for conflicting keys and dimensions, and checks the overall template context for errors.
     pub fn check_templating_will_work(
         &mut self,
         variable_sources: &HashMap<String, StableSource>,
@@ -40,11 +40,8 @@ impl<P: Prepare> TestPlan<P> {
         self.validate_all_variable_definitions(&custom_providers, &mut errs);
 
         let effective_allowed = self.compute_effective_allowed_values(&custom_providers, &mut errs);
-        self.validate_values_against_allowed(variable_sources, &effective_allowed, &mut errs);
-
-        self.matrix
-            .check_conflicting_keys(&self.variables, &mut errs);
-        self.matrix.check_dimensions(&mut errs);
+        self.executions
+            .validate(variable_sources, &effective_allowed, &mut errs);
         errs.append(self.validate_context(
             &mut Vec::new(),
             &HashSet::new(), // overwritten in self.validate_context
@@ -196,76 +193,6 @@ impl<P: Prepare> TestPlan<P> {
 
         effective
     }
-
-    /// Validate that all variable values are in their effective allowed values.
-    fn validate_values_against_allowed(
-        &self,
-        variable_sources: &HashMap<String, StableSource>,
-        effective_allowed: &HashMap<String, Vec<Scalar>>,
-        errs: &mut templating::ErrorBuilder,
-    ) {
-        let mut check = |var_name: &str, value: &Scalar, source: &str, path: Vec<String>| {
-            if let Some(allowed) = effective_allowed.get(var_name)
-                && !allowed.contains(value)
-            {
-                errs.push(
-                    templating::ErrorKind::ValueNotAllowed,
-                    format!(
-                        "{} '{}' has value '{}' not in allowed: {:?}",
-                        source, var_name, value, allowed
-                    ),
-                    &path,
-                );
-            }
-        };
-
-        // Check self.variables (includes CLI variables merged in)
-        for (name, value) in self.variables.iter() {
-            let source = if variable_sources.contains_key(name) {
-                "CLI variable"
-            } else {
-                "test plan variable"
-            };
-            check(name, value, source, vec!["variables".into(), name.clone()]);
-        }
-
-        // Check matrix dimensions
-        for (name, values) in self.matrix.dimensions.iter() {
-            let source = if variable_sources.contains_key(name) {
-                "CLI matrix dimension"
-            } else {
-                "matrix dimension"
-            };
-            for value in values {
-                check(
-                    name,
-                    value,
-                    source,
-                    vec!["matrix".into(), "dimensions".into(), name.clone()],
-                );
-            }
-        }
-
-        // Check matrix compound groups
-        for (group, entries) in self.matrix.compound.iter() {
-            for (idx, entry) in entries.iter().enumerate() {
-                for (name, value) in entry.iter() {
-                    check(
-                        name,
-                        value,
-                        &format!("matrix compound[{group}][{idx}]"),
-                        vec![
-                            "matrix".into(),
-                            "compound".into(),
-                            group.clone(),
-                            idx.to_string(),
-                            name.clone(),
-                        ],
-                    );
-                }
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -274,12 +201,12 @@ mod tests {
         SourceDir, StableSource, VariableDefinition,
         context::{Context, ResolutionContext},
         formats::{
-            CustomProviderDeclaration, CustomProviderDefinition, EnvironmentConfig, Matrix,
+            CustomProviderDeclaration, CustomProviderDefinition, EnvironmentConfig, Executions,
             ScenarioConfig, TestPlanConfig,
             environment::{
-                EnvironmentExecution, ScriptEnvironment, test_helpers::templatable_environment,
+                EnvironmentSpec, ScriptEnvironment, test_helpers::templatable_environment,
             },
-            scenario::{ScenarioExecution, test_helpers::templatable_scenario},
+            scenario::{ScenarioSpec, test_helpers::templatable_scenario},
             test_plan::Sources,
             tests::{named_file_provider_with_field, p, template_context},
         },
@@ -304,11 +231,11 @@ mod tests {
         env_variables.extend_from_slice(teardown_fields);
 
         TestPlanConfig {
-            variables,
-            matrix: Matrix {
-                variant_names: None,
-                dimensions,
-                compound: HashMap::from([("include".to_string(), include)]),
+            executions: Executions {
+                name_template: None,
+                variables,
+                matrix_dimensions: dimensions,
+                compound_dimensions: HashMap::from([("include".to_string(), include)]),
             },
             custom_providers: custom_providers.to_vec(),
             scenario: templatable_scenario(scenario_fields, scenario_fields, &[]),
@@ -677,7 +604,7 @@ mod tests {
                     variable_with_default("setup", "setup"),
                     variable_with_default("teardown", "teardown"),
                 ],
-                execution: EnvironmentExecution::Script(ScriptEnvironment {
+                spec: EnvironmentSpec::Script(ScriptEnvironment {
                     setup: CommandSection {
                         file_providers: vec![named_file_provider_with_field("setup", p("setup"))],
                         ..CommandSection::empty()
@@ -694,7 +621,7 @@ mod tests {
             },
             scenario: ScenarioConfig {
                 variable_definitions: vec![variable_with_default("scenario", "scenario")],
-                execution: ScenarioExecution::Script(CommandSection {
+                spec: ScenarioSpec::Script(CommandSection {
                     file_providers: vec![named_file_provider_with_field("scenario", p("scenario"))],
                     ..CommandSection::empty()
                 }),
@@ -1049,7 +976,10 @@ mod tests {
     fn check_templating_will_work_compatible_allowed_values_across_configs() {
         // Scenario and environment both define 'foo' with overlapping allowed_values
         let mut test_plan = TestPlanConfig {
-            variables: [("foo".into(), "a".into())].into(),
+            executions: Executions {
+                variables: [("foo".into(), "a".into())].into(),
+                ..Default::default()
+            },
             environment: EnvironmentConfig {
                 variable_definitions: vec![variable_with_allowed_values(
                     "foo",
@@ -1118,16 +1048,16 @@ mod tests {
     }
 
     #[test_case(
-        Matrix {
-            dimensions: [("foo".into(), vec!["x".into(), "y".into()])].into(),
+        Executions {
+            matrix_dimensions: [("foo".into(), vec!["x".into(), "y".into()])].into(),
             ..Default::default()
         },
         "dimensions";
         "matrix dimension value not allowed"
     )]
     #[test_case(
-        Matrix {
-            compound: [("include".into(), vec![[("foo".into(), "x".into())].into()])].into(),
+        Executions {
+            compound_dimensions: [("include".into(), vec![[("foo".into(), "x".into())].into()])].into(),
             ..Default::default()
         },
         "include";
@@ -1135,11 +1065,11 @@ mod tests {
     )]
     #[test]
     fn check_templating_will_work_matrix_value_not_allowed(
-        matrix: Matrix,
+        executions: Executions,
         expected_path_part: &str,
     ) {
         let mut test_plan = TestPlanConfig {
-            matrix,
+            executions,
             scenario: ScenarioConfig {
                 variable_definitions: vec![variable_with_allowed_values(
                     "foo",
@@ -1190,7 +1120,10 @@ mod tests {
         expected_source: &str,
     ) {
         let mut test_plan = TestPlanConfig {
-            variables: [("foo".into(), "x".into())].into(),
+            executions: Executions {
+                variables: [("foo".into(), "x".into())].into(),
+                ..Default::default()
+            },
             scenario: ScenarioConfig {
                 variable_definitions: vec![variable_with_allowed_values(
                     "foo",
