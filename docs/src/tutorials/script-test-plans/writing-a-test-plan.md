@@ -113,11 +113,10 @@ order. Remove the output directory before the next run:
 rm -rf output/
 ```
 
-## Variables and matrix
+## Variables and executions
 
-The `variables` and `matrix` fields work identically in script-based Test Plans. See the
-[Setting variables][4] and [Using a matrix][5] sections of the docker tutorial for full
-walkthroughs.
+The `executions` field works identically in script-based Test Plans. See the [Setting variables][4]
+and [Running multiple executions][5] sections of the docker tutorial for full walkthroughs.
 
 ## Next steps
 
@@ -131,6 +130,6 @@ In this guide, we wrote a script-based Test Plan and ran it successfully. Next, 
 [2]: writing-a-command.md
 [3]: ../../reference/framework/environments.md
 [4]: ../test-plans/writing-a-test-plan.md#setting-variables
-[5]: ../test-plans/writing-a-test-plan.md#using-a-matrix
+[5]: ../test-plans/writing-a-test-plan.md#running-multiple-executions
 [6]: ../../reference/glossary.md#scenario
 [7]: ../../reference/glossary.md#environment
