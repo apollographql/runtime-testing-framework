@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 const COMMAND: &str = "wget -qO- http://hello-world:80";
 
-pub(crate) fn default(name: &str) -> ScenarioConfig<ScenarioExecution> {
+pub(crate) fn new_scenario(name: &str) -> ScenarioConfig<ScenarioExecution> {
     ScenarioConfig {
         name: format!("{name}-scenario"),
         description: "Requests the nginx welcome page and fails if the request fails".to_string(),

@@ -7,7 +7,7 @@ use rtf_config::{
 use std::collections::HashMap;
 use yaml_serde::Value;
 
-pub(crate) fn default(name: &str) -> RawTestPlanConfig {
+pub(crate) fn new_test_plan(name: &str) -> RawTestPlanConfig {
     RawTestPlanConfig {
         name: name.to_string(),
         description: "Requests the welcome page of an nginx server".to_string(),

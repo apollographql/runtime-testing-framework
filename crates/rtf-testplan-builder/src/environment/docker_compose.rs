@@ -1,20 +1,28 @@
 //! A docker compose environment that runs an nginx server.
+use super::{Environment, EnvironmentFile};
 use rtf_config::{
     formats::{
         ComposeResources, EnvironmentConfig, EnvironmentPrepare, ManifestEnvironment,
         OutputCollection,
     },
     providers::file::{
-        InlineFile,
+        RelativeFile,
         manifest::{ManifestFileProvider, NamedManifestFileProvider},
     },
+    templating::Field,
 };
 use std::collections::HashMap;
 
-const COMPOSE_MANIFEST: &str = include_str!("default-resources/compose.yaml");
+pub(crate) const COMPOSE_FILE: &str = "compose.yaml";
+pub(crate) const COMPOSE_MANIFEST: &str = include_str!("default-resources/compose.yaml");
 
-pub(crate) fn docker_compose(name: &str) -> EnvironmentConfig<EnvironmentPrepare> {
-    EnvironmentConfig {
+pub(super) fn environment(name: &str) -> Environment {
+    let compose = EnvironmentFile {
+        file_name: COMPOSE_FILE,
+        content: COMPOSE_MANIFEST,
+    };
+
+    let config = EnvironmentConfig {
         name: format!("{name}-environment"),
         description: "Starts an nginx server with docker compose".to_string(),
         variable_definitions: Vec::new(),
@@ -23,13 +31,21 @@ pub(crate) fn docker_compose(name: &str) -> EnvironmentConfig<EnvironmentPrepare
             resources: ComposeResources {
                 project_name: Some(name.to_string()),
                 compose_files: vec![NamedManifestFileProvider {
-                    name: "compose.yaml".to_string(),
-                    provider: ManifestFileProvider::Inline(InlineFile::new(COMPOSE_MANIFEST)),
+                    name: compose.file_name.to_string(),
+                    provider: ManifestFileProvider::RelativePath(RelativeFile {
+                        path: Field::Resolved(compose.relative_path()),
+                        src: None,
+                    }),
                 }],
             },
             file_providers: Vec::new(),
             env_vars: HashMap::new(),
             output_collection: OutputCollection::default(),
         }),
+    };
+
+    Environment {
+        config,
+        files: vec![compose],
     }
 }

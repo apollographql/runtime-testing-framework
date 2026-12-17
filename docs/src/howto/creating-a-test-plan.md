@@ -18,10 +18,12 @@ Run `rtf new` with the name of your Test Plan:
 rtf new my-test-plan
 ```
 
-This creates a `my-test-plan` directory in the current directory containing three files:
+This creates a `my-test-plan` directory in the current directory that contains the following:
 
 - `test-plan.yaml`: The [Test Plan][0]. It references the other two files by relative path.
-- `environment.yaml`: A docker compose [Environment][1] that starts an `nginx` server.
+- `environment.yaml`: A docker compose [Environment][1] that starts an `nginx` server. It references
+  `data/compose.yaml` by relative path.
+- `data/compose.yaml`: The docker compose file that defines the `nginx` service.
 - `scenario.yaml`: A docker [Scenario][2] that requests the `nginx` welcome page from an `alpine`
   container and fails if the request fails.
 

@@ -15,7 +15,12 @@ fn creates_a_directory_with_the_test_plan_files() {
         .assert()
         .success();
 
-    for file in ["test-plan.yaml", "environment.yaml", "scenario.yaml"] {
+    for file in [
+        "test-plan.yaml",
+        "environment.yaml",
+        "scenario.yaml",
+        "data/compose.yaml",
+    ] {
         tmp.child(TEST_PLAN_NAME).child(file).assert(is_file());
     }
 }

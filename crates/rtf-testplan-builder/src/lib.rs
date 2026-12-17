@@ -1,18 +1,20 @@
 //! Programmatic construction of test plans for the Apollo Runtime Testing Framework.
-mod environment;
-mod scenario;
-mod test_plan;
-
 use rtf_config::{
     context::{PathKind, ResolutionContext},
-    formats::{
-        EnvironmentConfig, EnvironmentPrepare, RawTestPlanConfig, ScenarioConfig, ScenarioExecution,
-    },
+    formats::{RawTestPlanConfig, ScenarioConfig, ScenarioExecution},
 };
 use std::{
     io,
     path::{Path, PathBuf},
 };
+
+use crate::{environment::Environment, scenario::new_scenario, test_plan::new_test_plan};
+
+pub(crate) const DATA_DIR: &str = "data";
+
+mod environment;
+mod scenario;
+mod test_plan;
 
 /// Errors that can occur while writing out a test plan.
 #[derive(Debug, thiserror::Error)]
@@ -42,13 +44,15 @@ const SCENARIO_FILE: &str = "scenario.yaml";
 
 /// Builds a test plan from typed config structs and writes it out to a new directory on disk.
 ///
-/// Call [`TestPlanBuilder::write`] to create the test plan directory and the `test-plan.yaml`,
-/// `environment.yaml` and `scenario.yaml` files inside it.
+/// Call [`TestPlanBuilder::write`] to create the test plan directory containing `test-plan.yaml`,
+/// `environment.yaml` and `scenario.yaml`. Resources the environment needs, such as a docker
+/// compose file or Kubernetes manifest, are written to a `data` subdirectory and referenced
+/// by relative path.
 #[derive(Debug, Clone)]
 pub struct TestPlanBuilder {
     name: String,
     test_plan: RawTestPlanConfig,
-    environment: EnvironmentConfig<EnvironmentPrepare>,
+    environment: Environment,
     scenario: ScenarioConfig<ScenarioExecution>,
 }
 
@@ -58,16 +62,16 @@ impl TestPlanBuilder {
         let name = name.into();
 
         Self {
-            test_plan: test_plan::default(&name),
-            environment: environment::docker_compose::docker_compose(&name),
-            scenario: scenario::default(&name),
+            test_plan: new_test_plan(&name),
+            environment: Environment::new_docker_compose(&name),
+            scenario: new_scenario(&name),
             name,
         }
     }
 
     /// Run the test plan against a kubernetes environment.
     pub fn k8s_environment(mut self) -> Self {
-        self.environment = environment::k8s::default(&self.name);
+        self.environment = Environment::new_k8s(&self.name);
         self
     }
 
@@ -78,11 +82,26 @@ impl TestPlanBuilder {
         let dir = dir.as_ref();
         let test_plan = self.test_plan_with_local_files();
 
-        let files = [
-            (TEST_PLAN_FILE, yaml_serde::to_string(&test_plan)?),
-            (ENVIRONMENT_FILE, yaml_serde::to_string(&self.environment)?),
-            (SCENARIO_FILE, yaml_serde::to_string(&self.scenario)?),
+        let mut files = vec![
+            (
+                TEST_PLAN_FILE.to_string(),
+                yaml_serde::to_string(&test_plan)?,
+            ),
+            (
+                ENVIRONMENT_FILE.to_string(),
+                yaml_serde::to_string(self.environment.config())?,
+            ),
+            (
+                SCENARIO_FILE.to_string(),
+                yaml_serde::to_string(&self.scenario)?,
+            ),
         ];
+        files.extend(
+            self.environment
+                .files()
+                .iter()
+                .map(|file| (file.relative_path(), file.content.to_string())),
+        );
 
         match ctx.path_kind(dir) {
             PathKind::File => Err(Error::TargetPathIsFile(dir.to_path_buf())),
@@ -90,8 +109,12 @@ impl TestPlanBuilder {
             PathKind::Missing | PathKind::EmptyDir => {
                 ctx.create_dir_all(dir)?;
 
-                for (file_name, content) in files {
-                    ctx.write(dir.join(file_name), &content)?;
+                for (relative_path, content) in files {
+                    let path = dir.join(relative_path);
+                    if let Some(parent) = path.parent() {
+                        ctx.create_dir_all(parent)?;
+                    }
+                    ctx.write(path, &content)?;
                 }
 
                 Ok(())
@@ -112,6 +135,10 @@ impl TestPlanBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::environment::{
+        docker_compose::COMPOSE_FILE,
+        k8s::{MANIFEST, MANIFEST_FILE},
+    };
     use assert_fs::{TempDir, prelude::*};
     use rtf_config::{
         context::Context,
@@ -131,7 +158,7 @@ mod tests {
     }
 
     #[test]
-    fn write_creates_the_directory_and_the_three_config_files() {
+    fn write_creates_the_directory_and_the_config_files() {
         let tmp = TempDir::new().unwrap();
         let target = tmp.child("my-test-plan");
 
@@ -139,9 +166,31 @@ mod tests {
             .write(target.path(), &Context::new())
             .unwrap();
 
-        for file in [TEST_PLAN_FILE, ENVIRONMENT_FILE, SCENARIO_FILE] {
+        for file in [
+            TEST_PLAN_FILE,
+            ENVIRONMENT_FILE,
+            SCENARIO_FILE,
+            &format!("{DATA_DIR}/{COMPOSE_FILE}"),
+        ] {
             target.child(file).assert(predicates::path::is_file());
         }
+    }
+
+    #[test]
+    fn write_references_the_environment_files_by_relative_path() {
+        let tmp = TempDir::new().unwrap();
+        let target = tmp.child("my-test-plan");
+
+        TestPlanBuilder::new("my-test-plan")
+            .k8s_environment()
+            .write(target.path(), &Context::new())
+            .unwrap();
+
+        target.child(DATA_DIR).child(MANIFEST_FILE).assert(MANIFEST);
+        target
+            .child(ENVIRONMENT_FILE)
+            .assert(predicates::str::contains("kind: relative_path"))
+            .assert(predicates::str::contains("path: data/manifest.yaml"));
     }
 
     #[test]
@@ -200,19 +249,21 @@ mod tests {
     async fn assert_loads_and_passes_static_checks(builder: TestPlanBuilder) {
         let tmp = TempDir::new().unwrap();
         let dir = tmp.path().join("my-plan");
-        let ctx = Context::new();
+        let mut ctx = Context::new();
         builder.write(&dir, &ctx).unwrap();
 
         let LoadedTestPlan {
             test_plan,
+            sources,
             unknown_keys,
-            ..
         } = PrepareOnlyTestPlanConfig::try_load_and_resolve_from_path(
             dir.join(TEST_PLAN_FILE),
             &ctx,
         )
         .await
         .unwrap();
+        // Relative files are resolved against the sources, as `rtf template --check` does
+        ctx.set_sources(sources);
         let (templated, checked) = test_plan
             .try_template_and_check_variants(&HashMap::new(), true, &ctx)
             .unwrap();
