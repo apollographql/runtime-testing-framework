@@ -22,7 +22,7 @@ pub const TRIGGER_REPO_HEADER: &str = "x-rtf-trigger-repo";
 ///
 /// Starts at 1 so that clients that predate versioning, which send no header and are treated as
 /// version 0, can be told apart from current ones. Bump only for changes that break clients.
-pub const API_VERSION: u32 = 1;
+pub const API_VERSION: u32 = 2;
 
 /// Carries the client's [API_VERSION] on every request to the Orchestrator.
 pub const API_VERSION_HEADER: &str = "x-rtf-api-version";

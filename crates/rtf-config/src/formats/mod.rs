@@ -23,7 +23,8 @@ pub use mode::{Generic, Prepare, PrepareOnly, Run};
 pub use output_collection::{OutputCollection, PrometheusQuery};
 pub use scenario::{DockerCommand, DockerScenario, ScenarioConfig, ScenarioSpec};
 pub use test_plan::{
-    LoadedTestPlan, PrepareOnlyTestPlanConfig, RawTestPlanConfig, Sources, TestPlan, TestPlanConfig,
+    LoadedTestPlan, PrepareOnlyTestPlanConfig, RawMatrix, RawTestPlanConfig, Sources, TestPlan,
+    TestPlanConfig,
 };
 
 /// Format config keys as "`a`", "`a` and `b`" for user facing messages.
