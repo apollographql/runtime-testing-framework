@@ -3,7 +3,7 @@ pub mod completion;
 pub mod custom_provider;
 pub mod docker;
 pub mod docker_compose;
-pub mod expand_matrix;
+pub mod expand_executions;
 pub mod github;
 pub mod graphos;
 pub mod inline;

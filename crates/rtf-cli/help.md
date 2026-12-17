@@ -7,7 +7,7 @@ This document contains the help content for the `rtf` command-line program.
 * [`rtf`↴](#rtf)
 * [`rtf run`↴](#rtf-run)
 * [`rtf docs`↴](#rtf-docs)
-* [`rtf expand-matrix`↴](#rtf-expand-matrix)
+* [`rtf expand-executions`↴](#rtf-expand-executions)
 * [`rtf template`↴](#rtf-template)
 * [`rtf custom-provider`↴](#rtf-custom-provider)
 * [`rtf custom-provider template`↴](#rtf-custom-provider-template)
@@ -45,7 +45,7 @@ A swiss army knife for testing the Apollo Runtime
 
 * `run` — Check and run a test plan
 * `docs` — Open the RTF documentation in your browser
-* `expand-matrix` — Expand a test plan matrix into JSON
+* `expand-executions` — Expand a test plan into its executions, output as JSON
 * `template` — Template a test plan using provided variables, outputting the resulting config to stdout
 * `custom-provider` — Work directly with custom file provider definitions
 * `inline` — Inline file providers in a test plan. Outputs the resulting test plan to the given directory
@@ -103,19 +103,19 @@ Open the RTF documentation in your browser
 
 
 
-## `rtf expand-matrix`
+## `rtf expand-executions`
 
-Expand a test plan matrix into JSON
+Expand a test plan into its executions, output as JSON
 
-**Usage:** `rtf expand-matrix [OPTIONS] <TEST_PLAN_PATH>`
+**Usage:** `rtf expand-executions [OPTIONS] <TEST_PLAN_PATH>`
 
 ###### **Arguments:**
 
-* `<TEST_PLAN_PATH>` — Relative path to the test-plan.yaml file that should have its matrix expanded
+* `<TEST_PLAN_PATH>` — Relative path to the test-plan.yaml file that should have its executions expanded
 
 ###### **Options:**
 
-* `-c`, `--compact` — Return the expanded matrix JSON in compact form
+* `-c`, `--compact` — Return the expanded executions JSON in compact form
 
 
 

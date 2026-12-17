@@ -8,7 +8,7 @@ use rtf_cli::{
     },
     commands::{
         plumbing::{
-            execute_remote_request, expand_test_plan_matrix, generate_json_schema,
+            execute_remote_request, expand_test_plan_executions, generate_json_schema,
             generate_shell_completions, inline_test_plan, resolve_environment, resolve_scenario,
             run_custom_provider, template_custom_provider, template_test_plan,
             test_custom_provider, write_remote_trigger_payload_to_stdout,
@@ -81,10 +81,25 @@ async fn main() {
         Command::Docs { search_term } => open_docs(&search_term),
 
         // plumbing commands
+        Command::ExpandExecutions {
+            test_plan_path,
+            compact,
+        } => {
+            expand_test_plan_executions(&test_plan_path, compact, "executions", variables.into())
+                .await
+        }
+
         Command::ExpandMatrix {
             test_plan_path,
             compact,
-        } => expand_test_plan_matrix(&test_plan_path, compact, variables.into()).await,
+        } => {
+            warn!(
+                "`rtf expand-matrix` is deprecated and will be removed in a future release; use `rtf expand-executions` instead, which outputs `executions` rather than `variants`"
+            );
+
+            expand_test_plan_executions(&test_plan_path, compact, "variants", variables.into())
+                .await
+        }
 
         Command::Template {
             test_plan_path,

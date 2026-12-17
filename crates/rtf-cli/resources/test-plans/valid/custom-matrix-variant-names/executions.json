@@ -1,34 +1,34 @@
 {
-    "variants": [
+    "executions": [
         {
-            "name": "execution_1",
+            "name": "world!-mother",
             "variables": {
                 "message": "hello, ",
-                "scenario_subject": "darkness my old friend",
+                "scenario_subject": "mother",
                 "setup_subject": "world!"
             }
         },
         {
-            "name": "execution_2",
+            "name": "sailor-mother",
             "variables": {
                 "message": "hello, ",
-                "scenario_subject": "darkness my old friend",
+                "scenario_subject": "mother",
                 "setup_subject": "sailor"
             }
         },
         {
-            "name": "execution_3",
+            "name": "world!-father",
             "variables": {
                 "message": "hello, ",
-                "scenario_subject": "is it me you're looking for?",
+                "scenario_subject": "father",
                 "setup_subject": "world!"
             }
         },
         {
-            "name": "execution_4",
+            "name": "sailor-father",
             "variables": {
                 "message": "hello, ",
-                "scenario_subject": "is it me you're looking for?",
+                "scenario_subject": "father",
                 "setup_subject": "sailor"
             }
         }

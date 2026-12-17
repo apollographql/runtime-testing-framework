@@ -1,9 +1,10 @@
 {
-    "variants": [
+    "executions": [
         {
             "name": "execution_1",
             "variables": {
-                "echo_me": "foo"
+                "bar": "bar",
+                "foo": "foo"
             }
         }
     ]
