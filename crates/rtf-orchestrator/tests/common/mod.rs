@@ -105,6 +105,7 @@ impl TestHelper {
             test_plan,
             sources,
             unknown_keys,
+            warnings: _,
         } = TestPlan::<Orchestrator>::try_load_and_resolve_from_path(
             format!("{test_plan_dir}/test-plan.yaml"),
             &ctx,

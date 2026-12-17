@@ -178,7 +178,7 @@ fn load_and_resolve_fails(file: &str, err_contains: &str) {
 )]
 #[test_case(
     "inconsistent-matrix-include.yaml",
-    "(test_plan) Inconsistent types for matrix compound group entries\nmatrix compound group \"include\" entries must share consistent keys and types";
+    "(executions.compound_dimensions.include) Inconsistent compound dimension entries\ncompound dimension \"include\" entries must set the same variables with the same types";
     "inconsistent matrix include"
 )]
 #[test_case(
@@ -202,7 +202,7 @@ fn load_and_resolve_fails(file: &str, err_contains: &str) {
 )]
 #[test_case(
     "value-not-in-allowed-values.yaml",
-    "(variables.foo) Variable value not in allowed values\ntest plan variable 'foo' has value 'c' not in allowed";
+    "(executions.variables.foo) Variable value not in allowed values\ntest plan variable 'foo' has value 'c' not in allowed";
     "value not in allowed values"
 )]
 #[test_case(
@@ -212,7 +212,7 @@ fn load_and_resolve_fails(file: &str, err_contains: &str) {
 )]
 #[test_case(
     "matrix-value-not-in-allowed.yaml",
-    "(matrix.dimensions.foo) Variable value not in allowed values\nmatrix dimension 'foo' has value 'x' not in allowed";
+    "(executions.matrix_dimensions.foo) Variable value not in allowed values\nmatrix dimension 'foo' has value 'x' not in allowed";
     "matrix value not in allowed"
 )]
 #[test]
@@ -236,7 +236,20 @@ fn duplicate_variant_names_fails() {
         .assert();
 
     res.stderr(contains(
-        "The provided variant_names template produced duplicate names: [\"foo\"]",
+        "The `executions.name_template` produced duplicate names: [\"foo\"]",
+    ));
+}
+
+#[test]
+fn double_brace_name_template_fails() {
+    let mut cmd = cargo_bin_cmd!("rtf");
+    let res = cmd
+        .arg("template")
+        .arg("resources/test-plans/invalid/templating/double-brace-name-template.yaml")
+        .assert();
+
+    res.failure().stderr(contains(
+        "The `executions.name_template` \"run_{{ foo }}\" contains `{{`: it uses `${variable}` substitution, not `{{ variable }}` templating",
     ));
 }
 
@@ -362,6 +375,21 @@ fn check_fails_for_execution_that_is_not_the_first() {
 }
 
 #[test]
+fn warns_on_deprecated_executions_format() {
+    let mut cmd = cargo_bin_cmd!("rtf");
+    let res = cmd
+        .env_clear()
+        .arg("template")
+        .arg("resources/test-plans/valid/deprecated-executions-format/test-plan.yaml")
+        .arg("--check")
+        .assert();
+
+    res.success().stderr(contains("WARN").and(contains(
+        "Test plan resources/test-plans/valid/deprecated-executions-format/test-plan.yaml: `variables` and `matrix` are deprecated: move them under `executions` before support is removed",
+    )));
+}
+
+#[test]
 fn warns_on_unknown_keys() {
     let mut cmd = cargo_bin_cmd!("rtf");
     let output = cmd
@@ -383,6 +411,7 @@ fn warns_on_unknown_keys() {
 #[test_case("custom-provider-default-value", &[]; "custom provider default value")]
 #[test_case("custom-provider-static-argument", &[]; "custom provider static argument")]
 #[test_case("custom-provider-templated-variable", &[]; "custom provider templated variable")]
+#[test_case("deprecated-executions-format", &[]; "deprecated executions format")]
 #[test_case("docker-all", &[]; "docker all")]
 #[test_case("docker-compose-environment", &[]; "docker compose environment")]
 #[test_case("docker-compose-environment-with-label", &[]; "docker compose environment with label")]

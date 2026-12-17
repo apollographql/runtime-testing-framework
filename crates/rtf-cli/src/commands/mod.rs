@@ -89,8 +89,10 @@ pub async fn load_and_resolve_test_plan_from_local<E: Prepare>(
             test_plan,
             sources,
             unknown_keys,
+            warnings,
         }) => {
             log_unknown_keys(path, &unknown_keys);
+            log_warnings(path, &warnings);
 
             Ok((test_plan, sources))
         }
@@ -120,8 +122,10 @@ pub async fn load_and_resolve_test_plan_from_github<E: Prepare>(
             test_plan,
             sources,
             unknown_keys,
+            warnings,
         }) => {
             log_unknown_keys(test_plan_path, &unknown_keys);
+            log_warnings(test_plan_path, &warnings);
 
             Ok((test_plan, sources))
         }
@@ -132,6 +136,12 @@ pub async fn load_and_resolve_test_plan_from_github<E: Prepare>(
 fn log_unknown_keys(test_plan_path: &str, unknown_keys: &[String]) {
     for key in unknown_keys {
         warn!("Unknown or deprecated key \"{key}\" found in test plan {test_plan_path}");
+    }
+}
+
+fn log_warnings(test_plan_path: &str, warnings: &[String]) {
+    for warning in warnings {
+        warn!("Test plan {test_plan_path}: {warning}");
     }
 }
 
