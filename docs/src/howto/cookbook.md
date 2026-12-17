@@ -316,7 +316,7 @@ file_providers:
     kind: merge_yaml
     base:
       kind: inline
-      path: "{}"
+      content: "{}"
     overrides:
       - kind: relative_path
         path: "{{ file_base_config }}"
@@ -341,10 +341,10 @@ needed:
 
 ```bash
 # with a relative file
-rtf run test-plan.yaml -v "file_base_config=my-config.yaml"
+rtf run test-plan.yaml --var "file_base_config=my-config.yaml"
 
 # with an explicit string
-rtf remote run test-plan.yaml -v "inline_base_config=$(cat ../../my-out-of-repo-config.yaml)"
+rtf remote run test-plan.yaml --var "inline_base_config=$(cat ../../my-out-of-repo-config.yaml)"
 ```
 
 **Discussion**: We need to make use of a `templated` file provider for the case where config is

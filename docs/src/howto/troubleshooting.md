@@ -9,16 +9,24 @@ This page covers common issues encountered when using RTF and how to resolve the
 **Symptom:**
 
 ```text
-ERROR /path/to/output already exists and is non-empty
+ERROR /path/to/output already exists and is non-empty.
+Re-run with the '--force' flag to force removal of the existing directory
 ```
 
 **Cause:** RTF refuses to overwrite existing output directories to prevent accidental data loss.
 
-**Solution:** Either remove the existing directory or specify a different output directory:
+**Solution:** Remove the existing directory, let RTF remove it with `--force`, or specify a
+different output directory:
 
 ```bash
 rm -rf output
 rtf run test-plan.yaml
+```
+
+Or:
+
+```bash
+rtf run test-plan.yaml --force
 ```
 
 Or:

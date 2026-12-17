@@ -50,13 +50,11 @@ You should see output similar to this:
  INFO loading and resolving test plan
  INFO checking if templating will work
  INFO creating output directory
+ INFO templating and checking all test plan executions
  INFO executing test plan
- INFO templating environment setup
- INFO checking environment setup
+ INFO templating test plan
  INFO executing environment setup
 env-setup :: hello, world!
- INFO templating scenario and environment teardown commands
- INFO checking scenario and environment teardown commands
  INFO executing scenario
 scenario :: hello, darkness my old friend
  INFO executing environment teardown

@@ -61,7 +61,7 @@ Finally, update the `test-plan.yaml` file to use the new `environment.yaml` file
 name: Hello World
 description: A test plan created as a guide for writing test plans
 variables:
-  scenario_variable: "scenario executed with test plan variable"
+  scenario_variable: "scenario env var value from test plan"
 scenario:
   from:
     kind: local

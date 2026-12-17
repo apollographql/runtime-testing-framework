@@ -117,7 +117,7 @@ The RTF Orchestrator Service's record of a single submission of a Test Plan for 
 created from a Trigger Payload. A Test Run comprises one or more Test Executions — one per matrix
 dimension for matrix Test Plans — and progresses through a lifecycle of statuses: `INITIALISING`,
 `RESOLVING`, `PROVISIONING`, `ENVIRONMENT_READY`, `RUNNING`, and a terminal status of `SUCCESSFUL`,
-`FAILED`, or `UNRUNNABLE`.
+`FAILED`, `UNRUNNABLE`, or `CANCELLED`.
 
 ## Test Run Summary
 
