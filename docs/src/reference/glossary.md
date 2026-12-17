@@ -8,6 +8,12 @@ The identity used by a CI workflow that triggers Known Test Plans on the RTF Orc
 using the Orchestrator GitHub Action. Test Runs triggered by an Automation User are attributed to,
 and rate limited per, the GitHub repository that triggered them.
 
+## Compound Dimension
+
+A named group of entries in a Test Plan's `executions.compound_dimensions`, where each entry sets
+several Variables together. Each entry is combined with every other dimension to form the Test
+Plan's Variable Sets.
+
 ## Custom Provider Declaration
 
 A YAML snippet within an RTF configuration file (Test Plan, Environment or Scenario) that specifies
@@ -34,11 +40,27 @@ An RTF configuration file for specifying how to set up and tear down the service
 under test using Command and File providers. Like all RTF configuration files, Environment
 configurations support Templating using Variables from the Test Plan.
 
+## Execution
+
+One run of a Test Plan's Scenario against its Environment, with one Variable Set. Each Execution
+writes its output to its own directory, named by the Test Plan's Name Template. On the RTF
+Orchestrator Service an Execution is recorded as a Test Execution.
+
 ## Known Test Plan
 
 A Test Plan in GitHub that's registered with the RTF Orchestrator Service. A Known Test Plan has a
 UUID and a unique name, and stores settings for who can trigger it and where it runs. Known Test
 Plans are read from GitHub each time they're triggered.
+
+## Matrix Dimension
+
+A Variable in a Test Plan's `executions.matrix_dimensions` with a list of values. Each combination
+of one value from every Matrix Dimension is a separate Variable Set.
+
+## Name Template
+
+The template in a Test Plan's `executions.name_template` that names each Execution and its output
+directory, using `${variable}` substitution. Executions are named `execution_<n>` when it isn't set.
 
 ## Provider
 
@@ -99,25 +121,25 @@ of the Variable to inject with a single space at either side: `"{{ my_variable }
 
 ## Test Execution
 
-A single Environment and Scenario pair executed by the RTF Orchestrator Service as part of a Test
-Run. A Test Run for a matrix Test Plan comprises one Test Execution per matrix dimension, each
-provisioned and run independently. A Test Execution progresses through the same lifecycle statuses
-as its parent Test Run.
+The RTF Orchestrator Service's record of an Execution, run as part of a Test Run. A Test Run
+comprises one Test Execution per Variable Set of its Test Plan, each provisioned and run
+independently. A Test Execution progresses through the same lifecycle statuses as its parent Test
+Run.
 
 ## Test Plan
 
-The main RTF configuration file that defines an runnable test by combining a Scenario configuration
-with the Environment configuration it should be executed against. If either the Scenario or
-Environment supports Templating Variables then they can be specified statically as part of the Test
-Plan itself or dynamically through command line arguments to the RTF CLI.
+The main RTF configuration file that defines a runnable test by combining a Scenario configuration
+with the Environment configuration it should be executed against. Its `executions` key defines the
+Variables used to template them and the Executions to run, and Variables can also be given
+dynamically through command line arguments to the RTF CLI.
 
 ## Test Run
 
 The RTF Orchestrator Service's record of a single submission of a Test Plan for remote execution,
-created from a Trigger Payload. A Test Run comprises one or more Test Executions — one per matrix
-dimension for matrix Test Plans — and progresses through a lifecycle of statuses: `INITIALISING`,
-`RESOLVING`, `PROVISIONING`, `ENVIRONMENT_READY`, `RUNNING`, and a terminal status of `SUCCESSFUL`,
-`FAILED`, `UNRUNNABLE`, or `CANCELLED`.
+created from a Trigger Payload. A Test Run comprises one or more Test Executions — one per Variable
+Set of the Test Plan — and progresses through a lifecycle of statuses: `INITIALISING`, `RESOLVING`,
+`PROVISIONING`, `ENVIRONMENT_READY`, `RUNNING`, and a terminal status of `SUCCESSFUL`, `FAILED`,
+`UNRUNNABLE`, or `CANCELLED`.
 
 ## Test Run Summary
 
@@ -137,10 +159,17 @@ Orchestrator via `POST /test-run/trigger`.
 The Variables of a Test Plan that can be overridden when triggering a Test Run on the RTF
 Orchestrator Service, for example from the Orchestrator UI or with `--var`.
 
+## Variable Set
+
+One combination of values from a Test Plan's `executions`: all of its `variables`, one value from
+each Matrix Dimension and one entry from each Compound Dimension. Each Variable Set is one
+Execution.
+
 ## Variables
 
 Templating Variables are declared within the Scenario and Environment configuration files and have
-their values defined within the Test Plan referencing those configuration files.
+their values defined within the `executions` key of the Test Plan referencing those configuration
+files, or with `--var` and `--vars`.
 
 ## Workload Pool
 

@@ -2,8 +2,8 @@
 
 # Test Plans
 
-The Test Plan is the top-level entry point for RTF. It defines variables, matrix dimensions, and
-references to Scenario and Environment configurations.
+The Test Plan is the top-level entry point for RTF. It defines the executions to run, and references
+to Scenario and Environment configurations.
 
 > An example of a valid `test-plan.yaml` is provided in the [Full example](#full-example) section
 > below.
@@ -16,14 +16,9 @@ references to Scenario and Environment configurations.
 - `description`: A brief, human readable description of the behaviour of the Test Plan.
   - If there are any pre-requisites to running this Test Plan it is best to call them out here
     rather than in comments or other files (such as a README).
-- `variables`: Key value pairs for templating the Test Plan where the variables are all scalar.
-  - Scalar here is defined to be a number, string or boolean.
-- `matrix`: Dimensions specified as key value pairs for templating the Test Plan where the variables
-  are arrays of scalars.
-  - Each matrix entry must have a consistent type for the variables array. Mixing different scalar
-    variables will result in an error when the Test Plan is run.
-  - An optional `variant_names` key can be provided to customise the names of the output directories
-    used by each variant.
+- `executions`: The variables used to template the Test Plan, and the dimensions that expand it into
+  several executions.
+  - For full details see [Defining executions](#defining-executions) below.
 - `custom_providers`: Declarations for loading Custom Provider Definitions.
   - For full details on the structure of Custom Provider Declarations and Definitions see the
     [Custom Providers][5] page of the Framework documentation.
@@ -172,27 +167,52 @@ GitHub). When `overrides` are then applied from the Test Plan, any new relative 
 are resolved relative to the location of the `test-plan.yaml` file, _not_ the location of the base
 config file.
 
-## Working with matrices
+## Defining executions
 
-The `matrix` key expands to multiple test plan variants via the [cartesian product][4] of its
-dimensions.
+An _execution_ is one run of the Test Plan's Scenario against its Environment, with one set of
+variable values (a _variable set_). Each execution writes its output to its own subdirectory.
 
-For example, the following matrix:
+The `executions` key defines the variable sets. All of its keys are optional, and a Test Plan
+without `executions` has one execution:
+
+- `name_template`: A template for each execution's name, which also names its output directory.
+  Defaults to `execution_<n>`. See [Naming executions](#naming-executions).
+- `variables`: Variables that have the same value in every execution.
+- `matrix_dimensions`: Variables with a list of values. Each combination of one value from every
+  dimension is a separate execution.
+- `compound_dimensions`: Named groups of entries, where each entry sets several variables together.
+  See [Combining related variables](#combining-related-variables).
+
+Values must be scalars: a number, string or boolean.
+
+Variables given on the command line with `--var` or `--vars` override those defined here. Overriding
+a variable with a list of values makes it a matrix dimension, and overriding a matrix dimension with
+a single value makes it a variable.
+
+To preview the executions a Test Plan expands to without running it, use
+`rtf expand-executions test-plan.yaml`.
+
+### Matrix dimensions
+
+`matrix_dimensions` expands to one execution for each combination in the [cartesian product][4] of
+its dimensions.
+
+For example, the following:
 
 ```yaml
-matrix:
-  dimensions:
+executions:
+  variables:
+    duration: 15m
+  matrix_dimensions:
     a: ["foo", "bar"]
     b: [1, 2, 3]
 ```
 
-Expands to six test plans (known as "variants") covering each of the possible combinations of values
-for `a` and `b`.
+Expands to six executions covering each of the possible combinations of values for `a` and `b`, each
+with `duration` set to `15m`.
 
-Each variant is run individually and writes its output to its own subdirectory, named `execution_$n`
-by default. The order in which variants are run is deterministic: dimensions are ordered
-alphanumerically and the cartesian product is formed from the user provided ordering of values for
-each dimension (as shown below).
+The order of executions is deterministic: dimensions are ordered alphanumerically and the cartesian
+product is formed from the user provided ordering of values for each dimension (as shown below).
 
 - `a=foo b=1` (`execution_1`)
 - `a=foo b=2` (`execution_2`)
@@ -201,21 +221,21 @@ each dimension (as shown below).
 - `a=bar b=2` (`execution_5`)
 - `a=bar b=3` (`execution_6`)
 
-### Naming variants
+Each dimension must have at least one value, and all of its values must have the same type.
 
-To customize output subdirectory names, specify the `matrix.variant_names` key in your test plan
-with a template string for generating the variant names:
+### Naming executions
+
+To customize execution names, specify `executions.name_template` with a template string:
 
 ```yaml
-matrix:
-  variant_names: "${a}_${b}"
-  dimensions:
+executions:
+  name_template: "${a}_${b}"
+  matrix_dimensions:
     a: ["foo", "bar"]
     b: [1, 2, 3]
 ```
 
-When doing so, the ordering for variants remains the same but the output directory names are
-generated using the template provided:
+The ordering of executions remains the same but their names are generated using the template:
 
 - `a=foo b=1` (`foo_1`)
 - `a=foo b=2` (`foo_2`)
@@ -224,49 +244,50 @@ generated using the template provided:
 - `a=bar b=2` (`bar_2`)
 - `a=bar b=3` (`bar_3`)
 
-The syntax used for template strings involves placing _matrix dimension names_ inside of `${}` along
-with static string content in order to generate a unique name for each variant. The resulting string
-is then slugified to remove whitespace and slashes.
+The template places variable names inside of `${}` along with static string content, and the
+resulting string is slugified to remove whitespace and slashes. Any variable defined in `executions`
+can be used. The template doesn't use RTF's `{{ }}` templating syntax, and a `name_template`
+containing `{{` is an error.
+
+It is also an error for the template to reference a variable that isn't defined, or to produce the
+same name for two executions.
 
 ### Combining related variables
 
-The following initial matrix expands out to four variants covering different crate revisions for
+The following matrix dimensions expand out to four executions covering different crate revisions for
 inclusion in a Rust build as shown below:
 
 ```yaml
-matrix:
-  dimensions:
+executions:
+  matrix_dimensions:
     federation_rev: [ "v2.6.2", "v2.7.0" ]
     compiler_rev: [ "apollo-compiler@1.28.0", "apollo-compiler@1.30.0" ]
 
-# Produces the following variants:
-# - federation_rev: v2.6.2
-#   compiler_rev: apollo-compiler@1.28.0
+# Produces the following executions:
+# - compiler_rev: apollo-compiler@1.28.0
+#   federation_rev: v2.6.2
 # 
-# - federation_rev: v2.6.2
-#   compiler_rev: apollo-compiler@1.30.0
+# - compiler_rev: apollo-compiler@1.28.0
+#   federation_rev: v2.7.0
 #
-# - federation_rev: v2.7.0
-#   compiler_rev: apollo-compiler@1.28.0
+# - compiler_rev: apollo-compiler@1.30.0
+#   federation_rev: v2.6.2
 #
-# - federation_rev: v2.7.0
-#   compiler_rev: apollo-compiler@1.30.0
+# - compiler_rev: apollo-compiler@1.30.0
+#   federation_rev: v2.7.0
 ```
 
 If each value of `federation_rev` only has a single matching `compiler_rev`, two of the resulting
-four variants are invalid. Adding further matrix dimensions makes the problem worse, by adding more
-undesirable variants.
+four executions are invalid. Adding further matrix dimensions makes the problem worse, by adding
+more undesirable executions.
 
-To fix this, use `matrix.compound` to define a named _compound dimension_ that groups several
-variables together. Each entry in the compound dimension must contain the same set of variables, and
-only those explicit groups of values will be used to construct the resulting matrix variants:
+To fix this, use `compound_dimensions` to define a named _compound dimension_ that groups several
+variables together. Each entry in the compound dimension must set the same variables with the same
+types, and only those explicit groups of values are used to construct the resulting executions:
 
 ```yaml
-matrix:
-  # The dimensions key must always be present, even if it is an empty map
-  dimensions: {}
-
-  compound:
+executions:
+  compound_dimensions:
     crate_revisions:
       - federation_rev: v2.6.2
         compiler_rev: apollo-compiler@1.28.0
@@ -274,7 +295,7 @@ matrix:
       - federation_rev: v2.7.0
         compiler_rev: apollo-compiler@1.30.0
 
-# Produces the following variants:
+# Produces the following executions:
 # - federation_rev: v2.6.2
 #   compiler_rev: apollo-compiler@1.28.0
 # 
@@ -283,16 +304,16 @@ matrix:
 ```
 
 Now only the valid revision pairs are produced. The group name (`crate_revisions` here) exists only
-to identify the group within the `compound` map and allow for runtime overriding of the dimension;
-it is not templated into the test plan itself. You can add further dimensions to the matrix as
-normal while preserving the correct compound combinations:
+to identify the group within `compound_dimensions` and allow for runtime overriding of the
+dimension; it is not templated into the test plan itself. You can add matrix dimensions as normal
+while preserving the correct compound combinations:
 
 ```yaml
-matrix:
-  dimensions:
+executions:
+  matrix_dimensions:
     graph_ref: [ "graph_1@prod", "graph_2@dev" ]
 
-  compound:
+  compound_dimensions:
     crate_revisions:
       - federation_rev: v2.6.2
         compiler_rev: apollo-compiler@1.28.0
@@ -300,7 +321,7 @@ matrix:
       - federation_rev: v2.7.0
         compiler_rev: apollo-compiler@1.30.0
 
-# Produces the following variants:
+# Produces the following executions:
 # - graph_ref: "graph_1@prod"
 #   federation_rev: v2.6.2
 #   compiler_rev: apollo-compiler@1.28.0
@@ -318,32 +339,27 @@ matrix:
 #   compiler_rev: apollo-compiler@1.30.0
 ```
 
-> When working with older test plans you may encounter the `matrix.include` key, which is a
-> deprecated alias for a single compound group named `include`. `matrix.include: [...]` behaves
-> exactly like `matrix.compound: { include:
-> [...] }` and is still supported for backwards
-> compatibility purposes, but if you see it in a test plan you're working with, you should migrate
-> it to use `matrix.compound` instead.
+Matrix dimensions are expanded before compound dimensions, so the matrix values change slowest.
+
+A variable may only be defined once across `variables`, `matrix_dimensions` and the entries of
+`compound_dimensions`.
 
 ### Combining multiple compound dimensions
 
-Compound dimensions interact with one another in the way you would expect: with each compound
-dimension contributing blocks of values to the expanded set of variants rather than individual ones
-(as with a normal matrix dimension). If in the above example we found that we needed to work with
-the graph name and variant as individual variables, we could express that using a second compound
-dimension like so:
+Each compound dimension contributes blocks of values to the expanded set of executions rather than
+individual ones (as with a matrix dimension). If in the above example we found that we needed to
+work with the graph name and graph variant as individual variables, we could express that using a
+second compound dimension like so:
 
 ```yaml
-matrix:
-  dimensions: {}
-
-  compound:
+executions:
+  compound_dimensions:
     graph_ref:
       - graph_name: graph_1
-        variant: prod
+        graph_variant: prod
 
       - graph_name: graph_2
-        variant: dev
+        graph_variant: dev
 
     crate_revisions:
       - federation_rev: v2.6.2
@@ -352,30 +368,36 @@ matrix:
       - federation_rev: v2.7.0
         compiler_rev: apollo-compiler@1.30.0
 
-# Produces the following variants:
-# - graph_name: "graph_1"
-#   variant: "prod"
-#   federation_rev: v2.6.2
+# Produces the following executions:
+# - federation_rev: v2.6.2
 #   compiler_rev: apollo-compiler@1.28.0
+#   graph_name: "graph_1"
+#   graph_variant: "prod"
 # 
-# - graph_name: "graph_1"
-#   variant: "prod"
-#   federation_rev: v2.7.0
-#   compiler_rev: apollo-compiler@1.30.0
+# - federation_rev: v2.6.2
+#   compiler_rev: apollo-compiler@1.28.0
+#   graph_name: "graph_2"
+#   graph_variant: "dev"
 #
-# - graph_name: "graph_2"
-#   variant: "dev"
-#   federation_rev: v2.6.2
-#   compiler_rev: apollo-compiler@1.28.0
-# 
-# - graph_name: "graph_2"
-#   variant: "dev"
-#   federation_rev: v2.7.0
+# - federation_rev: v2.7.0
 #   compiler_rev: apollo-compiler@1.30.0
+#   graph_name: "graph_1"
+#   graph_variant: "prod"
+# 
+# - federation_rev: v2.7.0
+#   compiler_rev: apollo-compiler@1.30.0
+#   graph_name: "graph_2"
+#   graph_variant: "dev"
 ```
 
-Producing the same number of variants as before, but now with the ability to reference graph name
-and variant directly.
+This produces the same number of executions as before, but now with the ability to reference graph
+name and graph variant directly. Compound dimensions are ordered alphanumerically by name, so here
+`crate_revisions` changes slowest.
+
+## Unknown keys
+
+RTF warns about any key it doesn't recognise in a Test Plan, Scenario or Environment, naming the key
+and its path, rather than ignoring it. A misspelt key is otherwise easy to miss.
 
 ## Full example
 
@@ -385,16 +407,17 @@ The following is a minimal "kitchen sink" example of the structure of a valid `t
 name: example
 description: An example description
 
-variables:
-  foo: "A value for foo"
+executions:
+  name_template: "${bar}_${baz}_${a}_${b}"
 
-matrix:
-  variant_names: "${bar}_${baz}_${a}_${b}"
-  dimensions:
+  variables:
+    foo: "A value for foo"
+
+  matrix_dimensions:
     bar: [1, 2, 3]
     baz: [true, false]
 
-  compound:
+  compound_dimensions:
     extra:
       - a: 4
         b: 5

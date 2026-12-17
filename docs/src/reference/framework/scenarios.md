@@ -24,7 +24,7 @@ that runs between the Environment's setup and teardown phases.
   - For full details on the structure of Custom Provider Declarations and Definitions see the
     [Custom Providers][2] page of the Framework documentation.
 
-The remaining keys depend on the command variant:
+The remaining keys depend on the command kind:
 
 ## Docker command
 

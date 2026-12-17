@@ -24,7 +24,7 @@ style of test. Providing a single [Test Plan][8] format that can be run in two d
 
 - **Locally**, the `rtf` CLI runs your Test Plan against Docker Compose so you can iterate quickly
   on your own machine, using smaller resources than the real thing.
-- **At scale**, the [RTF Orchestrator][9] runs the same Test Plan in clusters, giving each variant
+- **At scale**, the [RTF Orchestrator][9] runs the same Test Plan in clusters, giving each execution
   its own ephemeral Kubernetes namespace with production-like resources and storing the output.
 
 Every Test Plan follows the same lifecycle, wherever it runs:
@@ -35,9 +35,9 @@ Every Test Plan follows the same lifecycle, wherever it runs:
 4. Tear everything down and return the results.
 
 Because the Test Plan is the same in both places, you can debug a test locally and have confidence
-that it behaves the same way when you run it at scale. [Variables][12] and matrices let you expand a
-single Test Plan into many variants, and [Providers][13] pull in the files and data each variant
-needs, so that a Test Plan stays self-contained.
+that it behaves the same way when you run it at scale. [Variables][12] and matrix dimensions let you
+expand a single Test Plan into many executions, and [Providers][13] pull in the files and data each
+execution needs, so that a Test Plan stays self-contained.
 
 The rest of this page covers what RTF _is_ (and, importantly, what it _isn't_) in terms of design.
 

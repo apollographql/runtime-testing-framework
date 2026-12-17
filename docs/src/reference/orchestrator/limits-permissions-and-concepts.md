@@ -77,6 +77,13 @@ Test Runs and Test Executions progress through these statuses:
 | `UNRUNNABLE`        | Yes      | The execution couldn't complete, for example due to a failed deploy |
 | `CANCELLED`         | Yes      | The run was cancelled by a user                                     |
 
+A Test Run also records warnings in its status history, which the Orchestrator UI shows on the run's
+page:
+
+- Unknown or deprecated keys in a Test Plan the Orchestrator reads from GitHub, such as a Known Test
+  Plan. Test Plans sent by the CLI are checked by the CLI instead.
+- A run triggered by a deprecated version of RTF (see [API version][11]).
+
 ## Output storage
 
 Each Test Execution's `log.txt` and `output.zip` are stored in Google Cloud Storage and are
@@ -111,3 +118,4 @@ you need to keep before then.
 [8]: ../glossary.md#workload-pool
 [9]: https://github.com/mdg-private/runtime-readiness-terraform/blob/main/projects/runtime-testing-framework/gcs.tf
 [10]: ../glossary.md#registered-variables
+[11]: rtf-remote.md#api-version

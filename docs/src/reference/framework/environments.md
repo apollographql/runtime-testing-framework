@@ -37,10 +37,10 @@ well as the configuration details unique to each kind.
 
 > **Skipping the environment step entirely**
 >
-> If your Test Plan _doesn't_ require any environment to execute (e.g. you are using RTF's matrix
-> and file provider features to parameterise a stand alone test suite) then you can instruct RTF to
-> skip the environment stages of its execution flow by adding `skip: true` to your environment
-> config file. This will take priority over any other configuration within the file:
+> If your Test Plan _doesn't_ require any environment to execute (e.g. you are using RTF's
+> executions and file provider features to parameterise a stand alone test suite) then you can
+> instruct RTF to skip the environment stages of its execution flow by adding `skip: true` to your
+> environment config file. This will take priority over any other configuration within the file:
 >
 > ```yaml
 > name: skipped

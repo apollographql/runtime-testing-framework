@@ -1143,7 +1143,7 @@ The version of the Apollo Router to download, such as `"v2.6.0"`.
 `kind: templated`
 
 A file whose contents are specified inline within your config file, with any `${variable}` patterns
-replaced by the value of the matching templating variable for the current run.
+replaced by the value of the matching templating variable for the current execution.
 
 ```yaml
 - name: config.json

@@ -431,6 +431,6 @@ compound dimension.
 
 [0]: ../tutorials/index.md
 [1]: ../reference/framework/index.md
-[2]: ../reference/framework/test-plans.md#working-with-matrices
+[2]: ../reference/framework/test-plans.md#matrix-dimensions
 [3]: https://jqlang.org/
 [4]: ../reference/framework/test-plans.md#combining-related-variables
