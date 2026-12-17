@@ -20,6 +20,11 @@ that runs between the Environment's setup and teardown phases.
     scalar value to use if none is provided within the [Test Plan][1].
   - If the same variable name is defined in both the Environment and Scenario used by a given Test
     Plan but with different defaults, each config file will fall back to its own default.
+  - Variable declarations also support an optional `allowed_values` field listing the scalar values
+    the variable may take. Templating fails if the Test Plan, or a `--var` or `--vars` override,
+    sets the variable to any other value, and a `default` must be one of them. If both the
+    Environment and Scenario restrict the same variable, only values allowed by both can be used.
+    The Orchestrator UI offers the allowed values as choices when triggering a run.
 - `custom_providers`: Declarations for loading Custom Provider Definitions.
   - For full details on the structure of Custom Provider Declarations and Definitions see the
     [Custom Providers][2] page of the Framework documentation.
