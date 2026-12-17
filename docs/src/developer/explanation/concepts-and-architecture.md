@@ -42,7 +42,7 @@ When a user runs `rtf run test-plan.yaml`, the following flow occurs:
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │  1. Load Test Plan                                                      │
-│     - Parse test-plan.yaml                                              │
+│     - Parse test-plan.yaml, warning about unknown or deprecated keys    │
 │     - Load custom provider definitions                                  │
 │     - Resolve scenario/environment references (local or GitHub)         │
 │     - Apply any overrides                                               │
@@ -51,8 +51,9 @@ When a user runs `rtf run test-plan.yaml`, the following flow occurs:
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │  2. Template Test Plan                                                  │
-│     - Substitute variables into test plan.                              │
-│     - Run static analysis checks                                        │
+│     - Expand executions into one variable set each                      │
+│     - Substitute each execution's variables into the test plan          │
+│     - Run static analysis checks for every execution                    │
 └─────────────────────────────────────────────────────────────────────────┘
                                     │
                                     ▼
@@ -76,6 +77,8 @@ When a user runs `rtf run test-plan.yaml`, the following flow occurs:
 │     - Run teardown command                                              │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
+
+Steps 3 to 5 run once for each execution, in turn, each writing to its own output directory.
 
 ## RTF Orchestrator Service
 

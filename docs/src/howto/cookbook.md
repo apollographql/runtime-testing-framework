@@ -31,13 +31,13 @@ rtf run --environment-down <test-plan>
 ```
 
 **Discussion**: All other `rtf run` flags behave normally in combination with these flags, but it is
-an error to specify multiple at the same time. If your Test Plan includes a matrix this will still
-result in an execution per matrix variant. To limit execution to a single variant you should make
-use of the `--var` flag to pin variables to a single value (see below).
+an error to specify multiple at the same time. If your Test Plan has several executions this will
+still run the stage once per execution. To limit it to a single execution you should make use of the
+`--var` flag to pin variables to a single value (see below).
 
-## Limiting a matrix based Test Plan to run a single dimension
+## Running a single execution of a Test Plan
 
-**Problem**: Your Test Plan contains a matrix but you would like to run it for a single dimension.
+**Problem**: Your Test Plan has matrix dimensions but you would like to run a single execution.
 
 **Solution**: You can use the command line `--var` flag to replace individual matrix dimensions with
 scalar variables:
@@ -47,26 +47,26 @@ rtf run --var 'router_version=v2.5.0' --var 'graph_ref=foo@prod' test-plan.yaml
 ```
 
 Alternatively, if you are happy to edit the Test Plan itself, you can always comment out the matrix
-definition and replace it with variable definitions like so:
+dimensions and replace them with variables like so:
 
 ```yaml
-variables:
-  router_cpu_limit: "4"
-  # New variables to replace the matrix dimensions
-  router_version: "v2.5.0"
-  graph_ref: "foo@prod"
+executions:
+  variables:
+    router_cpu_limit: "4"
+    # New variables to replace the matrix dimensions
+    router_version: "v2.5.0"
+    graph_ref: "foo@prod"
 
-# Commented out matrix dimensions
-#
-# matrix:
-#   dimensions:
-#     router_version:
-#       - "v2.5.0"
-#       - "v2.6.1"
-# 
-#     graph_ref:
-#       - "foo@prod"
-#       - "bar@production"
+  # Commented out matrix dimensions
+  #
+  # matrix_dimensions:
+  #   router_version:
+  #     - "v2.5.0"
+  #     - "v2.6.1"
+  #
+  #   graph_ref:
+  #     - "foo@prod"
+  #     - "bar@production"
 ```
 
 **Discussion**: The use of command line arguments is recommended over editing the test plan file
@@ -78,52 +78,52 @@ longer runs the originally intended set of dimensions.
 **Problem**: You have a test plan that you would like to run multiple times in order to collect
 results that can be analyzed statistically.
 
-**Solution**: RTF's [matrix][2] feature can be used with a placeholder dimension that will be
-expanded over to produce `n` copies of a given test plan (or dimensions within an existing matrix)
-by providing a series of unique values for the dimension:
+**Solution**: A placeholder [matrix dimension][2] can be used to produce `n` executions of a given
+test plan (or of each execution of a test plan that already has dimensions) by providing a series of
+unique values for the dimension:
 
 ```yaml
-matrix:
-  variant_names: "iteration_${n}"
-  dimensions:
+executions:
+  name_template: "iteration_${n}"
+  matrix_dimensions:
     n: [0, 1, 2, 3, 4]
 ```
 
-This also works if you have an existing matrix:
+This also works if you have existing matrix dimensions:
 
 ```yaml
-matrix:
-  variant_names: "${my_dimension}_${n}"
-  dimensions:
+executions:
+  name_template: "${my_dimension}_${n}"
+  matrix_dimensions:
     n: [0, 1, 2, 3, 4]
     my_dimension: ["foo", "bar"]
 ```
 
-**Discussion**: You _must_ include your iteration variable within your `variant_names` template in
-order to produce unique variant names, as each original variant you are wanting to repeat will have
-the same values other than this.
+**Discussion**: If you set a `name_template`, you _must_ include your iteration variable in it in
+order to produce unique execution names, as each execution you are wanting to repeat will have the
+same values other than this.
 
 Using this approach is encouraged over simply running the Test Plan multiple times manually as it
 allows RTF to cache provider data internally as it runs in order to reduce network calls and work
 required to generate the output of each provider.
 
-## Determining how many variants of Test Plan will be run by a given matrix
+## Determining how many executions a Test Plan will run
 
-**Problem**: You have written a Test Plan that defines a non-trivial matrix and you want to work out
-something like the expected running time or other properties related to the number of variants being
-run.
+**Problem**: You have written a Test Plan with non-trivial dimensions and you want to work out
+something like the expected running time or other properties related to the number of executions
+being run.
 
-**Solution**: The `rtf expand-matrix` subcommand can be used to output the fully expanded variables
-for each variant in the order they will be executed by `rtf run`:
+**Solution**: The `rtf expand-executions` subcommand can be used to output the fully expanded
+variables for each execution in the order they will be run by `rtf run`:
 
 ```yaml
-# Example matrix setup
-matrix:
-  variant_names: "${color}_${fruit}_${name}_${count}"
-  dimensions:
+# Example executions setup
+executions:
+  name_template: "${color}_${fruit}_${name}_${count}"
+  matrix_dimensions:
     name: ["foo", "bar"]
     count: [1, 2, 3]
-  compound:
+  compound_dimensions:
     fruits:
       - fruit: apple
         color: red
@@ -132,14 +132,14 @@ matrix:
 ```
 
 ```bash
-rtf expand-matrix test-plan.yaml
+rtf expand-executions test-plan.yaml
 ```
 
 Output:
 
 ```json
 {
-  "variants": [
+  "executions": [
     {
       "name": "red_apple_foo_1",
       "variables": {
@@ -154,10 +154,10 @@ Output:
 }
 ```
 
-[jq][3] can be used to count the variants like so:
+[jq][3] can be used to count the executions like so:
 
 ```bash
-rtf expand-matrix test-plan.yaml | jq '.variants | length'
+rtf expand-executions test-plan.yaml | jq '.executions | length'
 ```
 
 Output:
@@ -166,29 +166,29 @@ Output:
 12
 ```
 
-**Discussion**: This will work even for Test Plans without a matrix by returning the single
-"variant" representing the top level variables for the Test Plan.
+**Discussion**: This will work even for Test Plans without any dimensions by returning the single
+execution with the Test Plan's variables.
 
-The variants returned by `rtf expand-matrix` are computed using the Test Plan as it is written.
-Specifying additional matrix dimensions via the `--vars` flag on `rtf run` will alter the number of
-variants.
+The executions returned by `rtf expand-executions` are computed using the Test Plan as it is
+written. Overriding variables with `--var` or `--vars` can alter the number of executions, so pass
+the same flags to `rtf expand-executions` as you would to `rtf run`.
 
-## Previewing matrix variant names
+## Previewing execution names
 
-**Problem**: You are specifying a custom matrix variant name template using `matrix.variant_names`
+**Problem**: You are specifying a custom execution name template using `executions.name_template`
 and you want to check that it will produce the expected directory names.
 
-**Solution**: The `rtf expand-matrix` command can be used alongside [jq][3] to output a list of
-matrix variant names as a shell one-liner:
+**Solution**: The `rtf expand-executions` command can be used alongside [jq][3] to output a list of
+execution names as a shell one-liner:
 
 ```yaml
-# Example matrix setup
-matrix:
-  variant_names: "${color}_${fruit}_${name}_${count}"
-  dimensions:
+# Example executions setup
+executions:
+  name_template: "${color}_${fruit}_${name}_${count}"
+  matrix_dimensions:
     name: ["foo", "bar"]
     count: [1, 2, 3]
-  compound:
+  compound_dimensions:
     fruits:
       - fruit: apple
         color: red
@@ -197,8 +197,8 @@ matrix:
 ```
 
 ```bash
-rtf expand-matrix test-plan.yaml |
-    jq -r '.variants | map(.name) | join("\n")'
+rtf expand-executions test-plan.yaml |
+    jq -r '.executions | map(.name) | join("\n")'
 ```
 
 Output:
@@ -218,10 +218,9 @@ red_apple_bar_3
 green_pear_bar_3
 ```
 
-**Discussion**: The variants returned by `rtf expand-matrix` are computed using the Test Plan as it
-is written. Specifying additional matrix dimensions via the `--vars` flag on `rtf run` will alter
-the number of variants which in turn may result in a previously valid `variant_names` template
-becoming invalid if it now produces non-unique names.
+**Discussion**: Overriding variables with `--var` or `--vars` can alter the number of executions,
+which in turn may result in a previously valid `name_template` becoming invalid if it now produces
+non-unique names. Pass the same flags to `rtf expand-executions` to check.
 
 ## Layering YAML config
 
@@ -245,8 +244,8 @@ Then in your Test Plan, use that empty object file as a placeholder inside of yo
 provider when no overrides are needed:
 
 ```yaml
-matrix:
-  compound:
+executions:
+  compound_dimensions:
     router_config:
       - config_name: "base only"
         layer_1: empty.yaml
@@ -306,9 +305,10 @@ Then, add the following variables to your Test Plan and use them inside of a `me
 between the two sources for the config file:
 
 ```yaml
-variables:
-  file_base_config: "empty.yaml"
-  inline_base_config: "{}"
+executions:
+  variables:
+    file_base_config: "empty.yaml"
+    inline_base_config: "{}"
 
 file_providers:
   - name: config.yaml
@@ -316,7 +316,7 @@ file_providers:
     kind: merge_yaml
     base:
       kind: inline
-      path: "{}"
+      content: "{}"
     overrides:
       - kind: relative_path
         path: "{{ file_base_config }}"
@@ -333,18 +333,18 @@ aren't using. Then we use `inline` as the base to give us an empty starting poin
 the base config sources (one of which should remain empty), followed by any overrides we want to
 layer in.
 
-Note that this time we are using `variables` rather than a `compound` dimension in order to allow us
-to switch between inline config or reading from a file via trigger variables.
+Note that this time we are using `executions.variables` rather than a compound dimension in order to
+allow us to switch between inline config or reading from a file via trigger variables.
 
 The resulting test plan can then be run with config sourced from a file or provided inline as
 needed:
 
 ```bash
 # with a relative file
-rtf run test-plan.yaml -v "file_base_config=my-config.yaml"
+rtf run test-plan.yaml --var "file_base_config=my-config.yaml"
 
 # with an explicit string
-rtf remote run test-plan.yaml -v "inline_base_config=$(cat ../../my-out-of-repo-config.yaml)"
+rtf remote run test-plan.yaml --var "inline_base_config=$(cat ../../my-out-of-repo-config.yaml)"
 ```
 
 **Discussion**: We need to make use of a `templated` file provider for the case where config is
@@ -363,19 +363,18 @@ instead.
 [compound dimension][4], but RTF rejects the override with an error like this:
 
 ```text
-cannot override members of compound matrix groups ("duration" is a member of "preset"):
+cannot override members of compound dimensions ("duration" is a member of "attack_profile"):
 override the whole group or remove it by setting it to an empty array
 ```
 
 **Solution**: Before changing anything, check how the Test Plan uses each variable in the compound
 dimension (see the discussion below). Then either override the whole group or remove it.
 
-For example, given this matrix:
+For example, given these executions:
 
 ```yaml
-matrix:
-  dimensions: {}
-  compound:
+executions:
+  compound_dimensions:
     attack_profile:
       - profile_name: smoke
         warmup_duration: 1m
@@ -416,21 +415,77 @@ provide a value for each of its variables individually like so:
 }
 ```
 
-It is recommended that you then check the resulting expanded matrix before running the Test Plan:
+It is recommended that you then check the resulting executions before running the Test Plan:
 
 ```bash
-rtf expand-matrix --vars variables.json test-plan.yaml
+rtf expand-executions --vars variables.json test-plan.yaml
 ```
 
-**Discussion**: Unlike scalar and matrix dimensions, compound dimensions are typically used by Test
-Plan authors to ensure that certain sets of variables relate to one another in a known way. While
-RTF allows for runtime overriding of this behaviour, it is far easier to end up with a runnable, but
-nonsensical configuration when adding and removing variables from an existing compound dimension.
-This is the primary reason why RTF doesn't support using `--var` to remove a variable from a
-compound dimension.
+**Discussion**: Unlike variables and matrix dimensions, compound dimensions are typically used by
+Test Plan authors to ensure that certain sets of variables relate to one another in a known way.
+While RTF allows for runtime overriding of this behaviour, it is far easier to end up with a
+runnable, but nonsensical configuration when adding and removing variables from an existing compound
+dimension. This is the primary reason why RTF doesn't support using `--var` to remove a variable
+from a compound dimension.
+
+## Migrating a Test Plan to the `executions` format
+
+**Problem**: RTF warns that your Test Plan uses deprecated keys:
+
+```text
+WARN Test plan test-plan.yaml: `variables` and `matrix` are deprecated: move them under `executions` before support is removed
+```
+
+**Solution**: Move each deprecated key under `executions`:
+
+| Deprecated key                   | Replacement                              |
+| -------------------------------- | ---------------------------------------- |
+| `variables` (or `values`)        | `executions.variables`                   |
+| `matrix.dimensions`              | `executions.matrix_dimensions`           |
+| `matrix: { <dimension>: [...] }` | `executions.matrix_dimensions`           |
+| `matrix.compound`                | `executions.compound_dimensions`         |
+| `matrix.include`                 | `executions.compound_dimensions.include` |
+| `matrix.variant_names`           | `executions.name_template`               |
+
+For example:
+
+```yaml
+# Before
+variables:
+  duration: 15m
+matrix:
+  variant_names: "${graph}_${name}"
+  dimensions:
+    graph: [small, large]
+  compound:
+    config:
+      - name: base
+        behaviour_layer: none.yaml
+
+# After
+executions:
+  name_template: "${graph}_${name}"
+  variables:
+    duration: 15m
+  matrix_dimensions:
+    graph: [small, large]
+  compound_dimensions:
+    config:
+      - name: base
+        behaviour_layer: none.yaml
+```
+
+Move every deprecated key at once: a Test Plan that sets `executions` alongside any of them fails to
+load.
+
+To check that the Test Plan still produces the same executions, compare the output of
+`rtf expand-executions` before and after the change.
+
+**Discussion**: Scripts that call `rtf expand-matrix` should call `rtf expand-executions` instead,
+which outputs an `executions` array where `expand-matrix` output `variants`.
 
 [0]: ../tutorials/index.md
 [1]: ../reference/framework/index.md
-[2]: ../reference/framework/test-plans.md#working-with-matrices
+[2]: ../reference/framework/test-plans.md#matrix-dimensions
 [3]: https://jqlang.org/
 [4]: ../reference/framework/test-plans.md#combining-related-variables

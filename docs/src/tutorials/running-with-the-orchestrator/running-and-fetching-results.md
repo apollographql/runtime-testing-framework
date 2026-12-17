@@ -83,8 +83,8 @@ executes:
 | `UNRUNNABLE`        | The execution could not be started (for example, due to an environment failure) |
 | `CANCELLED`         | The run was cancelled by a user                                                 |
 
-The `running` column in the table counts executions that are not yet in a terminal state. For matrix
-Test Plans, the table shows the aggregate count across all executions.
+The `running` column in the table counts executions that are not yet in a terminal state. For Test
+Plans with several executions, the table shows the aggregate count across all executions.
 
 `rtf remote ci-run` exits with:
 
@@ -160,8 +160,8 @@ rtf remote execution-output <execution-id> --force
 
 ## Fetching output for all executions in a run
 
-For matrix Test Plans, we can use `rtf remote run-output` to fetch the output for every execution in
-our run in parallel; it groups each execution's output into a named subdirectory:
+For Test Plans with several executions, we can use `rtf remote run-output` to fetch the output for
+every execution in our run in parallel; it groups each execution's output into a named subdirectory:
 
 ```bash
 rtf remote run-output <run-id>

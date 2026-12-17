@@ -208,9 +208,9 @@ rm -rf output/
 ```
 
 > **Note** rtf is deliberately configured to not overwrite an existing output directory. This is so
-> you cannot accidentally overwrite output you intend to keep. The `--output` flag can be used with
+> you cannot accidentally overwrite output you intend to keep. The `--outdir` flag can be used with
 > `rtf custom-provider run` to set a different output directory if you want to keep the existing
-> output and run a new test.
+> output and run a new test, and `--force` removes the existing output directory first.
 
 ## Defining variables
 

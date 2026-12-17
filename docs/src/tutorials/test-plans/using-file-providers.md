@@ -330,8 +330,9 @@ To make this work, the test plan user should make use of overrides. Let's update
 ```yaml
 name: Hello World
 description: A test plan created as a guide for writing test plans
-variables:
-  scenario_variable: "scenario env var value from test plan"
+executions:
+  variables:
+    scenario_variable: "scenario env var value from test plan"
 scenario:
   from:
     kind: local

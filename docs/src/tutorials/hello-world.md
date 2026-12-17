@@ -50,13 +50,11 @@ You should see output similar to this:
  INFO loading and resolving test plan
  INFO checking if templating will work
  INFO creating output directory
+ INFO templating and checking all test plan executions
  INFO executing test plan
- INFO templating environment setup
- INFO checking environment setup
+ INFO templating test plan
  INFO executing environment setup
 env-setup :: hello, world!
- INFO templating scenario and environment teardown commands
- INFO checking scenario and environment teardown commands
  INFO executing scenario
 scenario :: hello, darkness my old friend
  INFO executing environment teardown
@@ -137,8 +135,8 @@ output
 
 ## Modifying Variables
 
-The test plan defines scalar **values** for templating variables which are then applied to the
-scenario and environment config files.
+The test plan's `executions.variables` defines values for templating variables which are then
+applied to the scenario and environment config files.
 
 ```yaml
 {{ #include ../../../example-test-plans/hello-world/test-plan.yaml }}
@@ -161,11 +159,12 @@ scenario :: hello, darkness my old friend
 Edit the `test-plan.yaml` to change the variable being used for the setup command:
 
 ```diff
- variables:
-   message: "hello, "
--  setup_subject: "world!"
-+  setup_subject: "sailor!"
-   scenario_subject: "darkness my old friend"
+ executions:
+   variables:
+     message: "hello, "
+-    setup_subject: "world!"
++    setup_subject: "sailor!"
+     scenario_subject: "darkness my old friend"
 ```
 
 Run the test plan again to see the modified output:
@@ -187,11 +186,12 @@ Now, edit the value of the `message` variable to see that it updates the output 
 and scenario, as they both reference the same shared variable:
 
 ```diff
- variables:
--  message: "hello, "
-+  message: "say hi to the "
-   setup_subject: "world!"
-   scenario_subject: "darkness my old friend"
+ executions:
+   variables:
+-    message: "hello, "
++    message: "say hi to the "
+     setup_subject: "world!"
+     scenario_subject: "darkness my old friend"
 ```
 
 ```bash
@@ -278,29 +278,29 @@ Each of these options is useful in different ways:
   variations on a test plan without having to edit or duplicate the test plan. Those variations can
   be stored in version control.
 
-## Matrix Variables
+## Running Multiple Executions
 
 What if we want to define multiple sets of variables and run them _all_ as part of a batch of tests?
-For that, `rtf` provides a **matrix** feature that functions in a similar way to matrices in
-[GitHub Actions][2].
+Each run of the scenario against the environment with one set of variables is an **execution**, and
+a test plan can define several of them using **matrix dimensions**, which function in a similar way
+to matrices in [GitHub Actions][2].
 
 To convert a **variable** from a single scalar value to an array of values you'd like to use, move
-it under the `matrix.dimensions` section of the test plan:
+it from `executions.variables` to `executions.matrix_dimensions`:
 
-> Remember to also remove it from the `variables` section or your test plan will fail its check!
+> Remember to also remove it from `executions.variables` or your test plan will fail its check!
 
 ```diff
- variables:
-   message: "hello, "
--  setup_subject: "world!"
-   scenario_subject: "darkness my old friend"
-
-+matrix:
-+  dimensions:
+ executions:
+   variables:
+     message: "hello, "
+-    setup_subject: "world!"
+     scenario_subject: "darkness my old friend"
++  matrix_dimensions:
 +    setup_subject: [ "world!", "sailor!" ]
 ```
 
-Running the test plan with two `setup_subject` variables produces two results:
+Running the test plan with two `setup_subject` values produces two executions:
 
 ```bash
 rm -rf output
@@ -318,21 +318,20 @@ scenario :: hello, darkness my old friend
 ---
 ```
 
-If we also move the `scenario_subject` into the matrix:
+If we also move the `scenario_subject` into the matrix dimensions:
 
 ```diff
- variables:
-   message: "hello, "
--  setup_subject: "world!"
--  scenario_subject: "darkness my old friend"
-+
-+matrix:
-+  dimensions:
+ executions:
+   variables:
+     message: "hello, "
+-    setup_subject: "world!"
+-    scenario_subject: "darkness my old friend"
++  matrix_dimensions:
 +    setup_subject: [ "world!", "sailor!" ]
 +    scenario_subject: [ "darkness my old friend", "is it me you're looking for?" ]
 ```
 
-We'll get a run for every _combination_ of variables:
+We'll get an execution for every _combination_ of values:
 
 ```bash
 rm -rf output
@@ -356,22 +355,24 @@ scenario :: hello, is it me you're looking for?
 ---
 ```
 
-By default, matrix output directories will be named `execution_$n` with `n` ranging from 1 to the
-number of variants present in the matrix. To override this with a custom, more meaningful, name you
-can set the `matrix.variant_names` key to generate variant names using a simple templating syntax:
+Each execution writes its output to its own directory, named `execution_$n` by default with `n`
+ranging from 1 to the number of executions. To override this with a custom, more meaningful, name
+you can set the `executions.name_template` key to generate execution names using a simple templating
+syntax:
 
 ```yaml
-# The following template will generate variants named "one_3", "one_4", "two_3" and "two_4"
-matrix:
-  variant_names: "${a}_${b}"
-  dimensions:
+# The following template will generate executions named "one_3", "one_4", "two_3" and "two_4"
+executions:
+  name_template: "${a}_${b}"
+  matrix_dimensions:
     a: [ "one", "two" ]
     b: [ 3, 4 ]
 ```
 
-The syntax used for template strings involves placing _matrix dimension names_ inside of `${}` along
-with static string content in order to generate a unique name for each variant. The resulting string
-is then slugified to remove whitespace and slashes.
+The syntax used for template strings involves placing variable names inside of `${}` along with
+static string content in order to generate a unique name for each execution. The resulting string is
+then slugified to remove whitespace and slashes. Note that this isn't the `{{ }}` syntax used to
+template config files.
 
 [0]: https://github.com/apollographql/runtime-testing-framework/tree/main/example-test-plans
 [1]: ../reference/framework/test-plans.md

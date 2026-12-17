@@ -23,8 +23,8 @@ needs to be able to template them without any user supplied [Trigger Variables][
 
 1. Give every variable in your Test Plan a placeholder default value so that it templates without
    any overrides.
-2. Make sure every `${...}` name in `matrix.variant_names` refers to a variable that is defined in
-   the Test Plan.
+2. Make sure every `${...}` name in `executions.name_template` refers to a variable that is defined
+   in the Test Plan.
 3. Check that the Test Plan templates correctly when pulled from GitHub:
 
    ```bash
@@ -35,7 +35,8 @@ needs to be able to template them without any user supplied [Trigger Variables][
    display details for Known Test Plans that are present on the default branch.
 
 If the Orchestrator is unable to template your Test Plan, its page in the Orchestrator UI will show
-an error describing the problem.
+an error describing the problem. The page also shows any warnings, such as unknown or deprecated
+keys in the Test Plan.
 
 ## Registering your Test Plan
 
@@ -75,9 +76,9 @@ as [Registered Variables][10]. Registered Variables are visible to everyone who 
 Test Plan, and can be used as the starting point for a run from the Orchestrator UI, the `rtf` CLI,
 and CI.
 
-To register a new variable set, set up the trigger form on the Known Test Plan's page with the
-values you want and select **Register variables…**. See [Using Registered Variables][11] for how to
-update and delete them.
+To register a new set of Registered Variables, set up the trigger form on the Known Test Plan's page
+with the values you want and select **Register variables…**. See [Using Registered Variables][11]
+for how to update and delete them.
 
 Only owners and Admins are able to create, update, or delete Registered Variables.
 

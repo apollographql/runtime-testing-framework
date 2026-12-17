@@ -91,7 +91,7 @@ service is working as expected. You'd typically run smoke tests immediately befo
 deployment.
 
 In RTF, you can run a smoke suite by writing a dedicated Test Plan that references a subset of your
-Scenarios, or by passing specific `--var` values to target a narrower slice of your matrix.
+Scenarios, or by passing specific `--var` values to run fewer of its executions.
 
 | Use RTF                                                           | Don't use RTF                                    |
 | ----------------------------------------------------------------- | ------------------------------------------------ |
@@ -129,9 +129,9 @@ You can run a single Scenario directly:
 rtf run --scenario test-plan.yaml
 ```
 
-Or pin `--var` flags to run against a single matrix configuration without executing the full matrix.
-This makes RTF useful not just as an automated test runner, but as a tool for debugging and
-investigation in live environments.
+Or pin `--var` flags to run a single execution of a Test Plan rather than all of them. This makes
+RTF useful not just as an automated test runner, but as a tool for debugging and investigation in
+live environments.
 
 | Use RTF                                                                     | Don't use RTF                                             |
 | --------------------------------------------------------------------------- | --------------------------------------------------------- |

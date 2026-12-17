@@ -3,7 +3,7 @@
 # Writing a test plan
 
 In this guide, we'll write a docker-based [Test Plan][0] from scratch. We'll cover the four required
-fields, run the Test Plan, then add variables and a matrix to parameterize runs across multiple
+fields, run the Test Plan, then add variables and matrix dimensions to run it with several
 configurations.
 
 > **Prerequisites**
@@ -186,11 +186,11 @@ The output is similar to this:
 ```yaml
 name: Hello World
 description: A test plan created as a guide for writing test plans
-variables: {}
-matrix:
-  variant_names: null
-  dimensions: {}
-  compound: {}
+executions:
+  name_template: null
+  variables: {}
+  matrix_dimensions: {}
+  compound_dimensions: {}
 custom_providers: []
 scenario:
   name: Inline scenario config
@@ -222,12 +222,12 @@ environment:
   env_vars: {}
 ```
 
-The Test Plan templates successfully! This also highlights two optional fields — `variables` and
-`matrix` — that have not yet been used. These are discussed more below.
+The Test Plan templates successfully! This also highlights an optional field — `executions` — that
+has not yet been used. It is discussed more below.
 
 ## Running the Test Plan
 
-Before looking at `variables` and `matrix`, let's run the Test Plan:
+Before looking at `executions`, let's run the Test Plan:
 
 ```bash
 rtf run test-plan.yaml
@@ -267,16 +267,16 @@ rm -rf output/
 ```
 
 > **Note** RTF is deliberately configured to not overwrite an existing output directory. This is so
-> you cannot accidentally overwrite output you intend to keep. The `--output` flag can be used with
+> you cannot accidentally overwrite output you intend to keep. The `--outdir` flag can be used with
 > `rtf run` to set a different output directory if you want to keep the existing output and run a
-> new test.
+> new test, and `--force` removes the existing output directory first.
 
 ## Setting variables
 
-The `variables` field is used to set global variables that can be referenced in your scenario and/or
-environment. Any variables set in the Test Plan config can be overridden using the `--var` and
-`--vars` flags in the RTF CLI (see the [modifying variables section of the hello world guide][6] for
-more information).
+The `executions.variables` field is used to set variables that can be referenced in your scenario
+and/or environment. Any variables set in the Test Plan config can be overridden using the `--var`
+and `--vars` flags in the RTF CLI (see the [modifying variables section of the hello world guide][6]
+for more information).
 
 Let's add some example variables to `test-plan.yaml`. We are also going to update the Scenario
 command to use this variable. The ["Writing a Scenario" section][1] will explain how this works, for
@@ -286,8 +286,9 @@ now just add the configuration:
 name: Hello World
 description: A test plan created as a guide for writing test plans
 # --- Add variables ---
-variables:
-  example_variable: example variable
+executions:
+  variables:
+    example_variable: example variable
 # ------------------
 scenario:
   inline:
@@ -351,25 +352,27 @@ Output:
 }
 ```
 
-## Using a matrix
+## Running multiple executions
 
-The `matrix` field is used to create a matrix of variable dimensions to iterate over (see the
-[matrix variables section of the hello world guide][7] for more information). A matrix can only be
-defined in the Test Plan config.
+The `executions.matrix_dimensions` field is used to define variables with several values, and the
+Test Plan runs once for each combination of them: each of these runs is an execution (see the
+[running multiple executions section of the hello world guide][7] for more information). Executions
+can only be defined in the Test Plan config.
 
-Let's add a matrix to and remove the `variables` from our `test-plan.yaml`:
+Let's replace `executions.variables` in our `test-plan.yaml` with a matrix dimension, and use
+`name_template` to name each execution after its value:
 
 ```yaml
 name: Hello World
 description: A test plan created as a guide for writing test plans
-# --- Replace variables with a matrix ---
-matrix:
-  variant_names: "${example_variable}"
-  dimensions:
+# --- Replace variables with a matrix dimension ---
+executions:
+  name_template: "${example_variable}"
+  matrix_dimensions:
     example_variable:
       - variable1
       - variable2
-# ------------------------------------
+# ------------------------------------------------
 scenario:
   inline:
     name: Inline scenario config
@@ -418,8 +421,8 @@ Output:
 variable1        variable2
 ```
 
-Let's look at each of those matrix directories to see the different variable values used per
-execution:
+Each execution has its own output directory. Let's look at each of them to see the different
+variable values used per execution:
 
 ```bash
 cat output/variable1/test-plan-variables.json
@@ -445,14 +448,14 @@ Output:
 }
 ```
 
-The `example_variable`'s variable changes per execution. You've run your first matrix — the scenario
-executed twice, once for each value in the `example_variable` dimension!
+The `example_variable`'s value changes per execution. You've run your first matrix dimension — the
+scenario executed twice, once for each value in the `example_variable` dimension!
 
 ## Next steps
 
 In this guide, we covered writing a docker-based Test Plan with inline scenario and environment
-configs, and used variables and a matrix to parameterize runs. Next, we'll walk through how to write
-scenarios in more detail.
+configs, and used variables and matrix dimensions to parameterize executions. Next, we'll walk
+through how to write scenarios in more detail.
 
 [Writing a scenario][1]
 
@@ -463,6 +466,6 @@ scenarios in more detail.
 [4]: writing-an-environment.md
 [5]: https://docs.docker.com/compose/
 [6]: ../hello-world.md#modifying-variables
-[7]: ../hello-world.md#matrix-variables
+[7]: ../hello-world.md#running-multiple-executions
 [8]: ../../reference/glossary.md#scenario
 [9]: ../../reference/glossary.md#environment

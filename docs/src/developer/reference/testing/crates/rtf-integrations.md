@@ -102,5 +102,5 @@ Each error variant in the crate's error types should have at least one correspon
 `invalid/` directory.
 
 [0]: https://github.com/apollographql/runtime-testing-framework/tree/main/crates/rtf-integrations
-[1]: ./unit-tests.md
+[1]: ../unit-tests.md
 [2]: https://docs.rs/simple_test_case/latest/simple_test_case/attr.dir_cases.html

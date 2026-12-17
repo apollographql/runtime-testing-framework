@@ -32,7 +32,7 @@ use tracing::error;
 /// # Templated file
 ///
 /// A file whose contents are specified inline within your config file, with any `${variable}`
-/// patterns replaced by the value of the matching templating variable for the current run.
+/// patterns replaced by the value of the matching templating variable for the current execution.
 ///
 /// ```yaml
 /// - name: config.json

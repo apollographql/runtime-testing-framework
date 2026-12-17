@@ -173,7 +173,7 @@ where
 
     fn document_variants(&mut self, variants: &'a [Value], header: &str) -> Result<()> {
         writeln!(self.out, "<details>")?;
-        writeln!(self.out, "<summary>Variants</summary>\n")?;
+        writeln!(self.out, "<summary>One of</summary>\n")?;
 
         let mut providers = Vec::new();
         let mut struct_variants = Vec::new();
@@ -498,6 +498,6 @@ mod tests {
             },
         }));
 
-        assert!(!out.contains("Variants"), "{out}");
+        assert!(!out.contains("<summary>One of</summary>"), "{out}");
     }
 }

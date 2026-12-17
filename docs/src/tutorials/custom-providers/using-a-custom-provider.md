@@ -271,8 +271,9 @@ test plan to be run with different configurations. Update `test-plan.yaml`:
 name: Custom Provider Test
 description: A test plan that uses the env-generator custom provider
 # --- Add variables ---
-variables:
-  project_name: my-variable-project
+executions:
+  variables:
+    project_name: my-variable-project
 # ---------------------
 custom_providers:
   - kind: local

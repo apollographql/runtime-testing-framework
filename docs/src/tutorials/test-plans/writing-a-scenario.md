@@ -13,8 +13,8 @@ file.
 > - Completed the ["Writing a test plan"][0] tutorial
 > - An `rtf-hello-world` directory containing `test-plan.yaml` with the exact content shown below
 >
-> We're going to remove the variables and matrix added in the final step of the "Writing a test
-> plan" guide before continuing.
+> We're going to remove the `executions` added in the final step of the "Writing a test plan" guide
+> before continuing.
 
 Your `test-plan.yaml` file should contain:
 
@@ -354,14 +354,14 @@ Scenario config structure.
 ## Using variables
 
 We saw how to set variables in the test plan in the ["Writing a test plan" guide][5]. Let's look at
-this in more detail. To use variables in a scenario, we need to define them in the `variables`
-field.
+this in more detail. To use variables in a scenario, we need to define them in the
+`variable_definitions` field.
 
 Declaring the variables here declares a contract between the scenario and test plan and lists the
 variables that must be specified for the scenario to complete. The value of the variable can be set
 using a default in the scenario, in the test plan or provided via the CLI. If the variable is used
 by the scenario and not set via any of those methods, it will cause the test plan execution to fail.
-If variables are defined for usage in the scenario but not defined in the `variables` field then the
+If variables are used in the scenario but not defined in the `variable_definitions` field then the
 test plan will fail to template.
 
 Let's see that in action. We are going to add an environment variable to the scenario and use a
@@ -478,8 +478,9 @@ Update `test-plan.yaml`:
 name: Hello World
 description: A test plan created as a guide for writing test plans
 # --- Add a new value for scenario_variable ---
-variables:
-  scenario_variable: "scenario env var value from test plan"
+executions:
+  variables:
+    scenario_variable: "scenario env var value from test plan"
 # ---------------------------------------------
 scenario:
   from:
@@ -573,8 +574,9 @@ to `test-plan.yaml`:
 ```yaml
 name: Hello World
 description: A test plan created as a guide for writing test plans
-variables:
-  scenario_variable: "scenario env var value from test plan"
+executions:
+  variables:
+    scenario_variable: "scenario env var value from test plan"
 scenario:
   from:
     kind: local

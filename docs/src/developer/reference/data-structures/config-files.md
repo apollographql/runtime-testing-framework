@@ -31,9 +31,11 @@ the test is run and another for tearing it down after the test is complete.
 
 ## Test plan config
 
-The test plan config file is where the user defines the variables they wish to use for templating
-along with the scenario and environment configurations, either provided inline or as references to
-external files.
+The test plan config file is where the user defines the executions to run, under `executions`, along
+with the scenario and environment configurations, either provided inline or as references to
+external files. `executions` holds the variables used for templating (`variables`), the dimensions
+that expand into several executions (`matrix_dimensions` and `compound_dimensions`), and the
+template for naming each execution (`name_template`).
 
 [0]: https://github.com/apollographql/runtime-testing-framework/tree/37ed7a5f57c7761ee24acc1a0ece82fc5456740d/crates/rtf-config
 [1]: ./fields.md

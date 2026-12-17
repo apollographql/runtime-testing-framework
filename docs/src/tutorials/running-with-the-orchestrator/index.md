@@ -27,7 +27,7 @@ test plan in an isolated Kubernetes namespace. This provides several advantages:
   [retained for a limited time][9].
 - **Consistent environments**: every execution runs in an isolated namespace, giving far more
   consistent performance.
-- **Parallel matrix execution**: matrix dimensions run as independent executions managed by the
+- **Parallel executions**: each execution of a Test Plan runs independently, managed by the
   Orchestrator concurrently, leading to a significant speed up in wall-clock execution time.
 
 ## Accessing the Orchestrator

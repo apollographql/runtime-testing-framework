@@ -37,4 +37,4 @@ Tests are grouped by their credential requirement into separate files (e.g. `tes
 `tests/graphos/`), making it easy to run only the tests relevant to a given credential.
 
 [0]: https://github.com/apollographql/runtime-testing-framework/tree/main/crates/rtf-cli
-[1]: ./cli-tests.md
+[1]: ../cli-tests.md

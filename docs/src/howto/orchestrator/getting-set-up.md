@@ -115,9 +115,9 @@ provisioned, and [Workload Pools][15] for details of how runs are scheduled with
 
 All workload pools run under a set of [rate limits][5] that are configured per-pool. These limits
 are enforced per-user with automation users being limited per-repo they are running test plans for.
-As such, you should prefer writing Test Plans that make use of RTF's matrix feature over triggering
-multiple single-execution runs in a loop. Loops will hit your per-user rate limit faster in addition
-to resulting in poorer workload scheduling behaviour from the Orchestrator as we are unable to cache
+As such, you should prefer writing Test Plans with several executions over triggering multiple
+single-execution runs in a loop. Loops will hit your per-user rate limit faster in addition to
+resulting in poorer workload scheduling behaviour from the Orchestrator as we are unable to cache
 file provider data as efficiently.
 
 ## Running from CI

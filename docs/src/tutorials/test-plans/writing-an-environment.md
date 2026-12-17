@@ -60,8 +60,9 @@ Finally, update the `test-plan.yaml` file to use the new `environment.yaml` file
 ```yaml
 name: Hello World
 description: A test plan created as a guide for writing test plans
-variables:
-  scenario_variable: "scenario executed with test plan variable"
+executions:
+  variables:
+    scenario_variable: "scenario env var value from test plan"
 scenario:
   from:
     kind: local
@@ -83,12 +84,12 @@ The output is similar to this:
 ```yaml
 name: Hello World
 description: A test plan created as a guide for writing test plans
-variables:
-  scenario_variable: scenario env var value from test plan
-matrix:
-  variant_names: null
-  dimensions: {}
-  compound: {}
+executions:
+  name_template: null
+  variables:
+    scenario_variable: scenario env var value from test plan
+  matrix_dimensions: {}
+  compound_dimensions: {}
 custom_providers: []
 scenario:
   ...

@@ -101,9 +101,10 @@ environment variables explicitly defined under this key will be merged with the 
 available to RTF itself before your command is executed.
 
 ```yaml
-# variables:
-#   my_string_env_var: "bar"
-#   my_integer_env_var: 42
+# executions:
+#   variables:
+#     my_string_env_var: "bar"
+#     my_integer_env_var: 42
 
 env_vars:
   FOO: "foo"
@@ -117,7 +118,7 @@ The `file_providers` key accepts any number of File Providers as resources made 
 command execution. See [File Providers][2] for provider-specific details. This section covers shared
 structure and semantics.
 
-When defined under a _Command Provider_ the following shared keys are added to the variant specific
+When defined under a _Command Provider_ the following shared keys are added to the kind specific
 keys defined by each file provider:
 
 - `name`: the name for this specific provider that will be used to report any errors encountered
@@ -127,7 +128,7 @@ keys defined by each file provider:
   - Depending on the provider this may either be a single file or a directory of files.
   - See the relevant documentation for each provider to learn more about the structure of their
     outputs.
-- `kind`: the variant "kind" which then sets the expected keys required for the rest of the provider
+- `kind`: the provider kind which then sets the expected keys required for the rest of the provider
   block.
 
 ```yaml

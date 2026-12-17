@@ -130,7 +130,7 @@ The name of the templating variable to check.
 </details>
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 ##### `eq`
 
@@ -145,7 +145,7 @@ The variable must not be equal to the given scalar value.
 </details>
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 - Any [file provider](#file-providers)
 
@@ -258,7 +258,7 @@ Arguments to the command
 </details>
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 - [Inline file](#inline-file)
 - [Relative path](#relative-path)
@@ -290,7 +290,7 @@ This can be either a file or a directory depending on the file provider.
 </details>
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 - Any [file provider](#file-providers)
 
@@ -507,7 +507,7 @@ A text file provider for a file containing the GraphOS operation IDs of the oper
 fetch, one per line.
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 - [GitHub file](#github-file)
 - [Inline file](#inline-file)
@@ -586,7 +586,7 @@ The format to use for the overridden subgraph URLs.
 Defaults to `localhost` if unset.
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 - `localhost`: Subgraph URLs are set to `http://localhost:{port}`, where the port is `4001` for the
   first subgraph and increases by one for each subsequent subgraph. Connector URLs are set to
@@ -753,7 +753,7 @@ Replace the connector URLs within the supergraph using the given URL format.
 If unset, the connector URLs are left unchanged.
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 - `localhost`: Subgraph URLs are set to `http://localhost:{port}`, where the port is `4001` for the
   first subgraph and increases by one for each subsequent subgraph. Connector URLs are set to
@@ -815,7 +815,7 @@ Replace the subgraph URLs within the supergraph using the given URL format.
 If unset, the subgraph URLs are left unchanged.
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 - `localhost`: Subgraph URLs are set to `http://localhost:{port}`, where the port is `4001` for the
   first subgraph and increases by one for each subsequent subgraph. Connector URLs are set to
@@ -989,7 +989,7 @@ want them to be merged:
 The file provider for the base YAML file.
 
 <details>
-<summary>Variants</summary>
+<summary>One of</summary>
 
 - [GitHub file](#github-file)
 - [GraphOS supergraph Router URL overrides](#graphos-supergraph-router-url-overrides)
@@ -1143,7 +1143,7 @@ The version of the Apollo Router to download, such as `"v2.6.0"`.
 `kind: templated`
 
 A file whose contents are specified inline within your config file, with any `${variable}` patterns
-replaced by the value of the matching templating variable for the current run.
+replaced by the value of the matching templating variable for the current execution.
 
 ```yaml
 - name: config.json

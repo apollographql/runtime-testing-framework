@@ -55,8 +55,9 @@ Set a value for it in `test-plan.yaml`:
 name: Hello World
 description: A test plan created as a guide for writing test plans
 # --- Add a variable value ---
-variables:
-  scenario_variable: "scenario executed with test plan variable"
+executions:
+  variables:
+    scenario_variable: "scenario executed with test plan variable"
 # ----------------------------
 scenario:
   from:
@@ -125,8 +126,9 @@ Add an override for the scenario command in `test-plan.yaml`:
 ```yaml
 name: Hello World
 description: A test plan created as a guide for writing test plans
-variables:
-  scenario_variable: "scenario executed with test plan variable"
+executions:
+  variables:
+    scenario_variable: "scenario executed with test plan variable"
 scenario:
   from:
     kind: local

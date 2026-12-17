@@ -16,19 +16,21 @@ written config files.
 
 The full resolution and execution of a test plan has the following flow:
 
-1. Load and parse the user specified `TestPlan` file.
+1. Load and parse the user specified `TestPlan` file with `RawTestPlanConfig::try_load`, converting
+   the deprecated `variables` and `matrix` keys to `executions`. The resulting `LoadedTestPlan`
+   carries warnings for the deprecated keys and for any unknown keys in the three config files.
 2. Locate and load any required `Scenario` and `Environment` files defined in `from` directives as
    raw YAML. If the test plan defines overrides for either section then deep merge before parsing
    into concrete structs.
 3. Check that the test plan contains all of the required variables for templating to be possible. If
    it doesn't then early exit reporting the missing variables.
-4. Template the environment _setup_ section before running static analysis checks.
-5. If all checks pass, run the setup command and use the provided output to finish templating the
-   _scenario_ and environment _teardown_ sections.
-6. Run static analysis checks for both sections. If any checks fail for either section then early
-   exit.
-7. Run the test scenario.
-8. Run the environment teardown.
+4. Expand `executions` into one variable set per execution, then template and run static analysis
+   checks for every execution. If any checks fail then early exit.
+5. For each execution, in its own output directory:
+   1. Template the test plan with the execution's variable set.
+   2. Run the environment setup.
+   3. Run the test scenario.
+   4. Run the environment teardown.
 
 > For each of these stages we check for any errors or inconsistencies and report all known errors to
 > the user as a batch operation. Each of the config file structs provides an API for running partial

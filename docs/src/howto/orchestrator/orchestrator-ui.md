@@ -40,9 +40,10 @@ these sections before triggering particularly large runs.
 
 ## Inspecting a run
 
-A run's page refreshes automatically while the run is in progress. It shows the run's overall
-status, the Trigger Variables it was started with, and a breakdown of its Test Executions by status.
-The list of executions can be filtered by status, and each execution provides links to:
+A run's page refreshes automatically while the run is in progress. It shows any warnings for the
+run, such as deprecated keys in its Test Plan, and the run's overall status, the Trigger Variables
+it was started with, and a breakdown of its Test Executions by status. The list of executions can be
+filtered by status, and each execution provides links to:
 
 - The execution's own page, showing its exit code and status history
 - The container logs for the execution in GCP
