@@ -1,0 +1,5 @@
+---
+source: crates/rtf-orchestrator-ui/src/templates/trigger_pause_banner.rs
+expression: "render_fragment!(TriggerPauseBannerTemplate\n{\n    banner:\n    Some(TriggerPauseBanner\n    {\n        text:\n        \"New test runs are paused: maintenance (by admin@test.com at 2026-12-18T10:00:00Z)\".to_owned(),\n    }),\n})"
+---
+<div class="pause-banner" role="status">New test runs are paused: maintenance (by admin@test.com at 2026-12-18T10:00:00Z)</div>

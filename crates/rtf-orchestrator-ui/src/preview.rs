@@ -2,6 +2,7 @@
 use crate::{links::sample_config, orchestrator::mocks};
 use jiff::Timestamp;
 use rtf_orchestrator_shared::{
+    graphql::TriggerAcceptance,
     known_test_plan::{KnownTestPlanListResponse, KnownTestPlanSummary, Role},
     status::{Status, StatusUpdate, as_warning},
     summary::{TestRunListResponse, TestRunSummary},
@@ -293,6 +294,17 @@ pub fn viewer_badge_admin() -> ViewerBadgeTemplate {
     ViewerBadgeTemplate {
         badge: ViewerBadge::for_whoami(&WhoAmIResponse::Admin {
             email: "admin@apollographql.com".to_owned(),
+        }),
+    }
+}
+
+pub fn trigger_pause_banner() -> TriggerPauseBannerTemplate {
+    TriggerPauseBannerTemplate {
+        banner: TriggerPauseBanner::for_acceptance(TriggerAcceptance {
+            accepting: false,
+            reason: Some("upgrading the workload clusters".to_owned()),
+            changed_by: Some("admin@apollographql.com".to_owned()),
+            changed_at: Some(Timestamp::now()),
         }),
     }
 }

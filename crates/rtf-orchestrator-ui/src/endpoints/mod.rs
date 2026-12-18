@@ -21,6 +21,7 @@ pub mod test_plan_detail;
 pub mod test_plan_edit;
 pub mod test_plans;
 pub mod trigger;
+pub mod trigger_pause_banner;
 pub mod viewer_badge;
 
 fn render_body<T: Template>(status: StatusCode, template: T) -> (StatusCode, String) {

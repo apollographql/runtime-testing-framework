@@ -10,6 +10,9 @@ use rtf_orchestrator_shared::{
     PurgeRequest,
     cluster_summary::ClusterSummaryResponse,
     event_queue::EventQueueSnapshot,
+    graphql::{
+        CurrentTriggerAcceptance, GraphQlError, TriggerAcceptance, current_trigger_acceptance,
+    },
     http::{Auth, OrchestratorHttp, OrchestratorRequest, SendError},
     known_test_plan::{
         KnownTestPlanListParams, KnownTestPlanListResponse, KnownTestPlanRunsParams,
@@ -115,6 +118,9 @@ pub enum Error {
         id: Uuid,
         message: String,
     },
+
+    #[error("fetching whether new test runs are paused: {0}")]
+    TriggerAcceptance(GraphQlError<Infallible>),
 
     #[error(transparent)]
     Reqwest(#[from] reqwest::Error),
@@ -227,6 +233,9 @@ pub trait Client: Send + Sync + Clone + 'static {
     ) -> impl Future<Output = Result<(), Error>> + Send;
 
     fn cancel_run(&self, id: Uuid) -> impl Future<Output = Result<TestRunSummary, Error>> + Send;
+
+    /// Not cached, so a pause or resume shows on the next page load.
+    fn trigger_acceptance(&self) -> impl Future<Output = Result<TriggerAcceptance, Error>> + Send;
 }
 
 /// Forwards the IAP identity of the browser user the UI is acting for.
@@ -590,6 +599,14 @@ impl Client for HttpClient {
             id,
             message: error_message(response).await,
         })
+    }
+
+    async fn trigger_acceptance(&self) -> Result<TriggerAcceptance, Error> {
+        self.http
+            .graphql::<CurrentTriggerAcceptance>(current_trigger_acceptance::Variables)
+            .await
+            .map(|data| data.trigger_acceptance)
+            .map_err(Error::TriggerAcceptance)
     }
 }
 
@@ -1126,6 +1143,8 @@ pub(crate) mod mocks {
         service_status_fails: bool,
         cancel_fails: bool,
         whoami: WhoAmIResponse,
+        trigger_acceptance: TriggerAcceptance,
+        trigger_acceptance_fails: bool,
     }
 
     #[cfg(test)]
@@ -1137,6 +1156,13 @@ pub(crate) mod mocks {
                 service_status_fails: false,
                 cancel_fails: false,
                 whoami: WhoAmIResponse::Unknown,
+                trigger_acceptance: TriggerAcceptance {
+                    accepting: true,
+                    reason: None,
+                    changed_by: None,
+                    changed_at: None,
+                },
+                trigger_acceptance_fails: false,
             }
         }
 
@@ -1148,6 +1174,21 @@ pub(crate) mod mocks {
         pub fn with_failing_service_status(self) -> Self {
             Self {
                 service_status_fails: true,
+                ..self
+            }
+        }
+
+        pub fn with_trigger_acceptance(self, trigger_acceptance: TriggerAcceptance) -> Self {
+            Self {
+                trigger_acceptance,
+                ..self
+            }
+        }
+
+        /// Fails requests for whether new test runs are paused.
+        pub fn with_failing_trigger_acceptance(self) -> Self {
+            Self {
+                trigger_acceptance_fails: true,
                 ..self
             }
         }
@@ -1293,6 +1334,14 @@ pub(crate) mod mocks {
                 current_status: Status::Cancelled,
                 ..self.test_run_summary.clone()
             })
+        }
+
+        async fn trigger_acceptance(&self) -> Result<TriggerAcceptance, Error> {
+            if self.trigger_acceptance_fails {
+                return Err(Error::TriggerAcceptance(GraphQlError::NoData));
+            }
+
+            Ok(self.trigger_acceptance.clone())
         }
     }
 }

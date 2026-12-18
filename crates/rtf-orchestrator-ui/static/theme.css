@@ -448,6 +448,15 @@ button.danger:hover {
 }
 
 /* Boxes and cards */
+.pause-banner {
+    background: var(--status-unrunnable-bg);
+    color: var(--status-unrunnable-text);
+    border-bottom: 1px solid var(--status-unrunnable-text);
+    padding: 0.6rem 1.5rem;
+    text-align: center;
+    font-weight: 600;
+}
+
 .banner {
     background: var(--color-bg-primary);
     border: 1px solid var(--color-border-primary);

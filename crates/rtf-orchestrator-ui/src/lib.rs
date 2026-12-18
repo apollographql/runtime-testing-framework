@@ -41,7 +41,7 @@ where
 {
     use endpoints::{
         execution_detail, execution_log, execution_output_zip, health, index, run_status,
-        test_plan_detail, test_plan_edit, test_plans, trigger, viewer_badge,
+        test_plan_detail, test_plan_edit, test_plans, trigger, trigger_pause_banner, viewer_badge,
     };
 
     Router::new()
@@ -79,6 +79,10 @@ where
         .route(
             "/ui/trigger",
             get(trigger::get_handler).post(trigger::post_handler::<C>),
+        )
+        .route(
+            "/ui/trigger-pause-banner",
+            get(trigger_pause_banner::handler::<C>),
         )
         .route("/ui/viewer-badge", get(viewer_badge::handler::<C>))
         .route("/ui/static/{*path}", get(assets::serve))

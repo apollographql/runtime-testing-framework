@@ -10,6 +10,7 @@ mod run;
 mod run_list;
 mod test_plan_details;
 mod test_plan_edit;
+mod trigger_pause_banner;
 mod viewer_badge;
 
 pub use dashboard::DashboardView;
@@ -19,6 +20,7 @@ pub use run::RunView;
 pub use run_list::RunListView;
 pub use test_plan_details::TestPlanDetailsView;
 pub use test_plan_edit::{PoolOptionView, TestPlanEditView};
+pub use trigger_pause_banner::TriggerPauseBanner;
 pub use viewer_badge::ViewerBadge;
 
 fn format_rfc3339(dt: Timestamp) -> String {
