@@ -11,6 +11,7 @@ mod test_execution;
 mod test_plan;
 mod test_plan_details;
 mod test_run;
+mod trigger_acceptance;
 mod user;
 
 use loaders::{ById, Status, StatusAll};

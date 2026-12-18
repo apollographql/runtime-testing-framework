@@ -10,6 +10,7 @@ use crate::{
         test_execution::TestExecution,
         test_plan::TestPlan,
         test_run::{TestRun, TestRunConnection, TestRunFilter, test_run_connection},
+        trigger_acceptance::TriggerAcceptance,
         user::User,
     },
     state::UserClassifier,
@@ -75,5 +76,9 @@ impl QueryRoot {
         let snapshot = ctx.data::<EventQueueState>()?.event_queue_snapshot().await;
 
         Ok(EventQueueSnapshot(snapshot))
+    }
+
+    async fn trigger_acceptance(&self) -> Result<TriggerAcceptance> {
+        Ok(db::TriggerAcceptance::current(conn!()).await?.into())
     }
 }

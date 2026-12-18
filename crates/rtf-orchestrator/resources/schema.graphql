@@ -219,6 +219,7 @@ type QueryRoot {
   testPlan(id: ID!): TestPlan
   testRun(id: ID!): TestRun
   testRuns(after: String, filter: TestRunFilter, first: Int): TestRunConnection!
+  triggerAcceptance: TriggerAcceptance!
   user: User!
 }
 
@@ -428,6 +429,16 @@ input TestRunFilter {
   startedAfter: DateTime
   startedBefore: DateTime
   testPlanId: ID
+}
+
+"""
+Whether the Orchestrator is accepting new trigger requests.
+"""
+type TriggerAcceptance {
+  accepting: Boolean!
+  changedAt: DateTime
+  changedBy: String
+  reason: String
 }
 
 type UnresolvedManifest {
