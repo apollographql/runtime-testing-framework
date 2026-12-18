@@ -150,6 +150,14 @@ type MatrixSummary {
   nExecutions: Int!
 }
 
+type MutationRoot {
+  """
+  Pause or resume new trigger requests. Setting the state it already has records a new
+  change.
+  """
+  setTriggerAcceptance(accepting: Boolean!, reason: String): TriggerAcceptance!
+}
+
 type NodeLabelWeightEntry {
   nodeLabel: String!
   weight: Int!
@@ -516,4 +524,5 @@ Directs the executor to skip this field or fragment when the `if` argument is tr
 directive @skip(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
 schema {
   query: QueryRoot
+  mutation: MutationRoot
 }

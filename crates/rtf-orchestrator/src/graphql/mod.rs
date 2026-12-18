@@ -1,11 +1,13 @@
 //! GraphQL API for the client facing functionality of the orchestrator.
 use crate::db::{TestExecution, TestRun};
-use async_graphql::{EmptyMutation, EmptySubscription, SDLExportOptions, dataloader::DataLoader};
+use async_graphql::{EmptySubscription, SDLExportOptions, dataloader::DataLoader};
 use tokio::spawn;
 
 mod cluster_summary;
 mod event_queue;
+mod guards;
 mod loaders;
+mod mutation_root;
 mod query_root;
 mod test_execution;
 mod test_plan;
@@ -15,13 +17,14 @@ mod trigger_acceptance;
 mod user;
 
 use loaders::{ById, Status, StatusAll};
+use mutation_root::MutationRoot;
 use query_root::QueryRoot;
 use test_run::{RunExecutions, TriggerVariables};
 
-pub type Schema = async_graphql::Schema<QueryRoot, EmptyMutation, EmptySubscription>;
+pub type Schema = async_graphql::Schema<QueryRoot, MutationRoot, EmptySubscription>;
 
 pub fn build_schema() -> Schema {
-    Schema::build(QueryRoot, EmptyMutation, EmptySubscription)
+    Schema::build(QueryRoot, MutationRoot, EmptySubscription)
         .data(DataLoader::new(ById::<TestRun>::new(), spawn))
         .data(DataLoader::new(Status::<TestRun>::new(), spawn))
         .data(DataLoader::new(StatusAll::<TestRun>::new(), spawn))

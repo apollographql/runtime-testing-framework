@@ -55,6 +55,9 @@ pub enum Error {
     #[error(transparent)]
     Yaml(#[from] yaml_serde::Error),
 
+    #[error("only admins can do this")]
+    AdminOnly,
+
     #[error("only admins can modify {field} on a known test plan")]
     AdminOnlyField { field: &'static str },
 
@@ -178,7 +181,7 @@ impl IntoResponse for Error {
                 ),
             ),
 
-            Self::Unauthorized | Self::AdminOnlyField { .. } => (
+            Self::Unauthorized | Self::AdminOnly | Self::AdminOnlyField { .. } => (
                 StatusCode::FORBIDDEN,
                 Json(json!({ "error": "FORBIDDEN", "message": msg })),
             ),
