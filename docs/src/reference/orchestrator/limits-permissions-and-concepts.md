@@ -3,8 +3,8 @@
 # Limits, permissions, and concepts
 
 This page describes Orchestrator behavior that isn't visible from the `rtf` CLI: identities,
-permissions, rate limits, statuses, and output storage. See [Workload Pools][3] for how runs are
-scheduled.
+permissions, rate limits, pausing new test runs, statuses, and output storage. See
+[Workload Pools][3] for how runs are scheduled.
 
 ## Identities
 
@@ -38,6 +38,7 @@ Test Plan you are viewing.
 | Create, update, or delete [Registered Variables][10] | Yes   | Yes   | No          | No                         | No                                 |
 | Cancel a run                                         | Yes   | Yes²  | Own runs    | Own runs                   | No                                 |
 | View runs, executions, output, and plans             | Yes   | Yes   | Yes         | Yes                        | Yes                                |
+| Pause or resume new test runs                        | Yes   | No    | No          | No                         | No                                 |
 
 1. Except the pinned Workload Pool, the Dedicated Cluster setting, and owners.
 2. Runs of Known Test Plans they own, and runs they started.
@@ -60,6 +61,19 @@ Triggering a run that would exceed one of these limits fails with a `429 Too Man
 naming the pool and the limit that was exceeded. The Orchestrator also has an overall limit on
 queued Test Executions: when the queue is full, triggers fail with a `503 Service Unavailable` error
 until capacity frees up.
+
+## Pausing new test runs
+
+Admins can [pause new test runs][11]. While they're paused:
+
+- Triggers from anyone other than an Admin, including requests from inside the Orchestrator's own
+  pod, fail with a `503 Service Unavailable` error that includes the Admin's reason.
+- Admins can still trigger runs.
+- Runs that are already queued or in progress are unaffected.
+- The Orchestrator UI shows a banner with the reason on every page.
+
+The pause is stored by the Orchestrator and persists across restarts. Anyone can read the current
+state with the `triggerAcceptance` GraphQL query.
 
 ## Statuses
 
@@ -111,3 +125,4 @@ you need to keep before then.
 [8]: ../glossary.md#workload-pool
 [9]: https://github.com/mdg-private/runtime-readiness-terraform/blob/main/projects/runtime-testing-framework/gcs.tf
 [10]: ../glossary.md#registered-variables
+[11]: ../../howto/orchestrator/pausing-new-test-runs.md

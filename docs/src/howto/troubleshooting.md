@@ -195,6 +195,23 @@ matrix:
 
 Use `rtf expand-matrix` to check how the matrix dimensions will be named.
 
+## New test runs are paused
+
+**Symptom:**
+
+```text
+ERROR got 503 Service Unavailable response from Orchestrator: "{\"error\":\"SERVICE_UNAVAILABLE\",\"message\":\"new test runs are paused: <reason>\"}"
+```
+
+In the Orchestrator UI, triggering fails with `new test runs are paused: <reason>`, and a banner at
+the top of every page says that new test runs are paused.
+
+**Cause:** An Admin has [paused new test runs][3], usually for maintenance or an incident.
+
+**Solution:** Wait for an Admin to resume new test runs, then trigger the run again. The reason in
+the error usually says why runs are paused. Runs that were already queued or in progress aren't
+affected.
+
 ## Debugging tips
 
 ### Use verbose logging
@@ -237,3 +254,4 @@ Inspect these files to verify providers produced the expected content.
 [0]: ../reference/glossary.md#test-plan
 [1]: ../reference/glossary.md#file-provider
 [2]: ../reference/glossary.md#command-provider
+[3]: orchestrator/pausing-new-test-runs.md

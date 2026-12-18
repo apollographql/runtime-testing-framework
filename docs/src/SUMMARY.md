@@ -34,6 +34,7 @@
   - [Getting set up with the Orchestrator](howto/orchestrator/getting-set-up.md)
   - [Registering and managing Known Test Plans](howto/orchestrator/known-test-plans.md)
   - [Working with the Orchestrator UI](howto/orchestrator/orchestrator-ui.md)
+  - [Pausing new test runs](howto/orchestrator/pausing-new-test-runs.md)
 
 - [Reference](reference/index.md)
   - [Framework](reference/framework/index.md)
@@ -69,6 +70,7 @@
   - [Run rtf-orchestrator tests](developer/howto/run-rtf-orchestrator-tests.md)
   - [Run a test coverage report](developer/howto/run-coverage-reports.md)
   - [Update trybuild .stderr files](developer/howto/update-trybuild-stderr-files.md)
+  - [Add an Orchestrator GraphQL operation](developer/howto/add-an-orchestrator-graphql-operation.md)
 
 - [Reference](developer/reference/index.md)
   - [Code style and idioms](developer/reference/code-style-and-idioms.md)
