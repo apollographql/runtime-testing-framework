@@ -15,6 +15,7 @@ rtf-config = { path = "../rtf-config" }
 rtf-core = { path = "../rtf-core" }
 rtf-integrations = { path = "../rtf-integrations" }
 rtf-orchestrator-shared = { path = "../rtf-orchestrator-shared" }
+rtf-testplan-builder = { path = "../rtf-testplan-builder" }
 
 anyhow.workspace = true 
 assert_fs.workspace = true

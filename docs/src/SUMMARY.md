@@ -29,6 +29,7 @@
 - [How-to guides](howto/index.md)
   - [RTF Cookbook](howto/cookbook.md)
   - [Troubleshooting](howto/troubleshooting.md)
+  - [Creating a test plan with `rtf new`](howto/creating-a-test-plan.md)
   - [Generating CLI shell completions](howto/shell-completions.md)
   - [Generating JSON Schemas](howto/json-schemas.md)
   - [Getting set up with the Orchestrator](howto/orchestrator/getting-set-up.md)

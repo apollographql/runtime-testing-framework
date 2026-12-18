@@ -43,6 +43,8 @@ mise run fix-spelling     # auto-fix typos
 - **rtf-docgen**: Documentation generation utilities
 - **rtf-integrations**: Core functionality - GraphOS and GitHub API calls, wrapped for CLI/server
   use
+- **rtf-testplan-builder**: Builds a test plan from typed config structs and writes it to a
+  directory (powers `rtf new`)
 
 ### Config Resolution Flow
 

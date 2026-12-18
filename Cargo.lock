@@ -4485,6 +4485,7 @@ dependencies = [
  "rtf-core",
  "rtf-integrations",
  "rtf-orchestrator-shared",
+ "rtf-testplan-builder",
  "rustls",
  "schemars 1.2.3",
  "serde",
@@ -4727,6 +4728,19 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "rtf-testplan-builder"
+version = "0.1.0"
+dependencies = [
+ "assert_fs",
+ "predicates",
+ "rtf-config",
+ "simple_test_case",
+ "thiserror 2.0.21",
+ "tokio",
+ "yaml_serde",
 ]
 
 [[package]]

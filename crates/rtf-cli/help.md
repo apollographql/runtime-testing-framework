@@ -6,6 +6,7 @@ This document contains the help content for the `rtf` command-line program.
 
 * [`rtf`↴](#rtf)
 * [`rtf run`↴](#rtf-run)
+* [`rtf new`↴](#rtf-new)
 * [`rtf docs`↴](#rtf-docs)
 * [`rtf expand-matrix`↴](#rtf-expand-matrix)
 * [`rtf template`↴](#rtf-template)
@@ -44,6 +45,7 @@ A swiss army knife for testing the Apollo Runtime
 ###### **Subcommands:**
 
 * `run` — Check and run a test plan
+* `new` — Create a new test plan in a new directory
 * `docs` — Open the RTF documentation in your browser
 * `expand-matrix` — Expand a test plan matrix into JSON
 * `template` — Template a test plan using provided variables, outputting the resulting config to stdout
@@ -86,6 +88,29 @@ Check and run a test plan
 
   Default value: `output`
 * `--force` — Force removal of an existing output directory before running
+
+  Default value: `false`
+
+
+
+## `rtf new`
+
+Create a new test plan in a new directory
+
+Writes a simple test plan (`test-plan.yaml`, `environment.yaml` and `scenario.yaml`) to a new directory.
+
+**Usage:** `rtf new [OPTIONS] <NAME>`
+
+###### **Arguments:**
+
+* `<NAME>` — The name of the test plan
+
+###### **Options:**
+
+* `--outdir <OUTDIR>` — The directory to create the test plan in. Defaults to the test plan name. The directory must not already exist or must be empty
+* `--k8s` — Create a kubernetes based test plan.
+
+   Kubernetes test plans can be templated and checked locally but can't be run with `rtf run`.
 
   Default value: `false`
 
