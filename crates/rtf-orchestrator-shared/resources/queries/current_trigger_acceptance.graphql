@@ -1,0 +1,8 @@
+query CurrentTriggerAcceptance {
+  triggerAcceptance {
+    accepting
+    reason
+    changedBy
+    changedAt
+  }
+}

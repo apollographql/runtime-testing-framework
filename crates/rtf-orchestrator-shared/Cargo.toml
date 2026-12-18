@@ -10,6 +10,7 @@ rtf-core = { path = "../rtf-core" }
 rtf-derive = { path = "../rtf-derive" }
 
 async-graphql = "7.2.1"
+graphql_client.workspace = true
 jiff.workspace = true
 reqwest.workspace = true
 schemars.workspace = true
