@@ -16,6 +16,7 @@ mod test_execution;
 pub mod test_plan_history;
 mod test_run;
 mod test_run_filter;
+mod trigger_acceptance;
 mod variables;
 mod workload_config;
 
@@ -24,6 +25,7 @@ pub use status::{Status, StatusTracked, StatusUpdate};
 pub use test_execution::TestExecution;
 pub use test_run::TestRun;
 pub use test_run_filter::TestRunFilter;
+pub use trigger_acceptance::TriggerAcceptance;
 pub use variables::{upsert_variables, variables_by_id};
 pub use workload_config::{get_workload_config, upsert_workload_config};
 
