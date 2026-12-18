@@ -6,7 +6,10 @@ use crate::{
     config::{Config, DEFAULT_POOL, DEFAULT_POOL_NAME},
     conn,
     context::OrchestratorContext,
-    db::{KnownTestPlan, KnownTestPlanRun, PoolId, Queryable, Status, TestRun, UpdateHandle},
+    db::{
+        KnownTestPlan, KnownTestPlanRun, PoolId, Queryable, Status, TestRun, TriggerAcceptance,
+        UpdateHandle,
+    },
     error::{Error, Result},
     event_loop::{EventQueueState, SubmitError},
     rate_limit,
@@ -22,6 +25,18 @@ use sqlx::PgConnection;
 use std::collections::HashMap;
 use tracing::{debug, info};
 
+/// Admins can trigger while new trigger requests are paused, so they can run smoke tests during
+/// maintenance.
+fn check_trigger_acceptance(user: &UserType, acceptance: TriggerAcceptance) -> Result<()> {
+    if acceptance.accepting || matches!(user, UserType::Admin(_)) {
+        Ok(())
+    } else {
+        Err(Error::TriggersPaused {
+            reason: acceptance.reason,
+        })
+    }
+}
+
 /// Trigger a new [TestRun] on behalf of `user`, returning the run as it was when initialised.
 pub async fn trigger_test_run(
     user: UserType,
@@ -29,6 +44,8 @@ pub async fn trigger_test_run(
     client_api_version: ClientApiVersion,
     eq_state: &EventQueueState,
 ) -> Result<TestRun> {
+    check_trigger_acceptance(&user, TriggerAcceptance::current(conn!()).await?)?;
+
     let cfg = Config::get();
     let payload = PayloadWithMeta::resolve(trigger_payload, &user, conn!()).await?;
     let per_user_cfg = cfg.per_user_execution_config(&payload.pool)?;
@@ -391,6 +408,67 @@ mod tests {
     use crate::test_helpers::stub_payload;
     use rtf_orchestrator_shared::{http::API_VERSION, status::Status};
     use simple_test_case::test_case;
+
+    fn admin() -> UserType {
+        UserType::Admin("admin@test.com".into())
+    }
+
+    fn user() -> UserType {
+        UserType::User("user@test.com".into())
+    }
+
+    fn automation() -> UserType {
+        UserType::Automation {
+            email: "bot@test.com".into(),
+            org: "org".into(),
+            repo: "repo".into(),
+        }
+    }
+
+    fn paused(reason: Option<&str>) -> TriggerAcceptance {
+        TriggerAcceptance {
+            accepting: false,
+            reason: reason.map(Into::into),
+            ..Default::default()
+        }
+    }
+
+    // Tested without the DB: a committed pause would fail every test running in parallel that
+    // triggers a run.
+    #[test_case(admin(); "as admin")]
+    #[test_case(user(); "as user")]
+    #[test_case(automation(); "as automation")]
+    #[test_case(UserType::Unknown; "as unknown")]
+    #[test]
+    fn check_trigger_acceptance_allows_everyone_while_accepting(user: UserType) {
+        let res = check_trigger_acceptance(&user, TriggerAcceptance::default());
+
+        assert!(res.is_ok(), "expected Ok, got {res:?}");
+    }
+
+    #[test]
+    fn check_trigger_acceptance_allows_admins_while_paused() {
+        let res = check_trigger_acceptance(&admin(), paused(Some("maintenance")));
+
+        assert!(res.is_ok(), "expected Ok, got {res:?}");
+    }
+
+    #[test_case(user(); "as user")]
+    #[test_case(automation(); "as automation")]
+    #[test_case(UserType::Unknown; "as unknown")]
+    #[test]
+    fn check_trigger_acceptance_rejects_non_admins_while_paused(user: UserType) {
+        let err = check_trigger_acceptance(&user, paused(Some("maintenance"))).unwrap_err();
+
+        assert_eq!(err.to_string(), "new test runs are paused: maintenance");
+    }
+
+    #[test]
+    fn check_trigger_acceptance_omits_a_missing_reason() {
+        let err = check_trigger_acceptance(&user(), paused(None)).unwrap_err();
+
+        assert_eq!(err.to_string(), "new test runs are paused");
+    }
 
     #[cfg_attr(not(feature = "db_tests"), ignore)]
     #[tokio::test]

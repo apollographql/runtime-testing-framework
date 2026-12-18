@@ -440,7 +440,8 @@ input TestRunFilter {
 }
 
 """
-Whether the Orchestrator is accepting new trigger requests.
+Whether the Orchestrator is accepting new trigger requests. Admins can still trigger while it
+isn't.
 """
 type TriggerAcceptance {
   accepting: Boolean!

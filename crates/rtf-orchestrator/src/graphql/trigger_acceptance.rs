@@ -2,7 +2,8 @@ use crate::db;
 use async_graphql::SimpleObject;
 use rtf_orchestrator_shared::timestamp::GqlTimestamp;
 
-/// Whether the Orchestrator is accepting new trigger requests.
+/// Whether the Orchestrator is accepting new trigger requests. Admins can still trigger while it
+/// isn't.
 #[derive(Debug, Clone, PartialEq, Eq, SimpleObject)]
 pub struct TriggerAcceptance {
     pub accepting: bool,

@@ -81,6 +81,9 @@ pub enum Error {
     #[error("insufficient queue capacity")]
     InsufficientCapacity,
 
+    #[error("new test runs are paused{}", reason.as_ref().map(|r| format!(": {r}")).unwrap_or_default())]
+    TriggersPaused { reason: Option<String> },
+
     #[error("manual file provider volume mounts are not supported. Invalid services: {services:?}")]
     InvalidFileProviderUsage { services: Vec<String> },
 
@@ -169,7 +172,7 @@ impl IntoResponse for Error {
                 Json(json!({ "error": "CONFLICT", "message": msg })),
             ),
 
-            Self::InsufficientCapacity => (
+            Self::InsufficientCapacity | Self::TriggersPaused { .. } => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 Json(json!({ "error": "SERVICE_UNAVAILABLE", "message": msg })),
             ),
