@@ -18,10 +18,10 @@ envy = "0.4.2"
 futures = "0.3.34"
 git-version = "0.3.9"
 # --- We pin the google cloud versions since they need to be updated in lockstep
-google-cloud-auth = { version = "=1.19.0", features = ["idtoken"] }
-google-cloud-gax = "=1.15.0"
-google-cloud-secretmanager-v1 = "=2.0.0"
-google-cloud-storage = "=1.22.0"
+google-cloud-auth = { version = "=1.20.0", features = ["idtoken"] }
+google-cloud-gax = "=1.16.0"
+google-cloud-secretmanager-v1 = "=2.1.0"
+google-cloud-storage = "=1.23.0"
 # -------------------------------------------------------------------------------
 indoc = "2.0.8"
 itertools = "0.16.0"
