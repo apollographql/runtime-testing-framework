@@ -476,8 +476,7 @@ mod tests {
             templatable_test_plan(variables, dimensions, include, &[], &[], &[], &[]);
 
         let expected_err_kind = ErrorKind::InconsistentMatrixCompound;
-        let expected_err_message =
-            "matrix compound group \"include\" entries must share consistent keys and types";
+        let expected_err_message = "compound dimension \"include\" entries must set the same variables with the same types";
 
         let res = test_plan.check_templating_will_work(&HashMap::new(), &Context::new());
         assert!(
@@ -1052,7 +1051,7 @@ mod tests {
             matrix_dimensions: [("foo".into(), vec!["x".into(), "y".into()])].into(),
             ..Default::default()
         },
-        "dimensions";
+        "executions.matrix_dimensions.foo";
         "matrix dimension value not allowed"
     )]
     #[test_case(
@@ -1060,13 +1059,13 @@ mod tests {
             compound_dimensions: [("include".into(), vec![[("foo".into(), "x".into())].into()])].into(),
             ..Default::default()
         },
-        "include";
-        "matrix include value not allowed"
+        "executions.compound_dimensions.include.0.foo";
+        "compound dimension value not allowed"
     )]
     #[test]
     fn check_templating_will_work_matrix_value_not_allowed(
         executions: Executions,
-        expected_path_part: &str,
+        expected_path: &str,
     ) {
         let mut test_plan = TestPlanConfig {
             executions,
@@ -1084,8 +1083,8 @@ mod tests {
         let res = test_plan.check_templating_will_work(&HashMap::new(), &Context::new());
         assert!(
             res.is_err(),
-            "expected matrix {} with invalid value to fail",
-            expected_path_part
+            "expected {} with invalid value to fail",
+            expected_path
         );
 
         let errors = res.unwrap_err();
@@ -1097,9 +1096,9 @@ mod tests {
             errors
         );
         assert!(
-            errors.iter().any(|e| e.path.contains(expected_path_part)),
-            "expected error path to contain '{}', got {:?}",
-            expected_path_part,
+            errors.iter().any(|e| e.path == expected_path),
+            "expected error path to be '{}', got {:?}",
+            expected_path,
             errors
         );
     }

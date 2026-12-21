@@ -27,9 +27,22 @@ pub use test_plan::{
     TestPlan, TestPlanConfig,
 };
 
+/// Format config keys as "`a`", "`a` and `b`" for user facing messages.
+pub(crate) fn backticked_list(keys: &[String]) -> String {
+    keys.iter()
+        .map(|k| format!("`{k}`"))
+        .collect::<Vec<_>>()
+        .join(" and ")
+}
+
 /// Errors that can be encountered resolving config files
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error(
+        "The `executions.name_template` {name_template:?} contains `{{{{`: it uses `${{variable}}` substitution, not `{{{{ variable }}}}` templating"
+    )]
+    DoubleBraceNameTemplate { name_template: String },
+
     #[error("One or more file providers failed to run:\n{}", .errs.join("\n"))]
     FailedFileProviders { errs: Vec<String> },
 
@@ -42,15 +55,20 @@ pub enum Error {
     #[error("The provided query is invalid PromQL")]
     InvalidPromQl,
 
-    #[error("The provided variant_names template produced duplicate names: {duplicates:?}")]
+    #[error(
+        "The test plan sets `executions` alongside the deprecated {}: move {} under `executions`",
+        backticked_list(deprecated_keys),
+        if deprecated_keys.len() == 1 { "it" } else { "them" },
+    )]
+    MixedExecutionsFormat { deprecated_keys: Vec<String> },
+
+    #[error("The `executions.name_template` produced duplicate names: {duplicates:?}")]
     NonUniqueMatrixVariantNames { duplicates: Vec<String> },
 
     #[error("The 'namespace' label is reserved and must not appear in PromQL selectors")]
     ReservedNamespaceLabel,
 
-    #[error(
-        "The provided matrix.variant_names template references unknown matrix variables: {variables:?}"
-    )]
+    #[error("The `executions.name_template` references unknown variables: {variables:?}")]
     UnknownMatrixVariantTemplateVariables { variables: Vec<String> },
 
     #[error("The config file being parsed was invalid:\n{0}")]

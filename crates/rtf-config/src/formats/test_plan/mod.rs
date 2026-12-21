@@ -324,6 +324,9 @@ pub struct LoadedTestPlan<P: Prepare> {
     /// parsing it, including inside inline `scenario` and `environment`
     /// sections, the files they reference with `from`, and their `overrides`.
     pub unknown_keys: Vec<String>,
+    /// Messages about config that was accepted but should be changed, such as deprecated keys.
+    /// Unlike `unknown_keys`, the config they describe still takes effect.
+    pub warnings: Vec<String>,
 }
 
 #[cfg(test)]
@@ -698,6 +701,7 @@ mod tests {
             test_plan: _,
             sources,
             unknown_keys,
+            warnings: _,
         } = res.unwrap();
         assert!(
             unknown_keys.is_empty(),
@@ -1262,6 +1266,7 @@ mod tests {
             test_plan,
             sources,
             unknown_keys,
+            warnings: _,
         } = res.unwrap();
         assert_eq!(
             sources, expected_sources,
@@ -1358,6 +1363,7 @@ mod tests {
             test_plan,
             sources: _,
             unknown_keys,
+            warnings: _,
         } = res.unwrap();
         assert!(
             unknown_keys.is_empty(),

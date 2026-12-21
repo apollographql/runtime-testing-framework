@@ -79,7 +79,7 @@ fn duplicate_variant_names_fails() {
         .assert();
 
     res.failure().stderr(contains(
-        "The provided variant_names template produced duplicate names: [\"foo\"]",
+        "The `executions.name_template` produced duplicate names: [\"foo\"]",
     ));
 }
 

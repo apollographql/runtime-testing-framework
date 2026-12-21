@@ -4,7 +4,7 @@ use crate::{
     context::ResolutionContext,
     formats::{
         CustomProviderDeclaration, EnvironmentConfig, Error, Executions, Result, ScenarioConfig,
-        TestPlan,
+        TestPlan, backticked_list,
         test_plan::{LoadedTestPlan, Sources},
         unknown_keys::{
             from_str_with_unknown_keys, from_value_with_unknown_keys, unknown_override_keys,
@@ -30,12 +30,23 @@ pub struct RawTestPlanConfig {
     pub name: String,
     /// A brief description of the purpose / behaviour of this test plan
     pub description: String,
+    /// The variables and dimensions that expand into this test plan's executions
+    #[serde(default)]
+    pub executions: Option<Executions>,
     /// Templating variables to apply to fields within the rest of the test plan
     #[serde(default, alias = "values")]
-    pub variables: HashMap<String, Scalar>,
+    #[schemars(extend(
+        "deprecated" = true,
+        "deprecationMessage" = "Use `executions.variables` instead."
+    ))]
+    pub variables: Option<HashMap<String, Scalar>>,
     /// Sets of templating variables to apply to fields within the rest of the test plan as a matrix
     #[serde(default)]
-    pub matrix: RawMatrix,
+    #[schemars(extend(
+        "deprecated" = true,
+        "deprecationMessage" = "Use `executions.matrix_dimensions`, `executions.compound_dimensions` and `executions.name_template` instead."
+    ))]
+    pub matrix: Option<RawMatrix>,
     /// Custom provider declarations to load for this test plan
     #[serde(default)]
     pub custom_providers: Vec<CustomProviderDeclaration>,
@@ -51,6 +62,31 @@ impl RawTestPlanConfig {
         tp_source: SourceDir,
         ctx: &impl ResolutionContext,
     ) -> Result<LoadedTestPlan<P>> {
+        // `Option` rather than defaults so that an empty `variables: {}` still counts as using
+        // the existing format.
+        let deprecated_keys: Vec<String> = [
+            ("variables", self.variables.is_some()),
+            ("matrix", self.matrix.is_some()),
+        ]
+        .into_iter()
+        .filter(|(_, set)| *set)
+        .map(|(key, _)| key.to_string())
+        .collect();
+
+        let executions = match self.executions {
+            Some(_) if !deprecated_keys.is_empty() => {
+                return Err(Error::MixedExecutionsFormat { deprecated_keys });
+            }
+            Some(executions) => executions,
+            None => self
+                .matrix
+                .unwrap_or_default()
+                .into_executions(self.variables.unwrap_or_default()),
+        };
+        let warnings: Vec<String> = deprecated_format_warning(&deprecated_keys)
+            .into_iter()
+            .collect();
+
         let res = self
             .environment
             .try_into_config_with_source::<EnvironmentConfig<P::Environment>>(
@@ -93,15 +129,35 @@ impl RawTestPlanConfig {
             test_plan: TestPlan {
                 name: self.name,
                 description: self.description,
-                executions: self.matrix.into_executions(self.variables),
+                executions,
                 custom_providers: self.custom_providers,
                 scenario: scenario.config,
                 environment: environment.config,
             },
             sources,
             unknown_keys: [environment.unknown_keys, scenario.unknown_keys].concat(),
+            warnings,
         })
     }
+}
+
+fn deprecated_format_warning(deprecated_keys: &[String]) -> Option<String> {
+    (!deprecated_keys.is_empty()).then(|| {
+        format!(
+            "{} {} deprecated: move {} under `executions` before support is removed",
+            backticked_list(deprecated_keys),
+            if deprecated_keys.len() == 1 {
+                "is"
+            } else {
+                "are"
+            },
+            if deprecated_keys.len() == 1 {
+                "it"
+            } else {
+                "them"
+            },
+        )
+    })
 }
 
 /// A scenario or environment config resolved from a [ConfigSpec].
@@ -336,5 +392,213 @@ fn set_source_for_relative_paths(val: &mut yaml_serde::Value, src: &yaml_serde::
         }
 
         _ => (),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{context::Context, formats::Generic};
+    use indoc::{formatdoc, indoc};
+    use simple_test_case::test_case;
+
+    async fn load(executions_yaml: &str) -> Result<LoadedTestPlan<Generic>> {
+        let yaml = formatdoc!(
+            r#"
+            name: test-plan
+            description: a test plan
+            {executions_yaml}
+            scenario:
+              inline:
+                name: scenario
+                description: a scenario
+                command:
+                  name: scenario.sh
+                  kind: inline
+                  content: echo "hello"
+            environment:
+              inline:
+                name: environment
+                description: an environment
+                skip: true
+            "#
+        );
+        let raw: RawTestPlanConfig = yaml_serde::from_str(&yaml).expect("test plan to parse");
+
+        raw.try_into_test_plan::<Generic>(SourceDir::local("/"), &Context::new())
+            .await
+    }
+
+    fn scalars(vals: &[&str]) -> Vec<Scalar> {
+        vals.iter().map(|v| Scalar::from(*v)).collect()
+    }
+
+    fn expected_executions(
+        name_template: Option<&str>,
+        variables: &[(&str, &str)],
+        matrix_dimensions: &[(&str, &[&str])],
+        compound_dimensions: &[(&str, &[(&str, &str)])],
+    ) -> Executions {
+        Executions {
+            name_template: name_template.map(String::from),
+            variables: variables
+                .iter()
+                .map(|(k, v)| (k.to_string(), Scalar::from(*v)))
+                .collect(),
+            matrix_dimensions: matrix_dimensions
+                .iter()
+                .map(|(k, vals)| (k.to_string(), scalars(vals)))
+                .collect(),
+            compound_dimensions: compound_dimensions
+                .iter()
+                .map(|(group, entry)| {
+                    let entry = entry
+                        .iter()
+                        .map(|(k, v)| (k.to_string(), Scalar::from(*v)))
+                        .collect();
+                    (group.to_string(), vec![entry])
+                })
+                .collect(),
+        }
+    }
+
+    #[test_case(
+        "",
+        Executions::default();
+        "no executions config"
+    )]
+    #[test_case(
+        indoc!("
+            executions:
+              name_template: run_${b}
+              variables:
+                a: x
+              matrix_dimensions:
+                b: [y, z]
+              compound_dimensions:
+                group:
+                  - c: w
+        "),
+        expected_executions(Some("run_${b}"), &[("a", "x")], &[("b", &["y", "z"])], &[("group", &[("c", "w")])]);
+        "executions"
+    )]
+    #[test_case(
+        indoc!("
+            variables:
+              a: x
+        "),
+        expected_executions(None, &[("a", "x")], &[], &[]);
+        "existing variables"
+    )]
+    #[test_case(
+        indoc!("
+            values:
+              a: x
+        "),
+        expected_executions(None, &[("a", "x")], &[], &[]);
+        "existing values alias"
+    )]
+    #[test_case(
+        indoc!("
+            matrix:
+              variant_names: run_${b}
+              dimensions:
+                b: [y, z]
+              compound:
+                group:
+                  - c: w
+        "),
+        expected_executions(Some("run_${b}"), &[], &[("b", &["y", "z"])], &[("group", &[("c", "w")])]);
+        "existing matrix"
+    )]
+    #[test_case(
+        indoc!("
+            matrix:
+              b: [y, z]
+        "),
+        expected_executions(None, &[], &[("b", &["y", "z"])], &[]);
+        "existing matrix short form"
+    )]
+    #[test_case(
+        indoc!("
+            matrix:
+              include:
+                - c: w
+        "),
+        expected_executions(None, &[], &[], &[("include", &[("c", "w")])]);
+        "existing matrix include"
+    )]
+    #[test_case(
+        indoc!("
+            variables:
+              a: x
+            matrix:
+              b: [y, z]
+        "),
+        expected_executions(None, &[("a", "x")], &[("b", &["y", "z"])], &[]);
+        "existing variables and matrix"
+    )]
+    #[tokio::test]
+    async fn try_into_test_plan_reads_executions(yaml: &str, expected: Executions) {
+        let loaded = load(yaml).await.expect("test plan to load");
+
+        assert_eq!(loaded.test_plan.executions, expected);
+    }
+
+    #[test_case("", &[]; "no executions config")]
+    #[test_case("executions:\n  variables:\n    a: x\n", &[]; "executions")]
+    #[test_case("variables:\n  a: x\n", &["variables"]; "existing variables")]
+    #[test_case("matrix:\n  b: [y]\n", &["matrix"]; "existing matrix")]
+    #[test_case("variables:\n  a: x\nmatrix:\n  b: [y]\n", &["variables", "matrix"]; "existing variables and matrix")]
+    #[tokio::test]
+    async fn try_into_test_plan_warns_on_existing_format(yaml: &str, deprecated_keys: &[&str]) {
+        let loaded = load(yaml).await.expect("test plan to load");
+        let deprecated_keys: Vec<String> = deprecated_keys.iter().map(|k| k.to_string()).collect();
+
+        assert_eq!(
+            loaded.warnings,
+            Vec::from_iter(deprecated_format_warning(&deprecated_keys))
+        );
+    }
+
+    #[test_case(&[], None; "no keys")]
+    #[test_case(&["variables"], Some("`variables` is deprecated: move it under `executions` before support is removed"); "one key")]
+    #[test_case(&["variables", "matrix"], Some("`variables` and `matrix` are deprecated: move them under `executions` before support is removed"); "two keys")]
+    #[test]
+    fn deprecated_format_warning_names_the_deprecated_keys(keys: &[&str], expected: Option<&str>) {
+        let keys: Vec<String> = keys.iter().map(|k| k.to_string()).collect();
+
+        assert_eq!(deprecated_format_warning(&keys).as_deref(), expected);
+    }
+
+    #[test_case("variables:\n  a: x\n", &["variables"]; "variables")]
+    #[test_case("matrix:\n  b: [y]\n", &["matrix"]; "matrix")]
+    #[test_case("variables:\n  a: x\nmatrix:\n  b: [y]\n", &["variables", "matrix"]; "variables and matrix")]
+    #[test_case("variables: {}\n", &["variables"]; "empty variables")]
+    #[tokio::test]
+    async fn try_into_test_plan_rejects_mixed_formats(
+        existing: &str,
+        expected_deprecated_keys: &[&str],
+    ) {
+        let yaml = format!("{existing}executions:\n  variables:\n    c: z\n");
+
+        match load(&yaml).await {
+            Err(Error::MixedExecutionsFormat { deprecated_keys }) => {
+                assert_eq!(deprecated_keys, expected_deprecated_keys)
+            }
+            Ok(ok) => panic!("expected error, got {:?}", ok.test_plan.executions),
+            Err(e) => panic!("unexpected error: {e}"),
+        }
+    }
+
+    #[test_case(&["variables"], "The test plan sets `executions` alongside the deprecated `variables`: move it under `executions`"; "one key")]
+    #[test_case(&["variables", "matrix"], "The test plan sets `executions` alongside the deprecated `variables` and `matrix`: move them under `executions`"; "two keys")]
+    #[test]
+    fn mixed_executions_format_error_names_the_deprecated_keys(keys: &[&str], expected: &str) {
+        let err = Error::MixedExecutionsFormat {
+            deprecated_keys: keys.iter().map(|k| k.to_string()).collect(),
+        };
+
+        assert_eq!(err.to_string(), expected);
     }
 }
