@@ -110,7 +110,7 @@ pub(crate) mod tests {
         formats::{
             Sources,
             environment::{
-                EnvironmentConfig, EnvironmentExecution, test_helpers::templatable_environment,
+                EnvironmentConfig, EnvironmentSpec, test_helpers::templatable_environment,
             },
             tests::{assert_template_errors, expected_error_details, template_context},
         },
@@ -176,7 +176,7 @@ pub(crate) mod tests {
 
     #[test]
     fn parse_script_environment_success() {
-        let config: EnvironmentConfig<EnvironmentExecution> =
+        let config: EnvironmentConfig<EnvironmentSpec> =
             yaml_serde::from_str(TEMPLATED_SCRIPT_ENVIRONMENT)
                 .expect("environment config to parse");
 
@@ -243,7 +243,7 @@ pub(crate) mod tests {
 
     /// Helper function for asserting template errors are as expected
     fn assert_env_template_errors(
-        environment: &mut EnvironmentConfig<EnvironmentExecution>,
+        environment: &mut EnvironmentConfig<EnvironmentSpec>,
         ctx: TemplateContext,
         expected_setup_err_fields: &[&str],
         expected_teardown_err_fields: &[&str],
@@ -316,7 +316,7 @@ pub(crate) mod tests {
     #[test]
     fn check_script_success() {
         let environment = EnvironmentConfig {
-            execution: EnvironmentExecution::Script(ScriptEnvironment {
+            spec: EnvironmentSpec::Script(ScriptEnvironment {
                 setup: cmd_with_inline_file(),
                 teardown: cmd_with_inline_file(),
             }),
@@ -350,7 +350,7 @@ pub(crate) mod tests {
         });
 
         let mut environment = EnvironmentConfig {
-            execution: EnvironmentExecution::Script(ScriptEnvironment {
+            spec: EnvironmentSpec::Script(ScriptEnvironment {
                 setup: CommandSection {
                     command: CommandSpec {
                         name: "setup.sh".to_string(),
@@ -378,9 +378,9 @@ pub(crate) mod tests {
         assert!(result.is_ok(), "Expected inline to succeed, got {result:?}");
 
         let expected_inline = CommandProvider::Inline(InlineFile::new(file_content));
-        let script = match &environment.execution {
-            EnvironmentExecution::Script(script) => script,
-            _ => panic!("Expected EnvironmentExecution::Script variant"),
+        let script = match &environment.spec {
+            EnvironmentSpec::Script(script) => script,
+            _ => panic!("Expected EnvironmentSpec::Script variant"),
         };
 
         assert_eq!(

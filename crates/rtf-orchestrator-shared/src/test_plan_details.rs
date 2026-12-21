@@ -6,7 +6,7 @@ use jiff::{Timestamp, ToSpan, civil::Date, tz::TimeZone};
 use rtf_config::{
     StableSource, VariableDefinition,
     context::ResolutionContext,
-    formats::{self, ManifestSummary, Matrix},
+    formats::{self, Executions, ManifestSummary},
     templating::{self, Scalar, Template, TemplateContext},
 };
 use rtf_core::variables::VariableOverride;
@@ -176,12 +176,7 @@ pub struct TestPlanVariable {
 
 impl TestPlanVariable {
     pub fn from_test_plan(test_plan: &OrchestratorTestPlan) -> Vec<Self> {
-        let include_keys: HashSet<&String> = test_plan
-            .matrix
-            .compound
-            .values()
-            .flat_map(|entries| entries.iter().take(1).flat_map(|group| group.keys()))
-            .collect();
+        let include_keys: HashSet<&String> = test_plan.executions.compound_member_names().collect();
 
         let sections = [
             (
@@ -254,13 +249,13 @@ pub enum VariableValue {
 
 impl VariableValue {
     fn try_new(test_plan: &OrchestratorTestPlan, name: &String) -> Option<Self> {
-        if let Some(scalar) = test_plan.variables.get(name) {
+        if let Some(scalar) = test_plan.executions.variables.get(name) {
             return Some(Self::Scalar(scalar.clone()));
         }
 
         test_plan
-            .matrix
-            .dimensions
+            .executions
+            .matrix_dimensions
             .get(name)
             .map(|values| Self::Dimension(values.clone()))
     }
@@ -274,16 +269,16 @@ pub struct MatrixSummary {
 }
 
 impl MatrixSummary {
-    pub fn new(matrix: &Matrix) -> Self {
+    pub fn new(executions: &Executions) -> Self {
         Self {
-            n_executions: matrix.n_variants(),
-            dimensions: matrix
-                .dimensions
+            n_executions: executions.n_executions(),
+            dimensions: executions
+                .matrix_dimensions
                 .iter()
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect(),
-            compound_groups: matrix
-                .compound
+            compound_groups: executions
+                .compound_dimensions
                 .iter()
                 .map(|(name, entries)| {
                     let entries = entries
@@ -405,11 +400,11 @@ impl EnvironmentSummary {
         ctx: &impl ResolutionContext,
     ) -> Result<Option<Self>, EnvironmentSummaryError> {
         let (variant_name, mut variant) = test_plan
-            .try_expand_variant(0)
+            .try_expand_execution(0)
             .map_err(EnvironmentSummaryError::Formats)?
             .expect("a test plan always expands to at least one variant");
 
-        let variables = take(&mut variant.variables);
+        let variables = take(&mut variant.executions.variables);
         let template_ctx =
             TemplateContext::new(variables, HashMap::new(), ctx.custom_provider_definitions());
         let missing = variant
@@ -435,11 +430,11 @@ impl EnvironmentSummary {
                 summaries,
                 config_file_url,
                 manifests_vary_by_matrix(test_plan),
-                (!test_plan.matrix.is_empty()).then_some(variant_name),
+                (test_plan.executions.has_dimensions()).then_some(variant_name),
             )
         };
 
-        match variant.environment.execution {
+        match variant.environment.spec {
             OrchestratorEnvironment::K8s(env) => {
                 Ok(Some(Self::K8s(summary(env.manifest_summaries(ctx)))))
             }
@@ -454,11 +449,11 @@ impl EnvironmentSummary {
 /// Whether any manifest provider is templated on a matrix variable, which is what would make
 /// different executions deploy a different set of manifests.
 fn manifests_vary_by_matrix(test_plan: &OrchestratorTestPlan) -> bool {
-    let matrix_keys: HashSet<&String> = test_plan.matrix.keys().collect();
+    let matrix_keys: HashSet<&String> = test_plan.executions.dimension_variable_names().collect();
 
     test_plan
         .environment
-        .execution
+        .spec
         .manifest_template_variables()
         .iter()
         .any(|name| matrix_keys.contains(name))
@@ -524,14 +519,14 @@ mod tests {
         r#"
         name: my-plan
         description: a test plan
-        variables:
-          message: hello
-        matrix:
-          dimensions:
+        executions:
+          variables:
+            message: hello
+          matrix_dimensions:
             region:
               - us-east-1
               - eu-west-1
-          compound:
+          compound_dimensions:
             include:
               - tier: free
                 quota: 10
@@ -583,8 +578,8 @@ mod tests {
         r#"
         name: my-plan
         description: a test plan
-        matrix:
-          dimensions:
+        executions:
+          matrix_dimensions:
             region:
               - us-east-1
               - eu-west-1
@@ -727,7 +722,7 @@ mod tests {
 
     #[test]
     fn matrix_summary_multiplies_dimensions_by_compound_groups() {
-        let summary = MatrixSummary::new(&test_plan(TEST_PLAN).matrix);
+        let summary = MatrixSummary::new(&test_plan(TEST_PLAN).executions);
 
         assert_eq!(
             summary.n_executions, 4,
@@ -744,10 +739,8 @@ mod tests {
 
     #[test]
     fn matrix_summary_reports_multiple_compound_groups_separately() {
-        let matrix = Matrix {
-            variant_names: None,
-            dimensions: HashMap::new(),
-            compound: HashMap::from([
+        let executions = Executions {
+            compound_dimensions: HashMap::from([
                 (
                     "subjects".to_string(),
                     vec![
@@ -763,9 +756,10 @@ mod tests {
                     ],
                 ),
             ]),
+            ..Default::default()
         };
 
-        let summary = MatrixSummary::new(&matrix);
+        let summary = MatrixSummary::new(&executions);
 
         assert_eq!(summary.n_executions, 4, "2 subjects x 2 colours");
         assert_eq!(

@@ -652,22 +652,21 @@ pub(crate) mod tests {
         OrchestratorTestPlan {
             name: String::new(),
             description: String::new(),
-            variables: Default::default(),
-            matrix: Default::default(),
+            executions: Default::default(),
             custom_providers: vec![],
             scenario: ScenarioConfig {
                 name: String::new(),
                 description: String::new(),
                 variable_definitions: vec![],
                 custom_providers: vec![],
-                execution: stub_scenario(),
+                spec: stub_scenario(),
             },
             environment: EnvironmentConfig {
                 name: String::new(),
                 description: String::new(),
                 variable_definitions: vec![],
                 custom_providers: vec![],
-                execution: OrchestratorEnvironment::DockerCompose(stub_environment()),
+                spec: OrchestratorEnvironment::DockerCompose(stub_environment()),
             },
         }
     }

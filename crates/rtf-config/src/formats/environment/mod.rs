@@ -52,10 +52,10 @@ pub struct EnvironmentConfig<T: ValidateEnvironment> {
     #[serde(default)]
     pub custom_providers: Vec<CustomProviderDeclaration>,
     #[serde(flatten)]
-    pub execution: T,
+    pub spec: T,
 }
 
-impl EnvironmentConfig<EnvironmentExecution> {
+impl EnvironmentConfig<EnvironmentSpec> {
     pub fn try_load_from_path(p: impl AsRef<Path>) -> Result<Self> {
         let content = fs::read_to_string(p)?;
 
@@ -63,10 +63,10 @@ impl EnvironmentConfig<EnvironmentExecution> {
     }
 
     pub fn output_collection(&self) -> Option<&OutputCollection> {
-        match &self.execution {
-            EnvironmentExecution::DockerCompose(ex) => Some(&ex.output_collection),
-            EnvironmentExecution::Script(_) => None,
-            EnvironmentExecution::Null(_) => None,
+        match &self.spec {
+            EnvironmentSpec::DockerCompose(ex) => Some(&ex.output_collection),
+            EnvironmentSpec::Script(_) => None,
+            EnvironmentSpec::Null(_) => None,
         }
     }
 
@@ -78,7 +78,7 @@ impl EnvironmentConfig<EnvironmentExecution> {
 
     /// Create an empty [EnvironmentConfig] for tests
     #[cfg(test)]
-    pub(crate) fn empty() -> EnvironmentConfig<EnvironmentExecution> {
+    pub(crate) fn empty() -> EnvironmentConfig<EnvironmentSpec> {
         use crate::providers::command::CommandSection;
 
         EnvironmentConfig {
@@ -86,7 +86,7 @@ impl EnvironmentConfig<EnvironmentExecution> {
             description: Default::default(),
             variable_definitions: Vec::new(),
             custom_providers: Default::default(),
-            execution: EnvironmentExecution::Script(ScriptEnvironment {
+            spec: EnvironmentSpec::Script(ScriptEnvironment {
                 setup: CommandSection::empty(),
                 teardown: CommandSection::empty(),
             }),
@@ -101,7 +101,7 @@ impl<T: RunEnvironment> EnvironmentConfig<T> {
         out_dir: &Path,
         ctx: &mut impl ResolutionContext,
     ) -> providers::Result<String> {
-        self.execution.execute_setup(name, out_dir, ctx).await
+        self.spec.execute_setup(name, out_dir, ctx).await
     }
 
     pub async fn execute_teardown(
@@ -110,7 +110,7 @@ impl<T: RunEnvironment> EnvironmentConfig<T> {
         out_dir: &Path,
         ctx: &mut impl ResolutionContext,
     ) -> providers::Result<String> {
-        self.execution.execute_teardown(name, out_dir, ctx).await
+        self.spec.execute_teardown(name, out_dir, ctx).await
     }
 }
 
@@ -121,13 +121,13 @@ impl<T: ValidateEnvironment> Inline for EnvironmentConfig<T> {
         ctx: &'a impl ResolutionContext,
         cache: &'a mut HashMap<ProviderCacheKey, InlinedProvider>,
     ) -> Pin<Box<dyn Future<Output = inlining::Result<()>> + Send + 'a>> {
-        self.execution.try_inline(mode, ctx, cache)
+        self.spec.try_inline(mode, ctx, cache)
     }
 }
 
 impl<T: ValidateEnvironment> Template for EnvironmentConfig<T> {
     fn required_variables(&self) -> Vec<String> {
-        self.execution.required_variables()
+        self.spec.required_variables()
     }
 
     fn validate_context(
@@ -146,7 +146,7 @@ impl<T: ValidateEnvironment> Template for EnvironmentConfig<T> {
             self.variable_definitions.iter(),
         );
 
-        self.execution
+        self.spec
             .validate_context(path, &allowed_variables, file_source, &ctx)
     }
 
@@ -164,7 +164,7 @@ impl<T: ValidateEnvironment> Template for EnvironmentConfig<T> {
 
         // We call try_template here instead of try_template_nested to avoid appending
         // an unnecessary entry to the path
-        self.execution.try_template(path, source, &ctx)
+        self.spec.try_template(path, source, &ctx)
     }
 }
 
@@ -190,7 +190,7 @@ impl<T: ValidateEnvironment> Check for EnvironmentConfig<T> {
         // Check that each command is valid in isolation
         // We call try_check here instead of try_check_nested to avoid appending
         // an unnecessary entry to the path
-        errs.append(self.execution.try_check(path, ctx));
+        errs.append(self.spec.try_check(path, ctx));
 
         errs.into_result(())
     }
@@ -204,7 +204,7 @@ impl<T: ValidateEnvironment> CheckArrayDuplicates for EnvironmentConfig<T> {
             "variables",
             DedupArray::VariableDef(&mut self.variable_definitions),
         )];
-        arrays.extend(self.execution.deduplicated_arrays());
+        arrays.extend(self.spec.deduplicated_arrays());
 
         arrays
     }
@@ -216,7 +216,7 @@ impl<T: ValidateEnvironment> CheckArrayDuplicates for EnvironmentConfig<T> {
     expecting = "expected null environment (skip: true), docker-compose environment (with compose_files) or script environment (with setup/teardown)"
 )]
 #[allow(clippy::large_enum_variant)] // We only ever allocate one of these, not multiples, so the difference in variant size should not be an issue
-pub enum EnvironmentExecution {
+pub enum EnvironmentSpec {
     // Null needs to be the first variant in this enum to ensure that any time `skip: true` is set,
     // we resolve to a NullEnvironment.
     Null(NullEnvironment),
@@ -224,12 +224,12 @@ pub enum EnvironmentExecution {
     Script(ScriptEnvironment),
 }
 
-impl ValidateEnvironment for EnvironmentExecution {}
+impl ValidateEnvironment for EnvironmentSpec {}
 
-enum_impl_check!(EnvironmentExecution => Null, DockerCompose, Script);
-enum_impl_run_providers!(EnvironmentExecution => Null, DockerCompose, Script);
-enum_impl_run_environment!(EnvironmentExecution => Null, DockerCompose, Script);
-enum_impl_check_array_duplicates!(EnvironmentExecution, "environment_execution" => Null, DockerCompose, Script);
+enum_impl_check!(EnvironmentSpec => Null, DockerCompose, Script);
+enum_impl_run_providers!(EnvironmentSpec => Null, DockerCompose, Script);
+enum_impl_run_environment!(EnvironmentSpec => Null, DockerCompose, Script);
+enum_impl_check_array_duplicates!(EnvironmentSpec, "environment_spec" => Null, DockerCompose, Script);
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema, Template)]
 #[serde(
@@ -281,10 +281,10 @@ pub(crate) mod test_helpers {
         setup_fields: &[Field<String>],
         teardown_fields: &[Field<String>],
         custom_providers: &[CustomProviderDeclaration],
-    ) -> EnvironmentConfig<EnvironmentExecution> {
+    ) -> EnvironmentConfig<EnvironmentSpec> {
         EnvironmentConfig {
             custom_providers: custom_providers.to_vec(),
-            execution: EnvironmentExecution::Script(ScriptEnvironment {
+            spec: EnvironmentSpec::Script(ScriptEnvironment {
                 setup: CommandSection {
                     file_providers: named_file_providers_with_fields(setup_fields),
                     ..CommandSection::empty()
@@ -304,11 +304,11 @@ pub(crate) mod test_helpers {
         setup_fields: &[&str],
         teardown_fields: &[&str],
         custom_providers: &[CustomProviderDeclaration],
-    ) -> EnvironmentConfig<EnvironmentExecution> {
+    ) -> EnvironmentConfig<EnvironmentSpec> {
         EnvironmentConfig {
             custom_providers: custom_providers.to_vec(),
             variable_definitions: variable_definitions(variable_names),
-            execution: EnvironmentExecution::Script(ScriptEnvironment {
+            spec: EnvironmentSpec::Script(ScriptEnvironment {
                 setup: CommandSection {
                     file_providers: templatable_file_providers(setup_fields),
                     ..CommandSection::empty()
@@ -464,7 +464,7 @@ pub(crate) mod tests {
     ) {
         let environment = EnvironmentConfig {
             variable_definitions: variable_definitions(variables),
-            execution: EnvironmentExecution::Script(ScriptEnvironment {
+            spec: EnvironmentSpec::Script(ScriptEnvironment {
                 setup: setup_command,
                 teardown: teardown_command,
             }),
@@ -479,7 +479,7 @@ pub(crate) mod tests {
     #[test]
     fn try_check_errors_invalid_prometheus_query() {
         let environment = EnvironmentConfig {
-            execution: EnvironmentExecution::DockerCompose(DockerComposeEnvironment {
+            spec: EnvironmentSpec::DockerCompose(DockerComposeEnvironment {
                 output_collection: OutputCollection {
                     prometheus: vec![PrometheusQuery {
                         name: "name".to_string(),
@@ -501,10 +501,7 @@ pub(crate) mod tests {
     #[test]
     fn output_collection_defined_false_for_docker_compose_environment_without_prometheus_queries() {
         let environment = EnvironmentConfig {
-            execution: EnvironmentExecution::DockerCompose(docker_compose_env(
-                Some("project"),
-                &["file"],
-            )),
+            spec: EnvironmentSpec::DockerCompose(docker_compose_env(Some("project"), &["file"])),
             ..EnvironmentConfig::empty()
         };
 
@@ -514,7 +511,7 @@ pub(crate) mod tests {
     #[test]
     fn output_collection_defined_true_for_docker_compose_environment_with_prometheus_queries() {
         let environment = EnvironmentConfig {
-            execution: EnvironmentExecution::DockerCompose(DockerComposeEnvironment {
+            spec: EnvironmentSpec::DockerCompose(DockerComposeEnvironment {
                 output_collection: OutputCollection {
                     prometheus: vec![PrometheusQuery {
                         name: "name".to_string(),
@@ -540,7 +537,7 @@ pub(crate) mod tests {
     #[test]
     fn output_collection_defined_false_for_null_environment() {
         let environment = EnvironmentConfig {
-            execution: EnvironmentExecution::Null(NullEnvironment { skip: true }),
+            spec: EnvironmentSpec::Null(NullEnvironment { skip: true }),
             ..EnvironmentConfig::empty()
         };
 
@@ -560,10 +557,10 @@ pub(crate) mod tests {
             skip: true"#
         );
 
-        let config: EnvironmentConfig<EnvironmentExecution> =
+        let config: EnvironmentConfig<EnvironmentSpec> =
             yaml_serde::from_str(yaml).expect("environment config to parse");
 
-        assert_matches!(config.execution, EnvironmentExecution::Null(_));
+        assert_matches!(config.spec, EnvironmentSpec::Null(_));
     }
 
     #[test]
@@ -579,10 +576,10 @@ pub(crate) mod tests {
             skip: false"#
         );
 
-        let config: EnvironmentConfig<EnvironmentExecution> =
+        let config: EnvironmentConfig<EnvironmentSpec> =
             yaml_serde::from_str(yaml).expect("environment config to parse");
 
-        assert_matches!(config.execution, EnvironmentExecution::DockerCompose(_));
+        assert_matches!(config.spec, EnvironmentSpec::DockerCompose(_));
     }
 
     #[tokio::test]
@@ -776,7 +773,7 @@ pub(crate) mod tests {
             "#
         );
 
-        let env_config: EnvironmentConfig<EnvironmentExecution> =
+        let env_config: EnvironmentConfig<EnvironmentSpec> =
             yaml_serde::from_str(env_config_yaml).expect("environment config to parse");
 
         assert_eq!(env_config.custom_providers.len(), 1);
